@@ -4,7 +4,7 @@ nixPkgs = ["php84", "php84Extensions.pdo", "php84Extensions.pdo_mysql", "php84Ex
 [phases.install]
 cmds = [
   "curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer",
-  "composer install --no-dev --optimize-autoloader --no-interaction"
+  "php /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction"
 ]
 
 [phases.build]
