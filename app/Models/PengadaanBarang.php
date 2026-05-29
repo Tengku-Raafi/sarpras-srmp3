@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class PengadaanBarang extends Model
+{
+    protected $fillable = [
+        'kode_pengadaan',
+        'barang_id',
+        'nama_barang',
+        'kategori_id',
+        'ruangan_id',
+        'jumlah',
+        'sumber_dana',
+        'tanggal_pengadaan',
+        'harga_satuan',
+        'status',
+        'keterangan',
+    ];
+
+    protected $casts = [
+        'tanggal_pengadaan' => 'date',
+        'harga_satuan'      => 'decimal:2',
+    ];
+
+    // ── Relasi ────────────────────────────────────────────────
+
+    public function kategori()
+    {
+        return $this->belongsTo(Kategori::class);
+    }
+
+    public function barang()
+    {
+        return $this->belongsTo(Barang::class);
+    }
+
+    public function ruangan()
+    {
+        return $this->belongsTo(Ruangan::class);
+    }
+
+    // ── Status badge ──────────────────────────────────────────
+
+    public function getStatusBadgeAttribute(): string
+    {
+        return match($this->status) {
+            'diajukan'   => '<span class="badge-warning">DIAJUKAN</span>',
+            'diproses'   => '<span class="badge-proses">DIPROSES</span>',
+            'selesai'    => '<span class="badge-baik">SELESAI</span>',
+            'dibatalkan' => '<span class="badge-rusak">DIBATALKAN</span>',
+            default      => '<span class="badge-status">-</span>',
+        };
+    }
+
+    // ── Generate kode ─────────────────────────────────────────
+
+    public static function generateKode(): string
+    {
+        $last = self::latest()->first();
+        $num  = $last ? (intval(substr($last->kode_pengadaan, -3)) + 1) : 1;
+        return 'PGA-' . date('Y') . '-' . str_pad($num, 3, '0', STR_PAD_LEFT);
+    }
+}

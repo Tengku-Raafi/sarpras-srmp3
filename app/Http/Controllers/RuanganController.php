@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PengadaanBarang;
+use App\Models\Ruangan;
+use Illuminate\Http\Request;
+
+class RuanganController extends Controller
+{
+    public function index(Request $request)
+    {
+        $ruangans = Ruangan::query()
+            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
+            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
+                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+            ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('Ruangan.index', compact('ruangans'));
+    }
+
+    public function create()
+    {
+        return view('Ruangan.create');
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'kode_ruangan' => 'required|string|max:50|unique:ruangans',
+            'nama_ruangan' => 'required|string|max:255',
+            'jenis'        => 'required|in:sekolah,asrama',
+            'kapasitas'    => 'nullable|integer|min:1',
+            'keterangan'   => 'nullable|string',
+        ]);
+
+        Ruangan::create($data);
+
+        return redirect()->route('ruangan.index')
+            ->with('success', 'Ruangan berhasil ditambahkan.');
+    }
+
+    public function show($id)
+    {
+        $ruangan = Ruangan::findOrFail($id);
+
+        $distribusi = PengadaanBarang::with(['barang', 'kategori'])
+            ->where('ruangan_id', $id)
+            ->where('status', 'selesai')
+            ->latest()
+            ->get();
+
+        return view('Ruangan.show', compact('ruangan', 'distribusi'));
+    }
+
+    public function edit($id)
+    {
+        $ruangan = Ruangan::findOrFail($id);
+        return view('Ruangan.edit', compact('ruangan'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $ruangan = Ruangan::findOrFail($id);
+
+        $data = $request->validate([
+            'kode_ruangan' => 'required|string|max:50|unique:ruangans,kode_ruangan,'.$id,
+            'nama_ruangan' => 'required|string|max:255',
+            'jenis'        => 'required|in:sekolah,asrama',
+            'kapasitas'    => 'nullable|integer|min:1',
+            'keterangan'   => 'nullable|string',
+        ]);
+
+        $ruangan->update($data);
+
+        return redirect()->route('ruangan.show', $ruangan->id)
+            ->with('success', 'Ruangan berhasil diperbarui.');
+    }
+
+    public function destroy($id)
+    {
+        Ruangan::findOrFail($id)->delete();
+
+        return redirect()->route('ruangan.index')
+            ->with('success', 'Ruangan berhasil dihapus.');
+    }
+}

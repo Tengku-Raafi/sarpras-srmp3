@@ -1,0 +1,73 @@
+@extends('layouts.app')
+@section('title','Pengajuan Laporan Kerusakan')
+@section('content')
+
+<div class="page-header anim anim-1">
+  <div>
+    <h1 class="page-title">Pengajuan Laporan Kerusakan</h1>
+    <p class="page-subtitle">Daftar laporan kerusakan yang Anda ajukan</p>
+  </div>
+  <a href="{{ route('pengajuan-laporan.create') }}" class="btn-primary-custom">
+    <i class="bi bi-plus-lg"></i> Ajukan Laporan
+  </a>
+</div>
+
+<div class="table-card anim anim-2">
+  <table>
+    <thead>
+      <tr>
+        <th>Kode</th>
+        <th>Nama Barang</th>
+        <th>Deskripsi</th>
+        <th>Tanggal</th>
+        <th>Status</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      @forelse($laporans as $l)
+        <tr>
+          <td><a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
+          <td style="font-weight:700">{{ $l->barang->nama_barang ?? '-' }}</td>
+          <td style="color:var(--text-muted)">{{ Str::limit($l->deskripsi_kerusakan, 45) }}</td>
+          <td>{{ $l->tanggal_lapor?->format('d M Y') }}</td>
+          <td>{!! $l->status_badge !!}</td>
+          <td>
+            <div class="action-btns">
+              <a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="btn-icon btn-view" title="Detail">
+                <i class="bi bi-eye"></i>
+              </a>
+              @if($l->status === 'menunggu')
+                <a href="{{ route('pengajuan-laporan.edit', $l->id) }}" class="btn-icon btn-edit" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form method="POST" action="{{ route('pengajuan-laporan.destroy', $l->id) }}" style="display:inline">
+                  @csrf @method('DELETE')
+                  <button type="submit" class="btn-icon btn-delete"
+                          data-confirm="Hapus laporan {{ $l->kode_laporan }}?"
+                          data-confirm-type="danger"
+                          data-confirm-title="Hapus Laporan"
+                          data-confirm-ok="Ya, Hapus"
+                          title="Hapus">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              @endif
+            </div>
+          </td>
+        </tr>
+      @empty
+        <tr>
+          <td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">
+            <i class="bi bi-exclamation-triangle" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
+            Belum ada laporan yang diajukan.
+          </td>
+        </tr>
+      @endforelse
+    </tbody>
+  </table>
+
+  {{ $laporans->links('partials.pagination') }}
+</div>
+
+@endsection
