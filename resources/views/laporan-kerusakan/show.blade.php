@@ -28,21 +28,14 @@
       </div>
 
       @if($laporan->foto)
-        <div style="margin-bottom:16px">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Foto Kerusakan</div>
-          <img src="{{ str_starts_with($laporan->foto, 'http') ? $laporan->foto : asset('storage/'.$laporan->foto) }}">
+        <div class="foto-laporan-wrap">
+          <div class="foto-laporan-label">Foto Kerusakan</div>
+          <img src="{{ str_starts_with($laporan->foto, 'http') ? $laporan->foto : asset('storage/'.$laporan->foto) }}"
+               class="foto-laporan-img" alt="Foto Kerusakan">
         </div>
       @endif
 
-      @if($laporan->foto_perbaikan)
-        <div style="margin-bottom:16px">
-          <div style="font-size:11px;font-weight:700;color:#16A34A;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">
-            <i class="bi bi-patch-check-fill me-1"></i>Foto Bukti Perbaikan
-          </div>
-          <img src="{{ asset('storage/'.$laporan->foto_perbaikan) }}"
-               style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;border:2px solid #DCFCE7">
-        </div>
-      @endif
+
 
       <div class="detail-row">
         <span class="detail-label">Kode Laporan</span>
@@ -100,7 +93,7 @@
       </div>
     </div>
 
-    {{-- CETAK SURAT --}}
+    {{-- Cetak Surat --}}
     <div class="form-card mt-3">
       <div class="form-section-title">
         <i class="bi bi-printer me-2" style="color:var(--primary)"></i>Cetak Dokumen
@@ -165,26 +158,23 @@
           Tandai laporan selesai setelah barang berhasil diperbaiki. Upload foto bukti perbaikan.
         </p>
         <form method="POST" action="{{ route('laporan-kerusakan.selesai', $laporan->id) }}"
-              enctype="multipart/form-data">
+              enctype="multipart/form-data" id="formSelesai">
           @csrf @method('PATCH')
           <div class="mb-3">
             <label class="form-label">Foto Bukti Perbaikan <span class="text-danger">*</span></label>
             <input type="file" name="foto_perbaikan" class="form-control" accept="image/*" required
                    onchange="previewFoto(this)">
             <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">Max 2MB. Format: JPG, PNG</div>
-            <img id="previewImg" src="" alt=""
-                 style="display:none;width:100%;max-height:160px;object-fit:cover;border-radius:8px;margin-top:10px;border:1.5px solid #EAECF0">
+            <img id="previewImg" src="" alt="" class="foto-preview-img">
           </div>
           <div class="mb-3">
             <label class="form-label">Catatan Penyelesaian</label>
             <textarea name="catatan_petugas" class="form-control" rows="3"
                       placeholder="Keterangan perbaikan yang dilakukan...">{{ $laporan->catatan_petugas }}</textarea>
           </div>
-          <button type="submit" class="btn-primary-custom w-100 justify-content-center"
-                  data-confirm="Tandai laporan ini selesai?"
-                  data-confirm-type="success"
-                  data-confirm-title="Selesaikan Perbaikan"
-                  data-confirm-ok="Ya, Selesai">
+          <button type="submit" id="btnSelesaiSubmit" style="display:none"></button>
+          <button type="button" class="btn-primary-custom w-100 justify-content-center"
+                  onclick="konfirmasiSelesai()">
             <i class="bi bi-check-all"></i> Tandai Selesai
           </button>
         </form>
@@ -206,6 +196,27 @@
           @endif
         </div>
       </div>
+
+      @if($laporan->foto_perbaikan)
+        <div class="form-card mt-3">
+          <div class="form-section-title">
+            <i class="bi bi-patch-check-fill me-2" style="color:#16A34A"></i>
+            <span style="color:#16A34A">Foto Bukti Perbaikan</span>
+          </div>
+          <img src="{{ str_starts_with($laporan->foto_perbaikan, 'http') ? $laporan->foto_perbaikan : asset('storage/'.$laporan->foto_perbaikan) }}"
+               class="foto-laporan-img foto-perbaikan" alt="Foto Bukti Perbaikan"
+               style="width:100%">
+          <div style="font-size:12px;color:#16A34A;margin-top:8px;font-weight:600">
+            <i class="bi bi-check-circle-fill me-1"></i>Barang telah selesai diperbaiki
+          </div>
+          @if($laporan->catatan_petugas)
+            <div style="margin-top:10px;padding:10px 12px;background:#F0FDF4;border-radius:8px;border:1px solid #DCFCE7">
+              <div style="font-size:11px;font-weight:700;color:#16A34A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Catatan Penyelesaian</div>
+              <div style="font-size:13px;color:#374151;font-weight:600">{{ $laporan->catatan_petugas }}</div>
+            </div>
+          @endif
+        </div>
+      @endif
     @endif
 
     {{-- Timeline --}}
@@ -268,6 +279,22 @@ function previewFoto(input) {
     reader.readAsDataURL(input.files[0]);
   }
 }
+function konfirmasiSelesai() {
+  const form = document.getElementById('formSelesai');
+  const fileInput = form.querySelector('input[type="file"]');
+  if (!fileInput.files || !fileInput.files[0]) {
+    showToast('warning', 'Perhatian!', 'Foto bukti perbaikan wajib diupload.');
+    return;
+  }
+  showConfirm({
+    title  : 'Selesaikan Perbaikan',
+    msg    : 'Tandai laporan ini selesai dan simpan foto bukti perbaikan?',
+    type   : 'success',
+    okText : 'Ya, Selesai',
+    onOk   : () => document.getElementById('btnSelesaiSubmit').click()
+  });
+}
 </script>
 @endpush
+
 @endsection

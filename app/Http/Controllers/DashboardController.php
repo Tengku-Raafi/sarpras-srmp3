@@ -56,14 +56,14 @@ class DashboardController extends Controller
         // ── Laporan kerusakan terbaru ──────────────────────────
         $laporanTerbaru = LaporanKerusakan::with('barang')
             ->latest()
-            ->take(5)
+            ->take(6)
             ->get();
 
         // ── Peminjaman aktif ───────────────────────────────────
         $peminjamanAktif = PeminjamanBarang::with('peminjam')
             ->whereIn('status', ['menunggu', 'disetujui'])
             ->latest()
-            ->take(4)
+            ->take(6)
             ->get();
 
         return view('Dashboard.index', compact(

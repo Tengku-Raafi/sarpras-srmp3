@@ -62,9 +62,20 @@
             <div class="invalid-feedback">{{ $message }}</div>
           @enderror
         </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" style="font-size:13px">NIP</label>
+          <input type="text" name="nip" class="form-control @error('nip') is-invalid @enderror"
+                 placeholder="NIP terdaftar"
+                 value="{{ old('nip') }}" required
+                 style="border-radius:10px;padding:10px 14px;font-size:14px">
+          @error('nip')
+            <div class="invalid-feedback">{{ $message }}</div>
+          @enderror
+          <small class="text-muted" style="font-size:11.5px">Untuk verifikasi identitas. Hubungi petugas sarpras jika lupa NIP.</small>
+        </div>
         <button type="submit" class="btn w-100 fw-bold py-2"
                 style="background:#C0392B;color:white;border-radius:10px;font-size:14px">
-          Verifikasi Email
+          Verifikasi Identitas
         </button>
       </form>
     </div>
@@ -83,6 +94,7 @@
       <form method="POST" action="{{ route('password.reset-direct') }}">
         @csrf
         <input type="hidden" name="email" value="{{ session('verified_email') }}">
+        <input type="hidden" name="nip" value="{{ session('verified_nip') }}">
         <div class="mb-3">
           <label class="form-label fw-semibold" style="font-size:13px">Password Baru</label>
           <div class="position-relative">

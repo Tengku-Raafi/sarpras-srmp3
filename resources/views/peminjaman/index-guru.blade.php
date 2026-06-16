@@ -43,7 +43,7 @@
                 <form method="POST" action="{{ route('peminjaman-barang.destroy', $p->id) }}" style="display:inline">
                   @csrf @method('DELETE')
                   <button type="submit" class="btn-icon btn-delete"
-                          data-confirm="Batalkan peminjaman {{ $p->kode_peminjaman }}?"
+                          data-confirm="Batalkan peminjaman {{ $p->nama_kegiatan }}?"
                           data-confirm-type="danger"
                           data-confirm-title="Batalkan Peminjaman"
                           data-confirm-ok="Ya, Batalkan"

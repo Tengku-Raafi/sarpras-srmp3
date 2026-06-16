@@ -31,12 +31,15 @@ class UserController extends Controller
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:6|confirmed',
             'role'     => 'required|in:petugas_sarpras,guru,wakil_kepala',
-            'nip'      => 'nullable|string|max:50',
-            'no_hp'    => 'nullable|string|max:20',
+            'nip'           => 'required|string|max:50|unique:users,nip',
+            'no_hp'         => 'nullable|string|max:20',
+            'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
         ], [
             'email.unique'       => 'Email sudah digunakan.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'password.min'       => 'Password minimal 6 karakter.',
+            'nip.required'       => 'NIP wajib diisi.',
+            'nip.unique'         => 'NIP sudah digunakan.',
         ]);
 
         $data['password'] = Hash::make($data['password']);
@@ -60,8 +63,12 @@ class UserController extends Controller
             'name'  => 'required|string|max:255',
             'email' => ['required', 'email', Rule::unique('users')->ignore($id)],
             'role'  => 'required|in:petugas_sarpras,guru,wakil_kepala',
-            'nip'   => 'nullable|string|max:50',
-            'no_hp' => 'nullable|string|max:20',
+            'nip'           => ['required', 'string', 'max:50', Rule::unique('users', 'nip')->ignore($id)],
+            'no_hp'         => 'nullable|string|max:20',
+            'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
+        ], [
+            'nip.required' => 'NIP wajib diisi.',
+            'nip.unique'   => 'NIP sudah digunakan.',
         ]);
 
         if ($request->filled('password')) {

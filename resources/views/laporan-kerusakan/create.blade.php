@@ -12,7 +12,7 @@
   </a>
 </div>
 
-<form method="POST" action="{{ route('laporan-kerusakan.store') }}" enctype="multipart/form-data">
+<form method="POST" action="{{ route('laporan-kerusakan.store') }}" enctype="multipart/form-data" id="form-lk">
 @csrf
 
 <div class="form-card anim anim-2">
@@ -20,16 +20,36 @@
     <i class="bi bi-exclamation-triangle me-2" style="color:var(--primary)"></i>Informasi Kerusakan
   </div>
   <div class="row g-3">
+
     <div class="col-md-6">
       <label class="form-label">Barang <span class="text-danger">*</span></label>
-      <select name="barang_id" class="form-select" required>
-        <option value="">-- Pilih Barang --</option>
-        @foreach($barangs as $b)
-          <option value="{{ $b->id }}" {{ old('barang_id')===$b->id?'selected':'' }}>
-            {{ $b->kode_barang }} — {{ $b->nama_barang }}
-          </option>
-        @endforeach
-      </select>
+      <div class="cd-wrap {{ $errors->has('barang_id') ? 'has-error' : '' }}" id="cd-barang">
+        <input type="hidden" name="barang_id" id="cd-barang-val" value="{{ old('barang_id') }}">
+        <div class="cd-trigger" id="cd-barang-trigger" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-barang-display" class="{{ old('barang_id') ? 'cd-selected' : 'cd-placeholder' }}">
+            @if(old('barang_id'))
+              {{ $barangs->firstWhere('id', old('barang_id'))?->nama_barang ?? '-- Pilih Barang --' }}
+            @else
+              -- Pilih Barang --
+            @endif
+          </span>
+          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+        </div>
+        <div class="cd-menu" id="cd-barang-menu" role="listbox">
+          <div class="cd-menu-header">Pilih Barang</div>
+          @foreach($barangs as $b)
+            <div class="cd-option {{ old('barang_id') == $b->id ? 'selected' : '' }}"
+                 data-val="{{ $b->id }}" data-label="{{ $b->nama_barang }}" role="option">
+              <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+              <div>
+                <div>{{ $b->nama_barang }}</div>
+                <div class="cd-sub">{{ $b->kode_barang }}</div>
+              </div>
+              <span class="cd-check">✓</span>
+            </div>
+          @endforeach
+        </div>
+      </div>
       @error('barang_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
@@ -63,4 +83,13 @@
 </div>
 
 </form>
+
+@push('scripts')
+<script src="{{ asset('js/custom-dropdown.js') }}"></script>
+<script>
+initDropdown('cd-barang-trigger', 'cd-barang-menu', 'cd-barang-display', 'cd-barang-val');
+validateDropdownsOnSubmit('form-lk', ['cd-barang-val']);
+</script>
+@endpush
+
 @endsection

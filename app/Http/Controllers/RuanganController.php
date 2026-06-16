@@ -81,7 +81,19 @@ class RuanganController extends Controller
 
     public function destroy($id)
     {
-        Ruangan::findOrFail($id)->delete();
+        $ruangan = Ruangan::withCount('pengadaan')->findOrFail($id);
+
+        // Cegah hapus ruangan yang masih punya riwayat distribusi/pengadaan.
+        // Tanpa ini, ruangan_id pada pengadaan akan jadi NULL secara senyap (nullOnDelete),
+        // sehingga histori distribusi barang ke ruangan ini hilang.
+        if ($ruangan->pengadaan_count > 0) {
+            return back()->with('error',
+                "Ruangan \"{$ruangan->nama_ruangan}\" tidak bisa dihapus karena memiliki {$ruangan->pengadaan_count} riwayat pengadaan/distribusi. ".
+                "Hapus atau pindahkan data tersebut terlebih dahulu."
+            );
+        }
+
+        $ruangan->delete();
 
         return redirect()->route('ruangan.index')
             ->with('success', 'Ruangan berhasil dihapus.');

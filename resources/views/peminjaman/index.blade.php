@@ -67,7 +67,7 @@
                 <form method="POST" action="{{ route('peminjaman.destroy', $p->id) }}" style="display:inline">
                   @csrf @method('DELETE')
                   <button type="submit" class="btn-icon btn-delete"
-                          data-confirm="Yakin hapus data peminjaman {{ $p->kode_peminjaman }}?"
+                          data-confirm="Yakin hapus peminjaman {{ $p->nama_kegiatan }}?"
                           data-confirm-type="danger"
                           data-confirm-title="Hapus Peminjaman"
                           data-confirm-ok="Ya, Hapus"

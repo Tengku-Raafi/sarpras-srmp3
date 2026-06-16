@@ -38,9 +38,10 @@
         </div>
 
         <div class="col-md-6">
-          <label class="form-label">NIP <span class="text-muted small">(opsional)</span></label>
+          <label class="form-label">NIP <span class="text-danger">*</span></label>
           <input type="text" name="nip" class="form-control"
-                 value="{{ old('nip', $user->nip) }}" placeholder="198xxx">
+                 value="{{ old('nip', $user->nip) }}" placeholder="198xxx" required>
+          @error('nip')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
         <div class="col-md-6">
@@ -50,12 +51,61 @@
         </div>
 
         <div class="col-12">
+          <label class="form-label">Jenis Kelamin</label>
+          <div class="d-flex gap-3">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="jenis_kelamin" id="jk-laki" value="laki-laki"
+                     {{ old('jenis_kelamin', $user->jenis_kelamin)==='laki-laki' ? 'checked' : '' }}>
+              <label class="form-check-label" for="jk-laki" style="font-weight:600;font-size:13.5px">
+                <i class="bi bi-gender-male me-1" style="color:#2563EB"></i> Laki-laki
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="jenis_kelamin" id="jk-perempuan" value="perempuan"
+                     {{ old('jenis_kelamin', $user->jenis_kelamin)==='perempuan' ? 'checked' : '' }}>
+              <label class="form-check-label" for="jk-perempuan" style="font-weight:600;font-size:13.5px">
+                <i class="bi bi-gender-female me-1" style="color:#DB2777"></i> Perempuan
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12">
           <label class="form-label">Role / Jabatan <span class="text-danger">*</span></label>
-          <select name="role" class="form-select" required>
-            <option value="guru"            {{ old('role', $user->role)==='guru'?'selected':'' }}>Guru / Wali Asrama</option>
-            <option value="petugas_sarpras" {{ old('role', $user->role)==='petugas_sarpras'?'selected':'' }}>Petugas Sarpras</option>
-            <option value="wakil_kepala"    {{ old('role', $user->role)==='wakil_kepala'?'selected':'' }}>Wakil Kepala Sarpras</option>
-          </select>
+          @php
+            $roleAktif = old('role', $user->role);
+            $roleLabels = ['petugas_sarpras'=>'Petugas Sarpras','wakil_kepala'=>'Wakil Kepala Sarpras','guru'=>'Guru / Wali Asrama'];
+          @endphp
+          <div class="cd-wrap" id="cd-role">
+            <input type="hidden" name="role" id="cd-role-val" value="{{ $roleAktif }}">
+            <div class="cd-trigger" id="cd-role-trigger" tabindex="0" role="combobox" aria-expanded="false">
+              <span id="cd-role-display" class="cd-selected">
+                {{ $roleLabels[$roleAktif] ?? '-- Pilih Role --' }}
+              </span>
+              <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+            </div>
+            <div class="cd-menu" id="cd-role-menu" role="listbox">
+              <div class="cd-menu-header">Role / Jabatan</div>
+              <div class="cd-option {{ $roleAktif === 'guru' ? 'selected' : '' }}"
+                   data-val="guru" data-label="Guru / Wali Asrama" role="option">
+                <i class="bi bi-person-check" style="color:#16A34A;font-size:15px"></i>
+                <div><div>Guru / Wali Asrama</div><div class="cd-sub">Laporan kerusakan dan peminjaman</div></div>
+                <span class="cd-check">✓</span>
+              </div>
+              <div class="cd-option {{ $roleAktif === 'petugas_sarpras' ? 'selected' : '' }}"
+                   data-val="petugas_sarpras" data-label="Petugas Sarpras" role="option">
+                <i class="bi bi-person-gear" style="color:#C0392B;font-size:15px"></i>
+                <div><div>Petugas Sarpras</div><div class="cd-sub">Akses penuh ke semua modul</div></div>
+                <span class="cd-check">✓</span>
+              </div>
+              <div class="cd-option {{ $roleAktif === 'wakil_kepala' ? 'selected' : '' }}"
+                   data-val="wakil_kepala" data-label="Wakil Kepala Sarpras" role="option">
+                <i class="bi bi-person-badge" style="color:#2563EB;font-size:15px"></i>
+                <div><div>Wakil Kepala Sarpras</div><div class="cd-sub">Konfirmasi laporan dan lihat rekap</div></div>
+                <span class="cd-check">✓</span>
+              </div>
+            </div>
+          </div>
           @error('role')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
       </div>
@@ -71,14 +121,12 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label">Password Baru</label>
-          <input type="password" name="password" class="form-control"
-                 placeholder="Min. 6 karakter">
+          <input type="password" name="password" class="form-control" placeholder="Min. 6 karakter">
           @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
         <div class="col-md-6">
           <label class="form-label">Konfirmasi Password Baru</label>
-          <input type="password" name="password_confirmation" class="form-control"
-                 placeholder="Ulangi password baru">
+          <input type="password" name="password_confirmation" class="form-control" placeholder="Ulangi password baru">
         </div>
       </div>
     </div>
@@ -93,7 +141,6 @@
     </form>
   </div>
 
-  {{-- Info user --}}
   <div class="col-lg-5">
     <div class="form-card anim anim-3">
       <div class="form-section-title">
@@ -137,5 +184,12 @@
     </div>
   </div>
 </div>
+
+@push('scripts')
+<script src="{{ asset('js/custom-dropdown.js') }}"></script>
+<script>
+initDropdown('cd-role-trigger', 'cd-role-menu', 'cd-role-display', 'cd-role-val');
+</script>
+@endpush
 
 @endsection

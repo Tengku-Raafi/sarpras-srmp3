@@ -20,24 +20,14 @@
       </div>
 
       @if($laporan->foto)
-        <div style="margin-bottom:16px">
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">Foto Kerusakan</div>
-          <img src="{{ str_starts_with($laporan->foto, 'http') ? $laporan->foto : asset('storage/'.$laporan->foto) }}">
+        <div class="foto-laporan-wrap">
+          <div class="foto-laporan-label">Foto Kerusakan</div>
+          <img src="{{ str_starts_with($laporan->foto, 'http') ? $laporan->foto : asset('storage/'.$laporan->foto) }}"
+               class="foto-laporan-img" alt="Foto Kerusakan">
         </div>
       @endif
 
-      @if($laporan->foto_perbaikan)
-        <div style="margin-bottom:16px">
-          <div style="font-size:11px;font-weight:700;color:#16A34A;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">
-            <i class="bi bi-patch-check-fill me-1"></i>Foto Bukti Perbaikan
-          </div>
-          <img src="{{ asset('storage/'.$laporan->foto_perbaikan) }}"
-               style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;border:2px solid #DCFCE7">
-          <div style="font-size:12px;color:#16A34A;margin-top:6px;font-weight:600">
-            <i class="bi bi-check-circle-fill me-1"></i>Barang telah diperbaiki oleh petugas
-          </div>
-        </div>
-      @endif
+
 
       <div class="detail-row">
         <span class="detail-label">Kode Laporan</span>
@@ -87,7 +77,7 @@
       @endif
     </div>
 
-    {{-- CETAK SURAT --}}
+    {{-- Cetak Surat --}}
     <div class="form-card mt-3">
       <div class="form-section-title">
         <i class="bi bi-printer me-2" style="color:var(--primary)"></i>Cetak Dokumen
@@ -173,12 +163,6 @@
             <div>
               <div style="font-size:13px;font-weight:700;color:#16A34A">Selesai Ditangani</div>
               <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->tanggal_selesai?->format('d M Y') }}</div>
-              @if($laporan->foto_perbaikan)
-                <a href="{{ asset('storage/'.$laporan->foto_perbaikan) }}" target="_blank"
-                   style="display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;font-weight:700;color:#16A34A;text-decoration:none;background:#DCFCE7;padding:4px 10px;border-radius:6px">
-                  <i class="bi bi-image"></i> Lihat Foto Bukti
-                </a>
-              @endif
             </div>
           @elseif($laporan->status==='ditolak')
             <div style="width:28px;height:28px;border-radius:50%;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex-shrink:0">
@@ -202,6 +186,28 @@
         </div>
 
       </div>
+
+
+      @if($laporan->foto_perbaikan)
+        <div class="form-card mt-3">
+          <div class="form-section-title">
+            <i class="bi bi-patch-check-fill me-2" style="color:#16A34A"></i>
+            <span style="color:#16A34A">Foto Bukti Perbaikan</span>
+          </div>
+          <img src="{{ str_starts_with($laporan->foto_perbaikan, 'http') ? $laporan->foto_perbaikan : asset('storage/'.$laporan->foto_perbaikan) }}"
+               class="foto-laporan-img foto-perbaikan" alt="Foto Bukti Perbaikan"
+               style="width:100%">
+          <div style="font-size:12px;color:#16A34A;margin-top:8px;font-weight:600">
+            <i class="bi bi-check-circle-fill me-1"></i>Barang telah selesai diperbaiki
+          </div>
+          @if($laporan->catatan_petugas)
+            <div style="margin-top:10px;padding:10px 12px;background:#F0FDF4;border-radius:8px;border:1px solid #DCFCE7">
+              <div style="font-size:11px;font-weight:700;color:#16A34A;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Catatan Penyelesaian</div>
+              <div style="font-size:13px;color:#374151;font-weight:600">{{ $laporan->catatan_petugas }}</div>
+            </div>
+          @endif
+        </div>
+      @endif
     </div>
   </div>
 </div>

@@ -1,10 +1,19 @@
 @extends('layouts.app')
 @section('title','Dashboard')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+@endpush
+
 @section('content')
 
 {{-- Page Header --}}
 <div class="anim anim-1">
-  <h1 class="page-title">Selamat Datang, {{ auth()->user()->name }}</h1>
+  @php
+    $user    = auth()->user();
+    $sapaan  = $user->jenis_kelamin === 'perempuan' ? 'Ibu' : ($user->jenis_kelamin === 'laki-laki' ? 'Bapak' : '');
+  @endphp
+  <h1 class="page-title">Selamat Datang{{ $sapaan ? ', '.$sapaan : '' }}, {{ $user->name }}</h1>
   <p class="page-subtitle">Pantau dan kelola fasilitas sekolah secara efisien.</p>
 </div>
 
@@ -62,12 +71,12 @@
 
   {{-- Kondisi Barang --}}
   <div class="chart-card">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="chart-head">
       <div class="chart-title mb-0">Kondisi Barang</div>
-      <div class="d-flex gap-3" style="font-size:12px;font-weight:700">
-        <span style="color:#166534"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#A8E6CF;margin-right:4px"></span>Baik</span>
-        <span style="color:#92400E"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#FFE082;margin-right:4px"></span>Perlu Perbaikan</span>
-        <span style="color:#991B1B"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#FFCDD2;margin-right:4px"></span>Rusak</span>
+      <div class="chart-legend">
+        <span class="legend-baik"><span class="legend-dot"></span>Baik</span>
+        <span class="legend-perbaikan"><span class="legend-dot"></span>Perlu Perbaikan</span>
+        <span class="legend-rusak"><span class="legend-dot"></span>Rusak</span>
       </div>
     </div>
     <canvas id="chartKondisi" height="180"></canvas>
@@ -75,10 +84,9 @@
 
   {{-- Distribusi per Ruangan --}}
   <div class="chart-card">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="chart-head">
       <div class="chart-title mb-0">Distribusi per Ruangan</div>
-      <select class="form-select form-select-sm w-auto" id="filterRuangan"
-              style="font-size:12px;border-radius:8px">
+      <select class="filter-select" id="filterRuangan" style="font-size:12px">
         <option value="all">Semua Ruangan</option>
         @foreach($distribusiRuangan as $r)
           <option value="{{ $r['nama'] }}">{{ $r['nama'] }}</option>
@@ -95,7 +103,7 @@
   {{-- Peminjaman Terbaru --}}
   <div class="table-card" style="margin-top:0">
     <div class="table-toolbar">
-      <span style="font-size:14px;font-weight:800;color:#1a1a1a">Peminjaman Terbaru</span>
+      <span class="dash-card-title">Peminjaman Terbaru</span>
       @if(auth()->user()->role !== 'guru')
         <a href="{{ route('peminjaman.index') }}" class="lihat-semua-link">
           Lihat Semua <i class="bi bi-arrow-right"></i>
@@ -106,33 +114,33 @@
         </a>
       @endif
     </div>
+    <div class="dashboard-list-scroll">
     @forelse($peminjamanAktif ?? [] as $p)
-      <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)">
-        <div style="width:34px;height:34px;border-radius:8px;background:#EBF5FB;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-          <i class="bi bi-bag-check" style="color:#2980B9;font-size:15px"></i>
+      <div class="dash-list-item">
+        <div class="dash-list-icon blue">
+          <i class="bi bi-bag-check"></i>
         </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-            {{ $p->nama_kegiatan }}
-          </div>
-          <div style="font-size:12px;color:var(--text-muted)">
+        <div class="dash-list-body">
+          <div class="dash-list-name">{{ $p->nama_kegiatan }}</div>
+          <div class="dash-list-meta">
             {{ $p->peminjam->name ?? '-' }} • {{ $p->created_at->diffForHumans() }}
           </div>
         </div>
         {!! $p->status_badge !!}
       </div>
     @empty
-      <div style="padding:28px;text-align:center;color:var(--text-muted);font-size:13px">
-        <i class="bi bi-inbox" style="font-size:28px;display:block;margin-bottom:8px;opacity:.35"></i>
+      <div class="dash-empty">
+        <i class="bi bi-inbox"></i>
         Tidak ada peminjaman
       </div>
     @endforelse
+    </div>
   </div>
 
   {{-- Laporan Kerusakan Terbaru --}}
   <div class="table-card" style="margin-top:0">
     <div class="table-toolbar">
-      <span style="font-size:14px;font-weight:800;color:#1a1a1a">Laporan Kerusakan Terbaru</span>
+      <span class="dash-card-title">Laporan Kerusakan Terbaru</span>
       @if(auth()->user()->role === 'petugas_sarpras')
         <a href="{{ route('laporan-kerusakan.index') }}" class="lihat-semua-link">
           Lihat Semua <i class="bi bi-arrow-right"></i>
@@ -147,59 +155,76 @@
         </a>
       @endif
     </div>
+    <div class="dashboard-list-scroll">
     @forelse($laporanTerbaru as $l)
-      <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)">
-        <div style="width:34px;height:34px;border-radius:8px;background:#F5F6FA;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-          <i class="bi bi-wrench" style="color:#6B7280;font-size:14px"></i>
+      <div class="dash-list-item">
+        <div class="dash-list-icon grey">
+          <i class="bi bi-wrench"></i>
         </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:700;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-            {{ $l->barang->nama_barang ?? '-' }}
-          </div>
-          <div style="font-size:12px;color:var(--text-muted)">
+        <div class="dash-list-body">
+          <div class="dash-list-name">{{ $l->barang->nama_barang ?? '-' }}</div>
+          <div class="dash-list-meta">
             {{ Str::limit($l->deskripsi_kerusakan, 40) }} • {{ $l->created_at->diffForHumans() }}
           </div>
         </div>
         {!! $l->status_badge !!}
       </div>
     @empty
-      <div style="padding:28px;text-align:center;color:var(--text-muted);font-size:13px">
-        <i class="bi bi-check2-circle" style="font-size:28px;display:block;margin-bottom:8px;opacity:.35"></i>
+      <div class="dash-empty">
+        <i class="bi bi-check2-circle"></i>
         Belum ada laporan kerusakan.
       </div>
     @endforelse
+    </div>
   </div>
 
 </div>
-
-@push('styles')
-<style>
-  .lihat-semua-link {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--primary);
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 12px;
-    border-radius: 8px;
-    background: #FDECEA;
-    transition: background .15s, gap .15s;
-    font-family: 'Nunito', sans-serif;
-  }
-  .lihat-semua-link:hover { background: #FECACA; color: var(--primary); gap: 8px; }
-  .lihat-semua-link .bi { font-size: 12px; transition: transform .15s; }
-  .lihat-semua-link:hover .bi { transform: translateX(2px); }
-</style>
-@endpush
 
 @push('scripts')
 <script>
 const kondisiData = @json($kondisiChart);
 const ruanganData = @json($distribusiRuangan);
 
-// ── Counter animation ─────────────────────────────────────────
+// ── Helper: baca warna dari tema aktif (sinkron light/dark) ────
+function themeColors() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark'
+            || document.body.getAttribute('data-theme') === 'dark';
+  return {
+    grid:      dark ? 'rgba(148,163,184,.12)' : '#F5F6FA',
+    tick:      dark ? '#94A3B8' : '#6B7280',
+    tooltipBg: '#C0392B',                 // selalu merah tema sistem
+    tooltipTxt:'#ffffff',
+  };
+}
+
+// ── Konfigurasi tooltip seragam (informatif) ──────────────────
+function tooltipConfig(total) {
+  const c = themeColors();
+  return {
+    enabled: true,
+    backgroundColor: c.tooltipBg,
+    titleColor: c.tooltipTxt,
+    bodyColor: c.tooltipTxt,
+    titleFont: { family: 'Nunito', weight: '800', size: 13 },
+    bodyFont:  { family: 'Nunito', weight: '600', size: 12.5 },
+    padding: 12,
+    cornerRadius: 10,
+    displayColors: false,
+    callbacks: {
+      label: function(ctx) {
+        const val = ctx.parsed.y;
+        const lines = [`Jumlah: ${val.toLocaleString('id-ID')} unit`];
+        if (total > 0) {
+          const pct = ((val / total) * 100).toFixed(1);
+          lines.push(`Porsi: ${pct}% dari total`);
+        }
+        return lines;
+      }
+    }
+  };
+}
+
+// ── Counter animation kartu statistik ─────────────────────────
 function animateCount(el, target, duration = 1200) {
   const start = performance.now();
   requestAnimationFrame(function tick(now) {
@@ -215,6 +240,8 @@ document.querySelectorAll('.stat-value').forEach(el => {
 });
 
 // ── Chart 1: Kondisi Barang ───────────────────────────────────
+const totalKondisi = kondisiData.baik + kondisiData.perbaikan + kondisiData.rusak;
+const c1 = themeColors();
 new Chart(document.getElementById('chartKondisi'), {
   type: 'bar',
   data: {
@@ -225,19 +252,23 @@ new Chart(document.getElementById('chartKondisi'), {
       hoverBackgroundColor: ['#6FCF97', '#F6CB5A', '#EB8C8C'],
       borderRadius: 10,
       borderSkipped: false,
+      maxBarThickness: 80,
     }]
   },
   options: {
-    plugins: { legend: { display: false } },
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipConfig(totalKondisi),
+    },
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: '#F5F6FA' },
-        ticks: { font: { family: 'Nunito', weight: '600' }, stepSize: 1 }
+        grid: { color: c1.grid },
+        ticks: { font: { family: 'Nunito', weight: '600' }, color: c1.tick, stepSize: 1 }
       },
       x: {
         grid: { display: false },
-        ticks: { font: { family: 'Nunito', weight: '700' } }
+        ticks: { font: { family: 'Nunito', weight: '700' }, color: c1.tick }
       }
     },
     animation: { duration: 800, easing: 'easeOutQuart' }
@@ -248,6 +279,8 @@ new Chart(document.getElementById('chartKondisi'), {
 let chartRuangan;
 function buildRuanganChart(data) {
   if (chartRuangan) chartRuangan.destroy();
+  const total = data.reduce((s, r) => s + r.jumlah, 0);
+  const c = themeColors();
   chartRuangan = new Chart(document.getElementById('chartRuangan'), {
     type: 'bar',
     data: {
@@ -259,19 +292,23 @@ function buildRuanganChart(data) {
         hoverBackgroundColor: '#C0392B',
         borderRadius: 10,
         borderSkipped: false,
+        maxBarThickness: 64,
       }]
     },
     options: {
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { display: false },
+        tooltip: tooltipConfig(total),
+      },
       scales: {
         y: {
           beginAtZero: true,
-          grid: { color: '#F5F6FA' },
-          ticks: { font: { family: 'Nunito', weight: '600' } }
+          grid: { color: c.grid },
+          ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick }
         },
         x: {
           grid: { display: false },
-          ticks: { font: { family: 'Nunito', weight: '600' }, maxRotation: 30 }
+          ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick, maxRotation: 30 }
         }
       },
       animation: { duration: 500, easing: 'easeOutQuart' }

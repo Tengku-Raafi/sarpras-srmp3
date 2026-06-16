@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\{Barang, LaporanKerusakan};
-use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -16,22 +16,21 @@ use PhpOffice\PhpSpreadsheet\Style\Color;
 class LaporanKerusakanController extends Controller
 {
     // ---------------------------------------------------------
-    // HELPER — Upload & Delete via Cloudinary
+    // HELPER — Upload & Delete via Laravel Storage lokal
     // ---------------------------------------------------------
 
     private function uploadFoto($file, string $folder): string
     {
-        $cloudinary = new CloudinaryService();
-        return $cloudinary->upload($file->getRealPath(), $folder);
+        return $file->store("laporan/{$folder}", 'public');
     }
 
-    private function deleteFoto(?string $url): void
+    private function deleteFoto(?string $path): void
     {
-        if (!$url) return;
-        if (!str_starts_with($url, 'http')) return; // skip path lokal lama
-
-        $cloudinary = new CloudinaryService();
-        $cloudinary->delete($url);
+        if (!$path) return;
+        if (str_starts_with($path, 'http')) return; // skip URL Cloudinary lama
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     // ---------------------------------------------------------
@@ -340,6 +339,11 @@ class LaporanKerusakanController extends Controller
     public function exportPdfSingle($id)
     {
         $laporan = LaporanKerusakan::with(['barang','pelapor','konfirmator'])->findOrFail($id);
+
+        // Cegah IDOR: guru hanya boleh mengunduh PDF laporan miliknya sendiri.
+        if (auth()->user()->role === 'guru' && $laporan->pelapor_id !== auth()->id()) {
+            abort(403, 'Anda tidak berhak mengakses dokumen ini.');
+        }
 
         $pdf = app('dompdf.wrapper');
         $pdf->setOptions([

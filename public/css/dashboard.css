@@ -1,0 +1,135 @@
+/* ══════════════════════════════════════════════════════════════
+   DASHBOARD — Sistem Informasi Sarana dan Prasarana SRMP 3
+   CSS khusus halaman dashboard. Di-load via @push('styles').
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Scroll list (peminjaman & laporan terbaru) ───────────────── */
+.dashboard-list-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.dashboard-list-scroll::-webkit-scrollbar { width: 4px; }
+.dashboard-list-scroll::-webkit-scrollbar-track { background: transparent; }
+.dashboard-list-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.dashboard-list-scroll::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* ── Link "Lihat Semua" ───────────────────────────────────────── */
+.lihat-semua-link {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #FDECEA;
+  transition: background .15s, gap .15s;
+  font-family: 'Nunito', sans-serif;
+}
+.lihat-semua-link:hover { background: #FECACA; color: var(--primary); gap: 8px; }
+.lihat-semua-link .bi { font-size: 12px; transition: transform .15s; }
+.lihat-semua-link:hover .bi { transform: translateX(2px); }
+
+[data-theme="dark"] .lihat-semua-link { background: rgba(192, 57, 43, .18); }
+[data-theme="dark"] .lihat-semua-link:hover { background: rgba(192, 57, 43, .30); }
+
+/* ── Judul toolbar kartu list ─────────────────────────────────── */
+.dash-card-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text, #1a1a1a);
+}
+
+/* ── Item baris list (peminjaman / laporan) ───────────────────── */
+.dash-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background .12s;
+}
+.dash-list-item:hover { background: var(--bg-page); }
+.dash-list-item:last-child { border-bottom: none; }
+
+.dash-list-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dash-list-icon.blue { background: #EBF5FB; }
+.dash-list-icon.blue i { color: #2980B9; font-size: 15px; }
+.dash-list-icon.grey { background: var(--bg-page); }
+.dash-list-icon.grey i { color: #6B7280; font-size: 14px; }
+
+[data-theme="dark"] .dash-list-icon.blue { background: rgba(41, 128, 185, .18); }
+[data-theme="dark"] .dash-list-icon.grey { background: rgba(107, 114, 128, .18); }
+
+.dash-list-body { flex: 1; min-width: 0; }
+.dash-list-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-list-meta { font-size: 12px; color: var(--text-muted); }
+
+/* ── Empty state ──────────────────────────────────────────────── */
+.dash-empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.dash-empty i {
+  font-size: 28px;
+  display: block;
+  margin-bottom: 8px;
+  opacity: .35;
+}
+
+/* ── Legend kondisi barang ────────────────────────────────────── */
+.chart-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+.chart-legend .legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.legend-baik { color: #166534; }
+.legend-baik .legend-dot { background: #A8E6CF; }
+.legend-perbaikan { color: #92400E; }
+.legend-perbaikan .legend-dot { background: #FFE082; }
+.legend-rusak { color: #991B1B; }
+.legend-rusak .legend-dot { background: #FFCDD2; }
+
+[data-theme="dark"] .legend-baik { color: #6FCF97; }
+[data-theme="dark"] .legend-perbaikan { color: #F6CB5A; }
+[data-theme="dark"] .legend-rusak { color: #EB8C8C; }
+
+/* ── Header toolbar chart ─────────────────────────────────────── */
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}

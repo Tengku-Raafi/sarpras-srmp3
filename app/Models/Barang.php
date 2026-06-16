@@ -50,7 +50,7 @@ class Barang extends Model
 
     public function getKondisiBadgeAttribute(): string
     {
-        return match($this->kondisi) {
+        return match ($this->kondisi) {
             'baik'            => '<span class="badge-baik">BAIK</span>',
             'perlu_perbaikan' => '<span class="badge-perbaikan">PERLU PERBAIKAN</span>',
             'rusak'           => '<span class="badge-rusak">RUSAK</span>',
@@ -62,8 +62,15 @@ class Barang extends Model
 
     public static function generateKode(): string
     {
-        $last = self::latest()->first();
-        $num  = $last ? (intval(substr($last->kode_barang, -3)) + 1) : 1;
-        return 'BRG-' . date('Y') . '-' . str_pad($num, 3, '0', STR_PAD_LEFT);
+        $tahun  = date('Y');
+        $prefix = "BRG-{$tahun}-";
+
+        $last = self::where('kode_barang', 'like', $prefix . '%')
+            ->orderBy('kode_barang', 'desc')
+            ->first();
+
+        $num = $last ? (intval(substr($last->kode_barang, strrpos($last->kode_barang, '-') + 1)) + 1) : 1;
+
+        return $prefix . str_pad($num, 4, '0', STR_PAD_LEFT);
     }
 }

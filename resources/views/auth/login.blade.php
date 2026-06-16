@@ -107,6 +107,20 @@
 </div>
 @endsection
 
+@push('styles')
+<style>
+/* Sembunyikan tombol mata bawaan browser (Chrome/Edge) */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear,
+input[type="password"]::-webkit-contacts-auto-fill-button,
+input[type="password"]::-webkit-credentials-auto-fill-button {
+  display: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+</style>
+@endpush
+
 @push('scripts')
 <script>
 function togglePw() {

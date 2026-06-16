@@ -7,6 +7,7 @@ use App\Models\Kategori;
 use App\Models\PengadaanBarang;
 use App\Models\Ruangan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -172,18 +173,32 @@ class PengadaanController extends Controller
             return back()->with('error', 'Perubahan status tidak valid.');
         }
 
-        // Saat selesai: kurangi stok barang
-        if ($request->status === 'selesai' && $pengadaan->barang) {
-            if ($pengadaan->barang->jumlah < $pengadaan->jumlah) {
-                return back()->with('error',
-                    "Stok {$pengadaan->barang->nama_barang} tidak cukup. ".
-                    "Tersedia: {$pengadaan->barang->jumlah}, dibutuhkan: {$pengadaan->jumlah}"
-                );
-            }
-            $pengadaan->barang->decrement('jumlah', $pengadaan->jumlah);
-        }
+        // Saat selesai: kurangi stok barang.
+        // Dibungkus transaction + lockForUpdate agar tidak terjadi race condition
+        // (dua request bersamaan yang sama-sama lolos cek stok lalu sama-sama mengurangi).
+        try {
+            DB::transaction(function () use ($request, $pengadaan) {
+                if ($request->status === 'selesai' && $pengadaan->barang_id) {
+                    // Kunci baris barang sampai transaksi selesai.
+                    $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
 
-        $pengadaan->update(['status' => $request->status]);
+                    if (!$barang) {
+                        throw new \RuntimeException('Barang terkait tidak ditemukan.');
+                    }
+                    if ($barang->jumlah < $pengadaan->jumlah) {
+                        throw new \RuntimeException(
+                            "Stok {$barang->nama_barang} tidak cukup. ".
+                            "Tersedia: {$barang->jumlah}, dibutuhkan: {$pengadaan->jumlah}"
+                        );
+                    }
+                    $barang->decrement('jumlah', $pengadaan->jumlah);
+                }
+
+                $pengadaan->update(['status' => $request->status]);
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         $pesan = match($request->status) {
             'diproses'   => 'Pengadaan diterima dan sedang diproses.',

@@ -18,35 +18,45 @@ use Illuminate\Support\Facades\Route;
 
 // ── PUBLIC ────────────────────────────────────────────────────
 Route::get('/', fn() => redirect()->route('login'));
-Route::get('/forgot-password', fn() => view('auth.forgot-password'))->name('password.request');
-Route::get('/login',  [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/errors/419-timeout', fn() => response(view('errors.419'), 419));
 Route::post('/logout',[AuthController::class, 'logout'])->name('logout');
 
-Route::get('/register/guru',  [AuthController::class, 'showRegisterGuru'])->name('register.guru');
-Route::post('/register/guru', [AuthController::class, 'registerGuru'])->name('register.guru.store');
+// Guest only — redirect ke dashboard kalau sudah login
+Route::middleware(['guest'])->group(function () {
+    Route::get('/login',  [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:6,1')->name('login.post');
+    Route::get('/forgot-password', fn() => view('auth.forgot-password'))->name('password.request');
+    Route::get('/register/guru',  [AuthController::class, 'showRegisterGuru'])->name('register.guru');
+    Route::post('/register/guru', [AuthController::class, 'registerGuru'])->name('register.guru.store');
+    Route::post('/password/check-email',  [AuthController::class, 'checkEmail'])
+        ->middleware('throttle:6,1')->name('password.check-email');
+    Route::post('/password/reset-direct', [AuthController::class, 'resetDirect'])
+        ->middleware('throttle:6,1')->name('password.reset-direct');
+});
 
-Route::post('/password/check-email',  [AuthController::class, 'checkEmail'])->name('password.check-email');
-Route::post('/password/reset-direct', [AuthController::class, 'resetDirect'])->name('password.reset-direct');
 // ── AUTH REQUIRED ─────────────────────────────────────────────
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-
-
     // ── RUANGAN ───────────────────────────────────────────────
-    Route::get('/ruangan',                [RuanganController::class, 'index'])->name('ruangan.index');
-    Route::get('/ruangan/{id}',           [RuanganController::class, 'show'])->name('ruangan.show');
+    // PENTING: static routes (create) harus SEBELUM wildcard ({id})
+    Route::get('/ruangan', [RuanganController::class, 'index'])->name('ruangan.index');
+
     Route::middleware(['role:petugas_sarpras'])->group(function () {
-        Route::get('/ruangan/create',         [RuanganController::class, 'create'])->name('ruangan.create');
-        Route::post('/ruangan',               [RuanganController::class, 'store'])->name('ruangan.store');
-        Route::get('/ruangan/{id}/edit',      [RuanganController::class, 'edit'])->name('ruangan.edit');
-        Route::put('/ruangan/{id}',           [RuanganController::class, 'update'])->name('ruangan.update');
-        Route::delete('/ruangan/{id}',        [RuanganController::class, 'destroy'])->name('ruangan.destroy');
+        Route::get('/ruangan/create',    [RuanganController::class, 'create'])->name('ruangan.create');
+        Route::post('/ruangan',          [RuanganController::class, 'store'])->name('ruangan.store');
+        Route::get('/ruangan/{id}/edit', [RuanganController::class, 'edit'])->name('ruangan.edit');
+        Route::put('/ruangan/{id}',      [RuanganController::class, 'update'])->name('ruangan.update');
+        Route::delete('/ruangan/{id}',   [RuanganController::class, 'destroy'])->name('ruangan.destroy');
     });
 
-    // ── BARANG (semua role bisa lihat) ────────────────────────
+    // show HARUS setelah /create supaya 'create' tidak dianggap {id}
+    Route::get('/ruangan/{id}', [RuanganController::class, 'show'])->name('ruangan.show');
+
+    // ── BARANG ────────────────────────────────────────────────
+    // PENTING: export & create SEBELUM wildcard ({id})
     Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
 
     Route::middleware(['role:petugas_sarpras'])->group(function () {
@@ -56,6 +66,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/barang',             [BarangController::class, 'store'])->name('barang.store');
     });
 
+    // show HARUS setelah export & create
     Route::get('/barang/{id}', [BarangController::class, 'show'])->name('barang.show');
 
     Route::middleware(['role:petugas_sarpras'])->group(function () {
@@ -64,17 +75,17 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/barang/{id}',   [BarangController::class, 'destroy'])->name('barang.destroy');
     });
 
-    // ── LAPORAN KERUSAKAN index (petugas + guru bisa lihat) ───
+    // ── LAPORAN KERUSAKAN ─────────────────────────────────────
     Route::middleware(['role:petugas_sarpras,guru'])->group(function () {
         Route::get('/laporan-kerusakan', [LaporanKerusakanController::class, 'index'])->name('laporan-kerusakan.index');
     });
 
-    // ── EXPORT PDF — petugas, wakil, guru ────────────────────
+    // Export PDF — semua role
     Route::middleware(['role:petugas_sarpras,wakil_kepala,guru'])->group(function () {
         Route::get('/peminjaman/export/pdf',        [PeminjamanController::class, 'exportPdf'])->name('peminjaman.pdf');
-        Route::get('/peminjaman/{id}/pdf', [PeminjamanController::class, 'exportPdfSingle'])->name('peminjaman.pdf.single');
+        Route::get('/peminjaman/{id}/pdf',          [PeminjamanController::class, 'exportPdfSingle'])->name('peminjaman.pdf.single');
         Route::get('/laporan-kerusakan/export/pdf', [LaporanKerusakanController::class, 'exportPdf'])->name('laporan-kerusakan.pdf');
-        Route::get('/laporan-kerusakan/{id}/pdf', [LaporanKerusakanController::class, 'exportPdfSingle'])->name('laporan-kerusakan.pdf.single');
+        Route::get('/laporan-kerusakan/{id}/pdf',   [LaporanKerusakanController::class, 'exportPdfSingle'])->name('laporan-kerusakan.pdf.single');
     });
 
     // ── PETUGAS SARPRAS ───────────────────────────────────────
@@ -83,24 +94,24 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
         Route::resource('kategori', KategoriController::class);
 
+        // QR Print — HARUS sebelum resource users wildcard
+        Route::get('/users/qr-print', fn() => view('users.qr-print', ['url' => route('register.guru')]))->name('users.qr-print');
+
         // Setting Sekolah
         Route::get('/school-setting', [SchoolSettingController::class, 'edit'])->name('school-setting.edit');
         Route::put('/school-setting', [SchoolSettingController::class, 'update'])->name('school-setting.update');
 
-        // QR Print
-        Route::get('/users/qr-print', fn() => view('users.qr-print', ['url' => route('register.guru')]))->name('users.qr-print');
-
-        // Laporan Kerusakan
-        Route::get('/laporan-kerusakan/export/excel', [LaporanKerusakanController::class, 'exportExcel'])->name('laporan-kerusakan.excel');
-        Route::get('/laporan-kerusakan/{id}',         [LaporanKerusakanController::class, 'show'])->name('laporan-kerusakan.show');
-        Route::get('/laporan-kerusakan/{id}/edit',    [LaporanKerusakanController::class, 'edit'])->name('laporan-kerusakan.edit');
-        Route::put('/laporan-kerusakan/{id}',         [LaporanKerusakanController::class, 'update'])->name('laporan-kerusakan.update');
-        Route::delete('/laporan-kerusakan/{id}',      [LaporanKerusakanController::class, 'destroy'])->name('laporan-kerusakan.destroy');
+        // Laporan Kerusakan — static SEBELUM wildcard
+        Route::get('/laporan-kerusakan/export/excel',      [LaporanKerusakanController::class, 'exportExcel'])->name('laporan-kerusakan.excel');
+        Route::get('/laporan-kerusakan/{id}',              [LaporanKerusakanController::class, 'show'])->name('laporan-kerusakan.show');
+        Route::get('/laporan-kerusakan/{id}/edit',         [LaporanKerusakanController::class, 'edit'])->name('laporan-kerusakan.edit');
+        Route::put('/laporan-kerusakan/{id}',              [LaporanKerusakanController::class, 'update'])->name('laporan-kerusakan.update');
+        Route::delete('/laporan-kerusakan/{id}',           [LaporanKerusakanController::class, 'destroy'])->name('laporan-kerusakan.destroy');
         Route::patch('/laporan-kerusakan/{id}/status',     [LaporanKerusakanController::class, 'updateStatus'])->name('laporan-kerusakan.status');
         Route::patch('/laporan-kerusakan/{id}/konfirmasi', [LaporanKerusakanController::class, 'konfirmasi'])->name('laporan-kerusakan.konfirmasi');
         Route::patch('/laporan-kerusakan/{id}/selesai',    [LaporanKerusakanController::class, 'selesai'])->name('laporan-kerusakan.selesai');
 
-        // Pengadaan
+        // Pengadaan — static SEBELUM resource wildcard
         Route::get('/pengadaan/barang-by-kategori/{kategori_id}', [PengadaanController::class, 'barangByKategori'])->name('pengadaan.barangByKategori');
         Route::get('/pengadaan/export/excel', [PengadaanController::class, 'exportExcel'])->name('pengadaan.excel');
         Route::resource('pengadaan', PengadaanController::class);
@@ -114,7 +125,6 @@ Route::middleware(['auth'])->group(function () {
 
     // ── GURU ──────────────────────────────────────────────────
     Route::middleware(['role:guru'])->group(function () {
-
 
         Route::get('/pengajuan-laporan',           [LaporanKerusakanController::class, 'indexGuru'])->name('pengajuan-laporan.index');
         Route::get('/pengajuan-laporan/create',    [LaporanKerusakanController::class, 'createGuru'])->name('pengajuan-laporan.create');
@@ -131,7 +141,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/peminjaman-barang/{id}', [PeminjamanController::class, 'destroyGuru'])->name('peminjaman-barang.destroy');
     });
 
-    // ── WAKIL KEPALA + PETUGAS SARPRAS (konfirmasi laporan) ───
+    // ── WAKIL KEPALA + PETUGAS SARPRAS ────────────────────────
     Route::middleware(['role:wakil_kepala,petugas_sarpras'])->group(function () {
         Route::get('/konfirmasi-laporan',                [LaporanKerusakanController::class, 'indexWakil'])->name('konfirmasi-laporan.index');
         Route::get('/konfirmasi-laporan/{id}',           [LaporanKerusakanController::class, 'showWakil'])->name('konfirmasi-laporan.show');
@@ -141,13 +151,12 @@ Route::middleware(['auth'])->group(function () {
 
     // ── WAKIL KEPALA ──────────────────────────────────────────
     Route::middleware(['role:wakil_kepala'])->group(function () {
-
         Route::get('/laporan-sarpras',              [LaporanController::class, 'indexWakil'])->name('laporan-sarpras.index');
         Route::get('/laporan-sarpras/export-pdf',   [LaporanController::class, 'exportPdf'])->name('laporan-sarpras.pdf');
         Route::get('/laporan-sarpras/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan-sarpras.excel');
     });
 
-    // ── PEMINJAMAN (petugas_sarpras + wakil_kepala) ───────────
+    // ── PEMINJAMAN (petugas + wakil) ──────────────────────────
     Route::middleware(['role:petugas_sarpras,wakil_kepala'])->group(function () {
         Route::get('/peminjaman/export/excel',  [PeminjamanController::class, 'exportExcel'])->name('peminjaman.excel');
         Route::get('/peminjaman',               [PeminjamanController::class, 'index'])->name('peminjaman.index');

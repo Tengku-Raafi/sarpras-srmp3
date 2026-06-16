@@ -76,7 +76,7 @@
               <form method="POST" action="{{ route('laporan-kerusakan.destroy', $l->id) }}" style="display:inline">
                 @csrf @method('DELETE')
                 <button type="submit" class="btn-icon btn-delete"
-                        data-confirm="Hapus laporan {{ $l->kode_laporan }}?"
+                        data-confirm="Hapus laporan kerusakan {{ $l->barang->nama_barang ?? $l->kode_laporan }}?"
                         data-confirm-type="danger"
                         data-confirm-title="Hapus Laporan"
                         data-confirm-ok="Ya, Hapus"

@@ -241,6 +241,11 @@ class PeminjamanController extends Controller
         $peminjaman = PeminjamanBarang::with(['peminjam', 'items.barang', 'konfirmator'])
             ->findOrFail($id);
 
+        // Cegah IDOR: guru hanya boleh mengunduh PDF peminjaman miliknya sendiri.
+        if (auth()->user()->role === 'guru' && $peminjaman->peminjam_id !== auth()->id()) {
+            abort(403, 'Anda tidak berhak mengakses dokumen ini.');
+        }
+
         $pdf = app('dompdf.wrapper');
         $pdf->setOptions([
             'isRemoteEnabled' => true,

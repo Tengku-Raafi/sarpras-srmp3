@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 
+        // Redirect ke dashboard kalau sudah login dan akses halaman guest
+        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectUsersTo('/dashboard');
+
         // Cegah browser kembali ke halaman form setelah submit
         $middleware->web(append: [
             \App\Http\Middleware\PreventBackHistory::class,

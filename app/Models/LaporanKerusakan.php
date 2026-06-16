@@ -7,19 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 class LaporanKerusakan extends Model
 {
     protected $fillable = [
-        'kode_laporan',
-        'barang_id',
-        'pelapor_id',
-        'deskripsi_kerusakan',
-        'jumlah_rusak',
-        'foto',
-        'status',
-        'catatan_petugas',
-        'tanggal_lapor',
-        'tanggal_selesai',
-        'dikonfirmasi_oleh',
-        'dikonfirmasi_at',
-    ];
+    'kode_laporan',
+    'barang_id',
+    'pelapor_id',
+    'deskripsi_kerusakan',
+    'jumlah_rusak',
+    'foto',
+    'foto_perbaikan',
+    'status',
+    'catatan_petugas',
+    'tanggal_lapor',
+    'tanggal_selesai',
+    'dikonfirmasi_oleh',
+    'dikonfirmasi_at',
+];
 
     protected $casts = [
         'tanggal_lapor'   => 'date',

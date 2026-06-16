@@ -20,7 +20,21 @@
       </div>
 
       @if($laporan->foto)
-        <img src="{{ str_starts_with($laporan->foto, 'http') ? $laporan->foto : asset('storage/'.$laporan->foto) }}">
+        <div class="foto-laporan-wrap">
+          <div class="foto-laporan-label">Foto Kerusakan</div>
+          <img src="{{ str_starts_with($laporan->foto, 'http') ? $laporan->foto : asset('storage/'.$laporan->foto) }}"
+               class="foto-laporan-img" alt="Foto Kerusakan">
+        </div>
+      @endif
+
+      @if($laporan->foto_perbaikan)
+        <div class="foto-laporan-wrap">
+          <div class="foto-laporan-label selesai">
+            <i class="bi bi-patch-check-fill me-1"></i>Foto Bukti Perbaikan
+          </div>
+          <img src="{{ asset('storage/'.$laporan->foto_perbaikan) }}"
+               class="foto-laporan-img foto-perbaikan" alt="Foto Bukti Perbaikan">
+        </div>
       @endif
 
       <div class="detail-row">
@@ -63,7 +77,7 @@
       </div>
     </div>
 
-    {{-- CETAK SURAT --}}
+    {{-- Cetak Surat --}}
     <div class="form-card mt-3">
       <div class="form-section-title">
         <i class="bi bi-printer me-2" style="color:var(--primary)"></i>Cetak Dokumen
@@ -91,10 +105,26 @@
           @csrf @method('PATCH')
           <div class="mb-3">
             <label class="form-label">Keputusan <span class="text-danger">*</span></label>
-            <select name="status" class="form-select" required>
-              <option value="diproses">Setujui — Lanjut Diproses</option>
-              <option value="ditolak">Tolak</option>
-            </select>
+            <div class="cd-wrap" id="cd-status">
+              <input type="hidden" name="status" id="cd-status-val" value="">
+              <div class="cd-trigger" id="cd-status-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                <span id="cd-status-display" class="cd-placeholder">-- Pilih Keputusan --</span>
+                <svg class="cd-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <div class="cd-menu" id="cd-status-menu" role="listbox">
+                <div class="cd-menu-header">Keputusan Konfirmasi</div>
+                <div class="cd-option" data-val="diproses" data-label="Setujui — Lanjut Diproses" role="option">
+                  <span class="cd-dot" style="background:#2563EB"></span>
+                  <div><div>Setujui</div><div class="cd-sub">Laporan lanjut diproses petugas</div></div>
+                  <span class="cd-check">✓</span>
+                </div>
+                <div class="cd-option" data-val="ditolak" data-label="Tolak Laporan" role="option">
+                  <span class="cd-dot" style="background:#DC2626"></span>
+                  <div><div>Tolak</div><div class="cd-sub">Laporan tidak dilanjutkan</div></div>
+                  <span class="cd-check">✓</span>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="mb-3">
             <label class="form-label">Catatan</label>
@@ -123,5 +153,12 @@
     </div>
   </div>
 </div>
+
+@push('scripts')
+<script src="{{ asset('js/custom-dropdown.js') }}"></script>
+<script>
+initDropdown('cd-status-trigger', 'cd-status-menu', 'cd-status-display', 'cd-status-val');
+</script>
+@endpush
 
 @endsection

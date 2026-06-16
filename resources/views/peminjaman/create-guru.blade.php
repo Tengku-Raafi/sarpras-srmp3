@@ -1,220 +1,6 @@
 @extends('layouts.app')
 @section('title','Ajukan Peminjaman')
 
-@push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<style>
-/* ══════════════════════════════════════════════
-   FLATPICKR — Clean Minimal + Gradient Header
-   ══════════════════════════════════════════════ */
-
-.flatpickr-calendar {
-  font-family: 'Nunito', sans-serif !important;
-  border-radius: 20px !important;
-  border: 1.5px solid #E5E7EB !important;
-  box-shadow: 0 16px 48px rgba(27,46,74,.14), 0 2px 8px rgba(0,0,0,.06) !important;
-  width: 320px !important;
-  padding: 0 !important;
-  overflow: hidden;
-  background: #ffffff !important;
-}
-.flatpickr-calendar.arrowTop:before,
-.flatpickr-calendar.arrowTop:after { display: none !important; }
-
-/* ── Header gradient ── */
-.flatpickr-months {
-  background: linear-gradient(135deg, #1B2E4A 0%, #2E5090 100%) !important;
-  padding: 16px 12px 14px !important;
-  align-items: center;
-}
-.flatpickr-month {
-  background: transparent !important;
-  height: 32px !important;
-  color: white !important;
-  fill: white !important;
-}
-.flatpickr-current-month {
-  font-size: 15px !important;
-  font-weight: 800 !important;
-  color: white !important;
-  padding-top: 2px !important;
-  width: 100% !important;
-  left: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-}
-.flatpickr-current-month .cur-month {
-  font-weight: 800 !important;
-  color: white !important;
-  font-family: 'Nunito', sans-serif !important;
-  letter-spacing: .3px;
-}
-.flatpickr-current-month .flatpickr-monthDropdown-months {
-  background: transparent !important;
-  color: white !important;
-  font-family: 'Nunito', sans-serif !important;
-  font-weight: 800 !important;
-  font-size: 15px !important;
-  border: none !important;
-  outline: none !important;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-  padding: 0;
-}
-.flatpickr-current-month .flatpickr-monthDropdown-months option {
-  background: #1B2E4A !important;
-  color: white !important;
-}
-.flatpickr-current-month input.cur-year {
-  color: white !important;
-  font-family: 'Nunito', sans-serif !important;
-  font-weight: 800 !important;
-  font-size: 15px !important;
-  border: none !important;
-  background: transparent !important;
-  padding: 0 2px !important;
-  width: 52px !important;
-}
-.flatpickr-current-month input.cur-year:focus { outline: none !important; }
-.numInputWrapper span { display: none !important; }
-
-/* Panah navigasi */
-.flatpickr-prev-month,
-.flatpickr-next-month {
-  top: 14px !important;
-  padding: 6px 12px !important;
-  color: rgba(255,255,255,.65) !important;
-  fill: rgba(255,255,255,.65) !important;
-  transition: all .15s !important;
-}
-.flatpickr-prev-month:hover,
-.flatpickr-next-month:hover {
-  color: white !important;
-  fill: white !important;
-  background: rgba(255,255,255,.12) !important;
-  border-radius: 8px !important;
-}
-.flatpickr-prev-month svg,
-.flatpickr-next-month svg {
-  fill: inherit !important;
-  width: 13px; height: 13px;
-}
-
-/* ── Nama hari ── */
-.flatpickr-weekdays {
-  background: white !important;
-  padding: 12px 12px 4px !important;
-}
-span.flatpickr-weekday {
-  font-family: 'Nunito', sans-serif !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  color: #C0392B !important;
-  letter-spacing: .8px !important;
-  text-transform: uppercase !important;
-  background: transparent !important;
-}
-
-/* Divider tipis */
-.flatpickr-weekdays {
-  border-bottom: 1px solid #F3F4F6 !important;
-}
-
-/* ── Grid hari ── */
-.flatpickr-days { width: 320px !important; }
-.dayContainer {
-  width: 320px !important;
-  min-width: 320px !important;
-  max-width: 320px !important;
-  padding: 10px 12px 14px !important;
-  gap: 0 !important;
-}
-.flatpickr-day {
-  font-family: 'Nunito', sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  color: #374151 !important;
-  border-radius: 10px !important;
-  border: none !important;
-  height: 38px !important;
-  line-height: 38px !important;
-  max-width: 38px !important;
-  margin: 2px !important;
-  transition: background .12s, color .12s, transform .1s !important;
-  background: transparent !important;
-}
-.flatpickr-day:hover:not(.flatpickr-disabled):not(.selected):not(.today) {
-  background: #F5F6FA !important;
-  color: #1B2E4A !important;
-  border: none !important;
-  transform: scale(1.08) !important;
-}
-
-/* Hari ini */
-.flatpickr-day.today {
-  background: #FDECEA !important;
-  color: #C0392B !important;
-  font-weight: 800 !important;
-  border: none !important;
-}
-.flatpickr-day.today:hover {
-  background: #FDECEA !important;
-  transform: scale(1.08) !important;
-}
-
-/* Dipilih */
-.flatpickr-day.selected,
-.flatpickr-day.selected:hover {
-  background: linear-gradient(135deg, #C0392B, #E74C3C) !important;
-  border: none !important;
-  color: white !important;
-  font-weight: 800 !important;
-  box-shadow: 0 4px 12px rgba(192,57,43,.35) !important;
-  transform: scale(1.1) !important;
-}
-
-/* Disabled & bulan lain */
-.flatpickr-day.flatpickr-disabled,
-.flatpickr-day.flatpickr-disabled:hover {
-  color: #E5E7EB !important;
-  background: transparent !important;
-  cursor: not-allowed !important;
-  transform: none !important;
-}
-.flatpickr-day.prevMonthDay,
-.flatpickr-day.nextMonthDay {
-  color: #D1D5DB !important;
-  background: transparent !important;
-}
-
-/* ── Input field ── */
-.date-input-wrap { position: relative; }
-.date-input-wrap .form-control {
-  padding-right: 42px;
-  cursor: pointer;
-  caret-color: transparent;
-  font-weight: 600;
-}
-.date-input-wrap .form-control:focus {
-  border-color: #C0392B !important;
-  box-shadow: 0 0 0 3px rgba(192,57,43,.1) !important;
-}
-.date-input-wrap .cal-icon {
-  position: absolute;
-  right: 13px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #C0392B;
-  font-size: 15px;
-  pointer-events: none;
-  opacity: .8;
-}
-</style>
-@endpush
-
 @section('content')
 
 <div class="page-header anim anim-1">
@@ -238,35 +24,28 @@ span.flatpickr-weekday {
     <div class="col-md-6">
       <label class="form-label">Nama Kegiatan <span class="text-danger">*</span></label>
       <input type="text" name="nama_kegiatan" class="form-control"
-             value="{{ old('nama_kegiatan') }}"
-             placeholder="Contoh: Seminar Alumni" required>
+             value="{{ old('nama_kegiatan') }}" placeholder="Contoh: Seminar Alumni" required>
       @error('nama_kegiatan')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
-
     <div class="col-md-6">
       <label class="form-label">Catatan</label>
       <input type="text" name="catatan" class="form-control"
-             value="{{ old('catatan') }}"
-             placeholder="Keterangan tambahan (opsional)">
+             value="{{ old('catatan') }}" placeholder="Keterangan tambahan (opsional)">
     </div>
-
     <div class="col-md-4">
       <label class="form-label">Tanggal Pinjam <span class="text-danger">*</span></label>
       <div class="date-input-wrap">
         <input type="text" name="tanggal_pinjam" id="tanggal_pinjam" class="form-control"
-               value="{{ old('tanggal_pinjam', date('Y-m-d')) }}"
-               placeholder="Pilih tanggal pinjam" readonly required>
+               value="{{ old('tanggal_pinjam', date('Y-m-d')) }}" placeholder="Pilih tanggal pinjam" readonly required>
         <i class="bi bi-calendar3 cal-icon"></i>
       </div>
       @error('tanggal_pinjam')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
-
     <div class="col-md-4">
       <label class="form-label">Tanggal Kembali <span class="text-danger">*</span></label>
       <div class="date-input-wrap">
         <input type="text" name="tanggal_kembali" id="tanggal_kembali" class="form-control"
-               value="{{ old('tanggal_kembali') }}"
-               placeholder="Pilih tanggal kembali" readonly required>
+               value="{{ old('tanggal_kembali') }}" placeholder="Pilih tanggal kembali" readonly required>
         <i class="bi bi-calendar3 cal-icon"></i>
       </div>
       @error('tanggal_kembali')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
@@ -283,9 +62,7 @@ span.flatpickr-weekday {
       <i class="bi bi-plus-lg"></i> Tambah Barang
     </button>
   </div>
-
   @error('barang_ids')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
-
   <table>
     <thead>
       <tr>
@@ -294,26 +71,7 @@ span.flatpickr-weekday {
         <th style="width:40px"></th>
       </tr>
     </thead>
-    <tbody id="itemsTable">
-      <tr class="item-row">
-        <td>
-          <select name="barang_ids[]" class="form-select" required>
-            <option value="">-- Pilih Barang --</option>
-            @foreach($barangs as $b)
-              <option value="{{ $b->id }}">{{ $b->kode_barang }} — {{ $b->nama_barang }} ({{ $b->jumlah }} tersedia)</option>
-            @endforeach
-          </select>
-        </td>
-        <td>
-          <input type="number" name="jumlah[]" class="form-control" value="1" min="1" required>
-        </td>
-        <td style="text-align:center">
-          <button type="button" onclick="removeRow(this)" class="btn-icon btn-delete">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </td>
-      </tr>
-    </tbody>
+    <tbody id="itemsTable"></tbody>
   </table>
 </div>
 
@@ -323,7 +81,6 @@ span.flatpickr-weekday {
   </button>
   <a href="{{ route('peminjaman-barang.index') }}" class="btn-outline-custom">Batal</a>
 </div>
-
 </form>
 
 @push('scripts')
@@ -332,44 +89,211 @@ span.flatpickr-weekday {
 <script>
 const today    = new Date(); today.setHours(0,0,0,0);
 const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-
 const fpPinjam = flatpickr('#tanggal_pinjam', {
-  locale       : 'id',
-  dateFormat   : 'Y-m-d',
-  minDate      : today,
-  defaultDate  : '{{ old('tanggal_pinjam', date('Y-m-d')) }}' || today,
-  disableMobile: true,
+  locale:'id', dateFormat:'Y-m-d', minDate:today, disableMobile:true,
+  defaultDate:'{{ old("tanggal_pinjam", date("Y-m-d")) }}' || today,
   onChange(sel) {
     if (!sel[0]) return;
-    const minK = new Date(sel[0]);
-    minK.setDate(minK.getDate() + 1);
+    const minK = new Date(sel[0]); minK.setDate(minK.getDate()+1);
     fpKembali.set('minDate', minK);
-    if (fpKembali.selectedDates[0] && fpKembali.selectedDates[0] <= sel[0]) {
-      fpKembali.setDate(minK);
-    }
+    if (fpKembali.selectedDates[0] && fpKembali.selectedDates[0] <= sel[0]) fpKembali.setDate(minK);
   }
 });
-
 const fpKembali = flatpickr('#tanggal_kembali', {
-  locale       : 'id',
-  dateFormat   : 'Y-m-d',
-  minDate      : tomorrow,
-  defaultDate  : '{{ old('tanggal_kembali') }}' || null,
-  disableMobile: true,
+  locale:'id', dateFormat:'Y-m-d', minDate:tomorrow, disableMobile:true,
+  defaultDate:'{{ old("tanggal_kembali") }}' || null,
 });
 
-const barangOptions = `{!! collect($barangs)->map(fn($b) => '<option value="'.$b->id.'">'.$b->kode_barang.' — '.$b->nama_barang.' ('.$b->jumlah.' tersedia)</option>')->implode('') !!}`;
+const BARANGS = [
+  @foreach($barangs as $b)
+  { id:{{ $b->id }}, label:@json($b->nama_barang), kode:@json($b->kode_barang), stok:{{ $b->jumlah }}, search:@json(strtolower($b->nama_barang . ' ' . $b->kode_barang)) },
+  @endforeach
+];
 
-function addRow() {
-  const row = document.querySelector('.item-row').cloneNode(true);
-  row.querySelector('select').innerHTML = '<option value="">-- Pilih Barang --</option>' + barangOptions;
-  row.querySelector('input[type="number"]').value = 1;
-  document.getElementById('itemsTable').appendChild(row);
+const MENU_H = 320; // estimasi tinggi menu (header search + list)
+
+function buildOptions() {
+  return BARANGS.map(b =>
+    `<div class="cd-option" data-val="${b.id}" data-label="${b.label}" data-stok="${b.stok}" data-search="${b.search}"
+          style="padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#374151;border-bottom:.5px solid #F3F4F6">
+      <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7;flex-shrink:0"></i>
+      <div style="flex:1;min-width:0">
+        <div>${b.label}</div>
+        <div style="font-size:11px;color:#9CA3AF;font-weight:400">${b.kode} — ${b.stok} tersedia</div>
+      </div>
+      <span style="color:#C0392B;opacity:0;font-size:15px;font-weight:800;flex-shrink:0">✓</span>
+    </div>`
+  ).join('');
+}
+
+let rowCount = 0;
+
+function closeAll() {
+  document.querySelectorAll('.b-popup').forEach(m => m.style.display = 'none');
+  document.querySelectorAll('.b-trigger').forEach(t => {
+    t.classList.remove('open');
+    const svg = t.querySelector('svg');
+    if (svg) svg.style.transform = '';
+  });
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.b-trigger') && !e.target.closest('.b-popup')) closeAll();
+});
+
+function buildRow() {
+  const id = ++rowCount;
+
+  // Buat row
+  const tr = document.createElement('tr');
+  tr.className = 'item-row';
+  tr.innerHTML =
+    `<td style="overflow:visible">
+      <div style="position:relative">
+        <input type="hidden" name="barang_ids[]" id="bval-${id}">
+        <div class="cd-trigger b-trigger" id="btrig-${id}" tabindex="0"
+             style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px">
+          <span id="bdisp-${id}" style="color:rgba(100,100,100,.4);font-weight:600;font-size:13.5px">-- Pilih Barang --</span>
+          <svg style="width:18px;height:18px;flex-shrink:0;color:#C0392B;transition:transform .2s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+    </td>
+    <td><input type="number" name="jumlah[]" id="bjml-${id}" class="form-control" value="1" min="1" required></td>
+    <td style="text-align:center">
+      <button type="button" onclick="removeRow(this)" class="btn-icon btn-delete"><i class="bi bi-x-lg"></i></button>
+    </td>`;
+  document.getElementById('itemsTable').appendChild(tr);
+
+  // Buat popup di body
+  const popup = document.createElement('div');
+  popup.id        = `bpopup-${id}`;
+  popup.className = 'b-popup';
+  popup.style.cssText = 'position:fixed;z-index:99999;display:none;background:white;border:1.5px solid #EAECF0;border-radius:12px;box-shadow:0 8px 32px rgba(27,46,74,.14);overflow:hidden';
+  popup.innerHTML =
+    `<div style="padding:8px 10px;background:linear-gradient(135deg,#1B2E4A,#2E5090)">
+      <div style="position:relative">
+        <i class="bi bi-search" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.6);font-size:13px;pointer-events:none"></i>
+        <input id="bsrch-${id}" type="text" placeholder="Cari nama barang..."
+               style="width:100%;padding:7px 10px 7px 30px;border-radius:7px;border:none;background:rgba(255,255,255,.15);color:white;font-size:13px;font-family:'Nunito',sans-serif;font-weight:600;outline:none">
+      </div>
+    </div>
+    <div id="blist-${id}" style="overflow-y:auto">${buildOptions()}</div>
+    <div id="bempt-${id}" style="display:none;padding:16px;text-align:center;font-size:13px;color:#9CA3AF">
+      <i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Barang tidak ditemukan
+    </div>`;
+  document.body.appendChild(popup);
+
+  const trig  = document.getElementById(`btrig-${id}`);
+  const disp  = document.getElementById(`bdisp-${id}`);
+  const val   = document.getElementById(`bval-${id}`);
+  const jml   = document.getElementById(`bjml-${id}`);
+  const srch  = document.getElementById(`bsrch-${id}`);
+  const list  = document.getElementById(`blist-${id}`);
+  const empt  = document.getElementById(`bempt-${id}`);
+  const arrow = trig.querySelector('svg');
+
+  function reposition() {
+    const r          = trig.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - r.bottom - 8;
+    const spaceAbove = r.top - 8;
+    const listH      = Math.min(240, Math.max(spaceBelow, spaceAbove) - 56); // 56 = header search
+
+    popup.style.width = r.width + 'px';
+    popup.style.left  = r.left + 'px';
+    list.style.maxHeight = listH + 'px';
+
+    if (spaceBelow >= Math.min(200, listH + 56)) {
+      // Cukup ruang di bawah → dropdown normal
+      popup.style.top    = (r.bottom + 4) + 'px';
+      popup.style.bottom = 'auto';
+    } else {
+      // Kurang ruang di bawah → dropup (muncul ke atas)
+      popup.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+      popup.style.top    = 'auto';
+    }
+  }
+
+  function openPopup() {
+    closeAll();
+    reposition();
+    popup.style.display = 'block';
+    trig.classList.add('open');
+    arrow.style.transform = 'rotate(180deg)';
+    setTimeout(() => srch.focus(), 40);
+  }
+
+  function closePopup() {
+    popup.style.display = 'none';
+    trig.classList.remove('open');
+    arrow.style.transform = '';
+  }
+
+  trig.addEventListener('click', e => {
+    e.stopPropagation();
+    popup.style.display === 'block' ? closePopup() : openPopup();
+  });
+
+  srch.addEventListener('click', e => e.stopPropagation());
+  srch.addEventListener('input', () => {
+    const q = srch.value.toLowerCase();
+    let n = 0;
+    list.querySelectorAll('.cd-option').forEach(o => {
+      const show = !q || o.dataset.search.includes(q);
+      o.style.display = show ? '' : 'none';
+      if (show) n++;
+    });
+    empt.style.display = n === 0 ? 'block' : 'none';
+  });
+
+  list.querySelectorAll('.cd-option').forEach(opt => {
+    opt.addEventListener('mouseover', () => { if (!opt.classList.contains('selected')) opt.style.background = '#FFF5F5'; });
+    opt.addEventListener('mouseout',  () => { if (!opt.classList.contains('selected')) opt.style.background = ''; });
+  });
+
+  list.addEventListener('click', e => {
+    e.stopPropagation();
+    const opt = e.target.closest('.cd-option');
+    if (!opt) return;
+    // Reset semua
+    list.querySelectorAll('.cd-option').forEach(o => {
+      o.classList.remove('selected');
+      o.style.background = '';
+      o.querySelector('span[style*="opacity"]').style.opacity = '0';
+    });
+    // Set terpilih
+    opt.classList.add('selected');
+    opt.style.background = '#FDECEA';
+    opt.querySelector('span[style*="opacity"]').style.opacity = '1';
+    disp.textContent   = opt.dataset.label;
+    disp.style.color   = '#1a1a1a';
+    disp.style.fontWeight = '700';
+    val.value = opt.dataset.val;
+    jml.max   = opt.dataset.stok;
+    // Reset search
+    srch.value = '';
+    list.querySelectorAll('.cd-option').forEach(o => o.style.display = '');
+    empt.style.display = 'none';
+    closePopup();
+  });
+
+  window.addEventListener('scroll', () => {
+    if (popup.style.display === 'block') reposition();
+  }, { passive: true });
+
+  tr._removePopup = () => popup.remove();
 }
 
 function removeRow(btn) {
-  if (document.querySelectorAll('.item-row').length > 1) btn.closest('tr').remove();
+  if (document.querySelectorAll('#itemsTable .item-row').length <= 1) return;
+  const tr = btn.closest('tr');
+  if (tr._removePopup) tr._removePopup();
+  tr.remove();
 }
+
+function addRow() { buildRow(); }
+
+buildRow();
 </script>
 @endpush
 

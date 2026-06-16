@@ -12,7 +12,7 @@
   </a>
 </div>
 
-<form method="POST" action="{{ route('ruangan.store') }}">
+<form method="POST" action="{{ route('ruangan.store') }}" id="form-ruangan">
 @csrf
 
 <div class="form-card anim anim-2">
@@ -26,24 +26,49 @@
              value="{{ old('kode_ruangan') }}" placeholder="Contoh: KLS-A2" required>
       @error('kode_ruangan')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
+
     <div class="col-md-4">
       <label class="form-label">Nama Ruangan <span class="text-danger">*</span></label>
       <input type="text" name="nama_ruangan" class="form-control"
              value="{{ old('nama_ruangan') }}" placeholder="Contoh: Kelas A2" required>
       @error('nama_ruangan')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
+
     <div class="col-md-4">
       <label class="form-label">Jenis <span class="text-danger">*</span></label>
-      <select name="jenis" class="form-select" required>
-        <option value="sekolah" {{ old('jenis')==='sekolah'?'selected':'' }}>Sekolah</option>
-        <option value="asrama"  {{ old('jenis')==='asrama'?'selected':'' }}>Asrama</option>
-      </select>
+      <div class="cd-wrap {{ $errors->has('jenis') ? 'has-error' : '' }}" id="cd-jenis">
+        <input type="hidden" name="jenis" id="cd-jenis-val" value="{{ old('jenis', 'sekolah') }}">
+        <div class="cd-trigger" id="cd-jenis-trigger" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-jenis-display" class="cd-selected">
+            {{ old('jenis', 'sekolah') === 'sekolah' ? 'Sekolah' : 'Asrama' }}
+          </span>
+          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+        </div>
+        <div class="cd-menu" id="cd-jenis-menu" role="listbox">
+          <div class="cd-menu-header">Jenis Ruangan</div>
+          <div class="cd-option {{ old('jenis', 'sekolah') === 'sekolah' ? 'selected' : '' }}"
+               data-val="sekolah" data-label="Sekolah" role="option">
+            <i class="bi bi-mortarboard" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+            <div><div>Sekolah</div><div class="cd-sub">Kelas, lab, ruang guru, dll.</div></div>
+            <span class="cd-check">✓</span>
+          </div>
+          <div class="cd-option {{ old('jenis') === 'asrama' ? 'selected' : '' }}"
+               data-val="asrama" data-label="Asrama" role="option">
+            <i class="bi bi-house-door" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+            <div><div>Asrama</div><div class="cd-sub">Kamar, aula asrama, dll.</div></div>
+            <span class="cd-check">✓</span>
+          </div>
+        </div>
+      </div>
+      @error('jenis')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
+
     <div class="col-md-4">
       <label class="form-label">Kapasitas (orang)</label>
       <input type="number" name="kapasitas" class="form-control"
              value="{{ old('kapasitas') }}" min="1" placeholder="Contoh: 30">
     </div>
+
     <div class="col-12">
       <label class="form-label">Keterangan</label>
       <textarea name="keterangan" class="form-control" rows="3"
@@ -59,4 +84,12 @@
   <a href="{{ route('ruangan.index') }}" class="btn-outline-custom">Batal</a>
 </div>
 </form>
+
+@push('scripts')
+<script src="{{ asset('js/custom-dropdown.js') }}"></script>
+<script>
+initDropdown('cd-jenis-trigger', 'cd-jenis-menu', 'cd-jenis-display', 'cd-jenis-val');
+</script>
+@endpush
+
 @endsection
