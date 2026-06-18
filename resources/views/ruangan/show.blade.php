@@ -94,7 +94,7 @@
           </span>
         </span>
       </div>
-      <table>
+      <table class="table-cards">
         <thead>
           <tr>
             <th>Kode</th>
@@ -108,16 +108,16 @@
         <tbody>
           @forelse($distribusi as $d)
             <tr>
-              <td>
+              <td data-label="Kode">
                 <a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
                   {{ $d->kode_pengadaan }}
                 </a>
               </td>
-              <td style="font-weight:700">{{ $d->nama_barang }}</td>
-              <td>{{ $d->kategori->nama_kategori ?? '-' }}</td>
-              <td>{{ number_format($d->jumlah) }} Unit</td>
-              <td>{{ $d->tanggal_pengadaan?->format('d M Y') }}</td>
-              <td style="color:var(--text-muted);font-size:13px">
+              <td style="font-weight:700" data-label="Nama Barang">{{ $d->nama_barang }}</td>
+              <td data-label="Mitra">{{ $d->kategori->nama_kategori ?? '-' }}</td>
+              <td data-label="Jumlah">{{ number_format($d->jumlah) }} Unit</td>
+              <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->format('d M Y') }}</td>
+              <td style="color:var(--text-muted);font-size:13px" data-label="Keterangan">
                 {{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}
               </td>
             </tr>

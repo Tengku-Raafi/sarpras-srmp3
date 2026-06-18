@@ -597,9 +597,10 @@ function showNotifPopup(count, msg) {
   let formTimer, warnTimer, toastEl;
 
   function hasForm() {
-    // Hanya aktif di halaman yang punya form POST (create/edit), bukan search/filter
-    return document.querySelector('form[method="POST"] input:not([type="hidden"]):not([name="_token"]):not([name="_method"]), form[method="post"] input:not([type="hidden"])') !== null
-      || document.querySelector('form input[name="password"], form input[type="file"], form textarea[name]:not([name="search"])') !== null;
+    // Timeout HANYA aktif di halaman form input (tambah/edit).
+    // Semua halaman create/edit dibungkus .form-card; halaman index tidak.
+    // Ini mencegah timeout ikut nyala di index (yang punya form hapus & search).
+    return document.querySelector('.form-card') !== null;
   }
 
   function resetTimer() {

@@ -69,7 +69,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode Barang</th>
@@ -84,13 +84,13 @@
     <tbody>
       @forelse($barangs as $b)
         <tr>
-          <td><span class="kode-link">{{ $b->kode_barang }}</span></td>
-          <td style="font-weight:700">{{ $b->nama_barang }}</td>
-          <td>{{ $b->kategori->nama_kategori ?? '-' }}</td>
-          <td>{!! $b->kondisi_badge !!}</td>
-          <td>{{ number_format($b->jumlah) }} Unit</td>
-          <td>{{ $b->harga_satuan ? 'Rp ' . number_format($b->harga_satuan, 0, ',', '.') : '-' }}</td>
-          <td>{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Kode Barang"><span class="kode-link">{{ $b->kode_barang }}</span></td>
+          <td style="font-weight:700" data-label="Nama Barang">{{ $b->nama_barang }}</td>
+          <td data-label="Mitra / Kategori">{{ $b->kategori->nama_kategori ?? '-' }}</td>
+          <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
+          <td data-label="Jumlah">{{ number_format($b->jumlah) }} Unit</td>
+          <td data-label="Harga Satuan">{{ $b->harga_satuan ? 'Rp ' . number_format($b->harga_satuan, 0, ',', '.') : '-' }}</td>
+          <td data-label="Tgl Masuk">{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
         </tr>
       @empty
         <tr>

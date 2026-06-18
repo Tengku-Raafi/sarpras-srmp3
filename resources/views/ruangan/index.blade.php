@@ -33,7 +33,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode Ruangan</th>
@@ -46,9 +46,9 @@
     <tbody>
       @forelse($ruangans as $r)
         <tr>
-          <td><a href="{{ route('ruangan.show', $r->id) }}" class="kode-link">{{ $r->kode_ruangan }}</a></td>
-          <td style="font-weight:700">{{ $r->nama_ruangan }}</td>
-          <td>
+          <td data-label="Kode Ruangan"><a href="{{ route('ruangan.show', $r->id) }}" class="kode-link">{{ $r->kode_ruangan }}</a></td>
+          <td style="font-weight:700" data-label="Nama Ruangan">{{ $r->nama_ruangan }}</td>
+          <td data-label="Jenis">
             @if($r->jenis === 'sekolah')
               <span class="badge-status" style="background:#EBF5FB;color:#1A5276">
                 <i class="bi bi-building me-1"></i>Sekolah
@@ -59,8 +59,8 @@
               </span>
             @endif
           </td>
-          <td>{{ $r->kapasitas ? number_format($r->kapasitas).' orang' : '-' }}</td>
-          <td>
+          <td data-label="Kapasitas">{{ $r->kapasitas ? number_format($r->kapasitas).' orang' : '-' }}</td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('ruangan.show', $r->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>

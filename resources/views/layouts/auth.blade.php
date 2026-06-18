@@ -46,6 +46,16 @@
       max-width: 368px;
     }
 
+    /* Mobile: card mengambang dengan jarak kiri-kanan (seperti halaman registrasi) */
+    @media (max-width: 480px) {
+      .auth-card {
+        width: calc(100% - 32px);
+        max-width: 420px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+
     /* Input styling */
     .form-control {
       border-right: none !important;

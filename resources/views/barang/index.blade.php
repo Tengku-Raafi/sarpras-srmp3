@@ -57,7 +57,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode Barang</th>
@@ -72,13 +72,13 @@
     <tbody>
       @forelse($barangs as $b)
         <tr>
-          <td><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></td>
-          <td style="font-weight:700">{{ $b->nama_barang }}</td>
-          @if(!$kategoriAktif)<td>{{ $b->kategori->nama_kategori ?? '-' }}</td>@endif
-          <td>{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
-          <td>{!! $b->kondisi_badge !!}</td>
-          <td>{{ number_format($b->jumlah) }} Unit</td>
-          <td>
+          <td data-label="Kode Barang"><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></td>
+          <td data-label="Nama Barang" style="font-weight:700">{{ $b->nama_barang }}</td>
+          @if(!$kategoriAktif)<td data-label="Kategori/Mitra">{{ $b->kategori->nama_kategori ?? '-' }}</td>@endif
+          <td data-label="Tanggal Masuk">{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
+          <td data-label="Stok">{{ number_format($b->jumlah) }} Unit</td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('barang.show', $b->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>

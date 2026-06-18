@@ -13,7 +13,7 @@
 </div>
 
 <div class="table-card anim anim-2">
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode</th>
@@ -27,12 +27,12 @@
     <tbody>
       @forelse($laporans as $l)
         <tr>
-          <td><a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
-          <td style="font-weight:700">{{ $l->barang->nama_barang ?? '-' }}</td>
-          <td style="color:var(--text-muted)">{{ Str::limit($l->deskripsi_kerusakan, 45) }}</td>
-          <td>{{ $l->tanggal_lapor?->format('d M Y') }}</td>
-          <td>{!! $l->status_badge !!}</td>
-          <td>
+          <td data-label="Kode"><a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
+          <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
+          <td style="color:var(--text-muted)" data-label="Deskripsi">{{ Str::limit($l->deskripsi_kerusakan, 45) }}</td>
+          <td data-label="Tanggal">{{ $l->tanggal_lapor?->format('d M Y') }}</td>
+          <td data-label="Status">{!! $l->status_badge !!}</td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>

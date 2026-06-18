@@ -39,7 +39,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode</th>
@@ -55,10 +55,10 @@
     <tbody>
       @forelse($pengadaans as $p)
         <tr>
-          <td><a href="{{ route('pengadaan.show', $p->id) }}" class="kode-link">{{ $p->kode_pengadaan }}</a></td>
-          <td style="font-weight:700">{{ $p->nama_barang }}</td>
-          <td>{{ $p->kategori->nama_kategori ?? '-' }}</td>
-          <td>
+          <td data-label="Kode"><a href="{{ route('pengadaan.show', $p->id) }}" class="kode-link">{{ $p->kode_pengadaan }}</a></td>
+          <td style="font-weight:700" data-label="Nama Barang">{{ $p->nama_barang }}</td>
+          <td data-label="Kategori/Mitra">{{ $p->kategori->nama_kategori ?? '-' }}</td>
+          <td data-label="Ruangan Tujuan">
             @if($p->ruangan)
               <span style="font-size:12.5px;font-weight:700;color:#1B2E4A">
                 {{ $p->ruangan->nama_ruangan }}
@@ -68,10 +68,10 @@
               <span style="color:var(--text-muted)">-</span>
             @endif
           </td>
-          <td>{{ number_format($p->jumlah) }} Unit</td>
-          <td>{{ $p->tanggal_pengadaan?->format('d M Y') ?? '-' }}</td>
-          <td>{!! $p->status_badge !!}</td>
-          <td>
+          <td data-label="Jumlah">{{ number_format($p->jumlah) }} Unit</td>
+          <td data-label="Tgl Pengadaan">{{ $p->tanggal_pengadaan?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Status">{!! $p->status_badge !!}</td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('pengadaan.show', $p->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>

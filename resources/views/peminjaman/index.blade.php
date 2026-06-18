@@ -35,7 +35,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode</th>
@@ -51,14 +51,14 @@
     <tbody>
       @forelse($peminjamans as $p)
         <tr>
-          <td><a href="{{ route('peminjaman.show', $p->id) }}" class="kode-link">{{ $p->kode_peminjaman }}</a></td>
-          <td style="font-weight:700">{{ $p->nama_kegiatan }}</td>
-          <td>{{ $p->peminjam->name ?? '-' }}</td>
-          <td>{{ $p->tanggal_pinjam?->format('d M Y') }}</td>
-          <td>{{ $p->tanggal_kembali?->format('d M Y') }}</td>
-          <td>{{ $p->items->count() }} item</td>
-          <td>{!! $p->status_badge !!}</td>
-          <td>
+          <td data-label="Kode"><a href="{{ route('peminjaman.show', $p->id) }}" class="kode-link">{{ $p->kode_peminjaman }}</a></td>
+          <td style="font-weight:700" data-label="Nama Kegiatan">{{ $p->nama_kegiatan }}</td>
+          <td data-label="Peminjam">{{ $p->peminjam->name ?? '-' }}</td>
+          <td data-label="Tgl Pinjam">{{ $p->tanggal_pinjam?->format('d M Y') }}</td>
+          <td data-label="Tgl Kembali">{{ $p->tanggal_kembali?->format('d M Y') }}</td>
+          <td data-label="Barang">{{ $p->items->count() }} item</td>
+          <td data-label="Status">{!! $p->status_badge !!}</td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('peminjaman.show', $p->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>

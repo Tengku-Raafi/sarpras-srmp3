@@ -37,7 +37,7 @@
   };
 @endphp
 
-<div class="anim anim-2 mb-4 p-3 rounded-3 d-flex align-items-center gap-3"
+<div class="anim anim-2 mb-4 p-3 rounded-3 d-flex align-items-center gap-3 pengadaan-status-banner"
      style="border:1.5px solid;{{ $bannerStyle }}">
   <i class="bi {{ $bannerIcon }}" style="font-size:22px;flex-shrink:0"></i>
   <div>

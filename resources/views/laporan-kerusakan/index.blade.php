@@ -35,7 +35,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>Kode Laporan</th>
@@ -51,19 +51,19 @@
     <tbody>
       @forelse($laporans as $l)
         <tr>
-          <td><a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
-          <td style="font-weight:700">{{ $l->barang->nama_barang ?? '-' }}</td>
-          <td>{{ $l->pelapor->name ?? '-' }}</td>
-          <td>{{ $l->tanggal_lapor?->format('d M Y') }}</td>
-          <td style="text-align:center">{{ $l->jumlah_rusak }}</td>
-          <td>{!! $l->status_badge !!}</td>
-          <td style="font-size:12.5px;color:var(--text-muted)">
+          <td data-label="Kode Laporan"><a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
+          <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
+          <td data-label="Pelapor">{{ $l->pelapor->name ?? '-' }}</td>
+          <td data-label="Tanggal Lapor">{{ $l->tanggal_lapor?->format('d M Y') }}</td>
+          <td style="text-align:center" data-label="Jml Rusak">{{ $l->jumlah_rusak }}</td>
+          <td data-label="Status">{!! $l->status_badge !!}</td>
+          <td style="font-size:12.5px;color:var(--text-muted)" data-label="Dikonfirmasi Oleh">
             {{ $l->konfirmator->name ?? '-' }}
             @if($l->dikonfirmasi_at)
               <br><span style="font-size:11px">{{ $l->dikonfirmasi_at->format('d M Y') }}</span>
             @endif
           </td>
-          <td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>

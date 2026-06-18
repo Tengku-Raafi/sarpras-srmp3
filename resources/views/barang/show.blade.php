@@ -131,7 +131,7 @@
           </span>
         </span>
       </div>
-      <table>
+      <table class="table-cards">
         <thead>
           <tr>
             <th>Kode</th>
@@ -144,20 +144,20 @@
         <tbody>
           @forelse($barang->pengadaan as $d)
             <tr>
-              <td>
+              <td data-label="Kode">
                 <a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
                   {{ $d->kode_pengadaan }}
                 </a>
               </td>
-              <td style="font-weight:700">
+              <td style="font-weight:700" data-label="Ruangan Tujuan">
                 {{ $d->ruangan->nama_ruangan ?? '-' }}
                 @if($d->ruangan)
                   <div style="font-size:11px;color:var(--text-muted)">{{ $d->ruangan->kode_ruangan }}</div>
                 @endif
               </td>
-              <td>{{ number_format($d->jumlah) }} Unit</td>
-              <td>{{ $d->tanggal_pengadaan?->format('d M Y') }}</td>
-              <td style="color:var(--text-muted);font-size:12.5px">
+              <td data-label="Jumlah">{{ number_format($d->jumlah) }} Unit</td>
+              <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->format('d M Y') }}</td>
+              <td style="color:var(--text-muted);font-size:12.5px" data-label="Keterangan">
                 {{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}
               </td>
             </tr>

@@ -54,7 +54,7 @@
     </div>
   </form>
 
-  <table>
+  <table class="table-cards">
     <thead>
       <tr>
         <th>No</th>
@@ -70,8 +70,8 @@
     <tbody>
       @forelse($users as $i => $u)
         <tr>
-          <td style="color:var(--text-muted)">{{ $users->firstItem() + $i }}</td>
-          <td>
+          <td style="color:var(--text-muted)" data-label="No">{{ $users->firstItem() + $i }}</td>
+          <td data-label="Nama Lengkap">
             <div style="display:flex;align-items:center;gap:10px">
               <div style="width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">
                 {{ strtoupper(substr($u->name, 0, 1)) }}
@@ -82,10 +82,10 @@
               @endif
             </div>
           </td>
-          <td style="color:var(--text-muted)">{{ $u->email }}</td>
-          <td style="color:var(--text-muted)">{{ $u->nip ?? '-' }}</td>
-          <td style="color:var(--text-muted)">{{ $u->no_hp ?? '-' }}</td>
-          <td>
+          <td style="color:var(--text-muted)" data-label="Email">{{ $u->email }}</td>
+          <td style="color:var(--text-muted)" data-label="NIP">{{ $u->nip ?? '-' }}</td>
+          <td style="color:var(--text-muted)" data-label="No. HP">{{ $u->no_hp ?? '-' }}</td>
+          <td data-label="Role">
             @if($u->role === 'petugas_sarpras')
               <span class="badge-status" style="background:#FDEDEC;color:#C0392B">Petugas Sarpras</span>
             @elseif($u->role === 'guru')
@@ -94,8 +94,8 @@
               <span class="badge-status" style="background:#EAFAF1;color:#1E8449">Wakil Kepala</span>
             @endif
           </td>
-          <td style="color:var(--text-muted)">{{ $u->created_at->format('d M Y') }}</td>
-          <td>
+          <td style="color:var(--text-muted)" data-label="Bergabung">{{ $u->created_at->format('d M Y') }}</td>
+          <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('users.edit', $u->id) }}" class="btn-icon btn-edit" title="Edit">
                 <i class="bi bi-pencil"></i>

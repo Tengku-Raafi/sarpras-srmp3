@@ -79,7 +79,7 @@
         <span class="legend-rusak"><span class="legend-dot"></span>Rusak</span>
       </div>
     </div>
-    <canvas id="chartKondisi" height="180"></canvas>
+    <div class="chart-canvas-wrap"><canvas id="chartKondisi"></canvas></div>
   </div>
 
   {{-- Distribusi per Ruangan --}}
@@ -93,7 +93,7 @@
         @endforeach
       </select>
     </div>
-    <canvas id="chartRuangan" height="180"></canvas>
+    <div class="chart-canvas-wrap"><canvas id="chartRuangan"></canvas></div>
   </div>
 </div>
 
@@ -256,6 +256,8 @@ new Chart(document.getElementById('chartKondisi'), {
     }]
   },
   options: {
+    responsive: true,
+    maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
       tooltip: tooltipConfig(totalKondisi),
@@ -296,6 +298,8 @@ function buildRuanganChart(data) {
       }]
     },
     options: {
+      responsive: true,
+      maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
         tooltip: tooltipConfig(total),

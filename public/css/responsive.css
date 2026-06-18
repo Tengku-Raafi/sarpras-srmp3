@@ -1,0 +1,139 @@
+@media (max-width: 768px) {
+
+  /* Matikan paksa-scroll horizontal khusus tabel berbasis kartu */
+  .table-card:has(.table-cards) { overflow-x: visible; }
+  .table-cards { min-width: 0 !important; }
+
+  /* Sembunyikan header tabel — label pindah ke tiap sel */
+  .table-cards thead {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0;
+  }
+
+  .table-cards,
+  .table-cards tbody,
+  .table-cards tr,
+  .table-cards td { display: block; width: 100%; }
+
+  /* Tiap baris jadi satu kartu */
+  .table-cards tr {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .table-cards tr:last-child { margin-bottom: 0; }
+
+  /* Tiap sel jadi baris label–nilai */
+  .table-cards td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0 !important;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    font-size: 13.5px;
+  }
+  .table-cards td:last-child { border-bottom: none; }
+
+  /* Label dari data-label (sisi kiri tiap sel) */
+  .table-cards td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  /* Sel tanpa data-label (mis. kosong) tidak menampilkan ::before */
+  .table-cards td:not([data-label])::before { content: none; }
+
+  /* Sel aksi: tombol rata kanan, label tetap di kiri */
+  .table-cards td.td-aksi { padding-top: 12px !important; }
+  .table-cards td.td-aksi .action-btns { justify-content: flex-end; gap: 8px; }
+  .table-cards td.td-aksi .btn-icon { width: 34px; height: 34px; font-size: 15px; }
+
+  /* Kode barang tetap menonjol */
+  .table-cards td .kode-link { font-weight: 800; }
+
+/* Dark mode: kartu baris ikut warna surface gelap */
+  [data-theme="dark"] .table-cards tr { background: #1E293B; border-color: #2D3748; }
+
+    /* Empty state: balikkan ke satu kolom penuh, tanpa label */
+  .table-cards td[colspan] {
+    text-align: center !important;
+    justify-content: center;
+  }
+  .table-cards td[colspan]::before { content: none; }
+}
+
+/* Layar sangat kecil: stat-grid jangan 3 kolom */
+@media (max-width: 560px) {
+  .stat-grid[style*="repeat(3"] { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+/* ── Dashboard: cegah canvas chart meluber ke kanan ──────────── */
+.chart-card { overflow: hidden; }                 /* tahan canvas di dalam kartu */
+.chart-card canvas {
+  max-width: 100% !important;
+  height: auto !important;
+}
+/* ── Wrapper canvas chart: tinggi pasti, lebar ikut kartu ───── */
+.chart-canvas-wrap { position: relative; width: 100%; height: 240px; }
+.chart-canvas-wrap canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+@media (max-width: 768px) { .chart-canvas-wrap { height: 220px; } }
+
+@media (max-width: 768px) {
+  /* Chart full width & tinggi terkontrol di HP */
+  .chart-card canvas { max-height: 260px; }
+  /* Toolbar chart (judul + filter) menumpuk rapi */
+  .chart-head { flex-direction: column; align-items: stretch; }
+  .chart-head .filter-select { width: 100%; }
+}
+
+/* users/index: stat-card 3 kolom inline -> 2 lalu 1 kolom di layar kecil */
+@media (max-width: 768px) {
+  .stat-grid[style*="repeat(3"] { grid-template-columns: repeat(2, 1fr) !important; }
+}
+@media (max-width: 420px) {
+  .stat-grid[style*="repeat(3"],
+  .stat-grid[style*="repeat(2"] { grid-template-columns: 1fr !important; }
+}
+
+/* ── Pagination: jangan melebar keluar layar saat halaman banyak ── */
+.pagination-btns { flex-wrap: wrap; }            /* tombol turun ke baris berikutnya */
+
+@media (max-width: 768px) {
+  .pagination-wrap { flex-direction: column; gap: 10px; align-items: stretch; }
+  .pagination-info { text-align: center; }
+  .pagination-btns {
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .pagination-btns .page-btn { min-width: 38px; justify-content: center; }
+}
+
+/* ── Banner status pengadaan: tombol Terima/Tolak tidak meluber ── */
+@media (max-width: 768px) {
+  /* Banner status (div d-flex dengan border inline) jadi menumpuk vertikal */
+  .pengadaan-status-banner { flex-wrap: wrap; }
+  .pengadaan-status-banner .ms-auto {
+    margin-left: 0 !important;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .pengadaan-status-banner .ms-auto form { flex: 1; }
+  .pengadaan-status-banner .ms-auto .btn-primary-custom,
+  .pengadaan-status-banner .ms-auto .btn-outline-custom { width: 100%; justify-content: center; }
+}
