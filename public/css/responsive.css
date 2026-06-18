@@ -66,10 +66,10 @@
   /* Kode barang tetap menonjol */
   .table-cards td .kode-link { font-weight: 800; }
 
-/* Dark mode: kartu baris ikut warna surface gelap */
+  /* Dark mode: kartu baris ikut warna surface gelap */
   [data-theme="dark"] .table-cards tr { background: #1E293B; border-color: #2D3748; }
 
-    /* Empty state: balikkan ke satu kolom penuh, tanpa label */
+  /* Empty state: balikkan ke satu kolom penuh, tanpa label */
   .table-cards td[colspan] {
     text-align: center !important;
     justify-content: center;
@@ -82,20 +82,21 @@
   .stat-grid[style*="repeat(3"] { grid-template-columns: repeat(2, 1fr) !important; }
 }
 
-/* ── Dashboard: cegah canvas chart meluber ke kanan ──────────── */
-.chart-card { overflow: hidden; }                 /* tahan canvas di dalam kartu */
-.chart-card canvas {
-  max-width: 100% !important;
-  height: auto !important;
+/* ══ DASHBOARD CHART ══════════════════════════════════════════
+   Wrapper canvas: tinggi pasti, lebar ikut kartu.
+   PENTING: jangan tambahkan aturan `.chart-card canvas { height:auto }`
+   di mana pun — itu akan menimpa tinggi ini dan membuat chart gepeng. */
+.chart-card { overflow: hidden; }
+.chart-canvas-wrap { position: relative; width: 100%; height: 340px; }
+.chart-canvas-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
 }
-/* ── Wrapper canvas chart: tinggi pasti, lebar ikut kartu ───── */
-.chart-canvas-wrap { position: relative; width: 100%; height: 240px; }
-.chart-canvas-wrap canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
-@media (max-width: 768px) { .chart-canvas-wrap { height: 220px; } }
 
 @media (max-width: 768px) {
-  /* Chart full width & tinggi terkontrol di HP */
-  .chart-card canvas { max-height: 260px; }
+  .chart-canvas-wrap { height: 260px; }
   /* Toolbar chart (judul + filter) menumpuk rapi */
   .chart-head { flex-direction: column; align-items: stretch; }
   .chart-head .filter-select { width: 100%; }
@@ -111,22 +112,17 @@
 }
 
 /* ── Pagination: jangan melebar keluar layar saat halaman banyak ── */
-.pagination-btns { flex-wrap: wrap; }            /* tombol turun ke baris berikutnya */
+.pagination-btns { flex-wrap: wrap; }
 
 @media (max-width: 768px) {
   .pagination-wrap { flex-direction: column; gap: 10px; align-items: stretch; }
   .pagination-info { text-align: center; }
-  .pagination-btns {
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-  }
+  .pagination-btns { justify-content: center; gap: 6px; width: 100%; }
   .pagination-btns .page-btn { min-width: 38px; justify-content: center; }
 }
 
 /* ── Banner status pengadaan: tombol Terima/Tolak tidak meluber ── */
 @media (max-width: 768px) {
-  /* Banner status (div d-flex dengan border inline) jadi menumpuk vertikal */
   .pengadaan-status-banner { flex-wrap: wrap; }
   .pengadaan-status-banner .ms-auto {
     margin-left: 0 !important;

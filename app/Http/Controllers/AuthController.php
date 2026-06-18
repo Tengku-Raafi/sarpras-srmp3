@@ -27,8 +27,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
             $request->session()->regenerate();
-            // Tandai bahwa popup notifikasi boleh tampil — hanya sekali, tepat setelah login.
-            // Flash session otomatis hilang di request berikutnya, jadi reload tidak memunculkannya lagi.
+            // Popup notifikasi hanya tampil sekali, tepat setelah login (flash hilang di request berikutnya).
             return redirect()->intended('/dashboard')->with('just_logged_in', true);
         }
 

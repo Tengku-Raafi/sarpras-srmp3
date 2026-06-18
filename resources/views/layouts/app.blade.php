@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <link rel="stylesheet" href="{{ asset('css/components.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
   @stack('styles')
 </head>
 <body>
@@ -164,6 +165,7 @@
 // ── Notif localStorage tracking ─────────────────────────────
 const NOTIF_IDS = @json($notifList->pluck('id')->filter()->values());
 const UID       = '{{ auth()->id() }}';
+const JUST_LOGGED_IN = {{ session('just_logged_in') ? 'true' : 'false' }}; // popup hanya sekali setelah login
 
 function getReadNotifs() {
   try {
@@ -226,6 +228,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const read   = getReadNotifs();
   const unread = NOTIF_IDS.filter(id => !read.includes(id));
 
+  // Popup hanya muncul sekali tepat setelah login. Reload biasa: badge update, popup dilewati.
+  if (!JUST_LOGGED_IN) return;
   if (unread.length === 0) return; // semua sudah dibaca, tidak perlu popup
 
   setTimeout(() => {
@@ -597,10 +601,9 @@ function showNotifPopup(count, msg) {
   let formTimer, warnTimer, toastEl;
 
   function hasForm() {
-    // Timeout HANYA aktif di halaman form input (tambah/edit).
-    // Semua halaman create/edit dibungkus .form-card; halaman index tidak.
-    // Ini mencegah timeout ikut nyala di index (yang punya form hapus & search).
-    return document.querySelector('.form-card') !== null;
+    // Hanya aktif di halaman yang punya form POST (create/edit), bukan search/filter
+    return document.querySelector('form[method="POST"] input:not([type="hidden"]):not([name="_token"]):not([name="_method"]), form[method="post"] input:not([type="hidden"])') !== null
+      || document.querySelector('form input[name="password"], form input[type="file"], form textarea[name]:not([name="search"])') !== null;
   }
 
   function resetTimer() {
