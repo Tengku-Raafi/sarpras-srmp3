@@ -46,16 +46,6 @@
       max-width: 368px;
     }
 
-    /* Mobile: card mengambang dengan jarak kiri-kanan (seperti halaman registrasi) */
-    @media (max-width: 480px) {
-      .auth-card {
-        width: calc(100% - 32px);
-        max-width: 420px;
-        margin-left: auto;
-        margin-right: auto;
-      }
-    }
-
     /* Input styling */
     .form-control {
       border-right: none !important;
@@ -102,5 +92,6 @@
   @yield('content')
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   @stack('scripts')
+  <script src="{{ asset('js/form-validation.js') }}"></script>
 </body>
 </html>

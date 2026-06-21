@@ -13,7 +13,7 @@
     $user    = auth()->user();
     $sapaan  = $user->jenis_kelamin === 'perempuan' ? 'Ibu' : ($user->jenis_kelamin === 'laki-laki' ? 'Bapak' : '');
   @endphp
-  <h1 class="page-title">Selamat Datang{{ $sapaan ? ', '.$sapaan : '' }}, {{ $user->name }}</h1>
+  <h1 class="page-title">Selamat Datang{{ $sapaan ? ', '.$sapaan : '' }} {{ $user->name }}</h1>
   <p class="page-subtitle">Pantau dan kelola fasilitas sekolah secara efisien.</p>
 </div>
 

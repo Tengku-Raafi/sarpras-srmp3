@@ -190,5 +190,6 @@
   &copy; {{ date('Y') }} Sistem Informasi Sarpras SRMP 3 Pekanbaru
 </div>
 
+  <script src="{{ asset('js/form-validation.js') }}"></script>
 </body>
 </html>

@@ -59,10 +59,17 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        // Proteksi: petugas tidak bisa mengubah role dirinya sendiri.
+        // Kalau dibiarkan dan salah pilih role, akses admin langsung hilang
+        // dan tidak ada cara kembali tanpa akses database langsung.
+        $editingSelf = ($user->id === auth()->id());
+
         $data = $request->validate([
             'name'  => 'required|string|max:255',
             'email' => ['required', 'email', Rule::unique('users')->ignore($id)],
-            'role'  => 'required|in:petugas_sarpras,guru,wakil_kepala',
+            'role'  => $editingSelf
+                        ? 'sometimes' // field role diabaikan saat edit diri sendiri
+                        : 'required|in:petugas_sarpras,guru,wakil_kepala',
             'nip'           => ['required', 'string', 'max:50', Rule::unique('users', 'nip')->ignore($id)],
             'no_hp'         => 'nullable|string|max:20',
             'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
@@ -70,6 +77,11 @@ class UserController extends Controller
             'nip.required' => 'NIP wajib diisi.',
             'nip.unique'   => 'NIP sudah digunakan.',
         ]);
+
+        // Paksa role tetap sama — tidak bisa diubah meski request dimanipulasi
+        if ($editingSelf) {
+            $data['role'] = $user->role;
+        }
 
         if ($request->filled('password')) {
             $request->validate([

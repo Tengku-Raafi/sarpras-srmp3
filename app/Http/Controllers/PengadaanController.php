@@ -148,7 +148,39 @@ class PengadaanController extends Controller
 
     public function destroy($id)
     {
-        PengadaanBarang::findOrFail($id)->delete();
+        $pengadaan = PengadaanBarang::findOrFail($id);
+
+        // Pengadaan yang sudah SELESAI tidak boleh dihapus.
+        // Menghapus data distribusi yang sudah selesai akan menghilangkan
+        // riwayat barang di ruangan, padahal barangnya masih ada secara fisik.
+        if ($pengadaan->status === 'selesai') {
+            return back()->with('error',
+                'Pengadaan yang sudah selesai tidak dapat dihapus karena merupakan ' .
+                'riwayat distribusi barang ke ruangan. Jika barang dipindahkan atau ' .
+                'ditarik kembali, gunakan fitur pengelolaan barang.'
+            );
+        }
+
+        // Pengadaan yang sudah DIPROSES: kembalikan stok karena sudah dikurangi saat diterima.
+        if ($pengadaan->status === 'diproses' && $pengadaan->barang_id) {
+            DB::transaction(function () use ($pengadaan) {
+                $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
+                if ($barang) {
+                    $barang->increment('jumlah', $pengadaan->jumlah);
+                }
+                $pengadaan->delete();
+            });
+
+            return redirect()->route('pengadaan.index')
+                ->with('success',
+                    'Pengadaan dihapus. Stok ' .
+                    ($pengadaan->barang->nama_barang ?? 'barang') .
+                    ' telah dikembalikan sebanyak ' . $pengadaan->jumlah . ' unit.'
+                );
+        }
+
+        // Status diajukan / dibatalkan: hapus langsung, tidak ada stok yang perlu dikembalikan.
+        $pengadaan->delete();
 
         return redirect()->route('pengadaan.index')
             ->with('success', 'Pengadaan berhasil dihapus.');
@@ -163,9 +195,13 @@ class PengadaanController extends Controller
             'status' => 'required|in:diproses,selesai,dibatalkan',
         ]);
 
+        // Alur: diajukan → diproses (stok dikurangi saat diterima)
+        //        diajukan → dibatalkan (stok tidak tersentuh)
+        //        diproses → selesai   (stok sudah dikurangi, tidak berubah lagi)
+        //        diproses → dibatalkan (stok dikembalikan)
         $allowed = [
             'diajukan' => ['diproses', 'dibatalkan'],
-            'diproses' => ['selesai'],
+            'diproses' => ['selesai', 'dibatalkan'],
         ];
 
         if (!isset($allowed[$pengadaan->status]) ||
@@ -173,25 +209,35 @@ class PengadaanController extends Controller
             return back()->with('error', 'Perubahan status tidak valid.');
         }
 
-        // Saat selesai: kurangi stok barang.
-        // Dibungkus transaction + lockForUpdate agar tidak terjadi race condition
-        // (dua request bersamaan yang sama-sama lolos cek stok lalu sama-sama mengurangi).
-        try {
-            DB::transaction(function () use ($request, $pengadaan) {
-                if ($request->status === 'selesai' && $pengadaan->barang_id) {
-                    // Kunci baris barang sampai transaksi selesai.
-                    $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
+        $statusSebelum = $pengadaan->status;
 
+        try {
+            DB::transaction(function () use ($request, $pengadaan, $statusSebelum) {
+                // ── DITERIMA: cek & kurangi stok (komitmen distribusi) ──
+                if ($request->status === 'diproses' && $pengadaan->barang_id) {
+                    $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                     if (!$barang) {
                         throw new \RuntimeException('Barang terkait tidak ditemukan.');
                     }
                     if ($barang->jumlah < $pengadaan->jumlah) {
                         throw new \RuntimeException(
-                            "Stok {$barang->nama_barang} tidak cukup. ".
-                            "Tersedia: {$barang->jumlah}, dibutuhkan: {$pengadaan->jumlah}"
+                            "Stok {$barang->nama_barang} tidak cukup untuk diterima. " .
+                            "Tersedia: {$barang->jumlah}, dibutuhkan: {$pengadaan->jumlah}."
                         );
                     }
                     $barang->decrement('jumlah', $pengadaan->jumlah);
+                }
+
+                // ── SELESAI: stok sudah dikurangi saat diterima, tidak disentuh lagi ──
+
+                // ── DIBATALKAN: kembalikan stok jika sebelumnya sudah diterima ──
+                if ($request->status === 'dibatalkan'
+                    && $statusSebelum === 'diproses'
+                    && $pengadaan->barang_id) {
+                    $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
+                    if ($barang) {
+                        $barang->increment('jumlah', $pengadaan->jumlah);
+                    }
                 }
 
                 $pengadaan->update(['status' => $request->status]);
@@ -201,9 +247,11 @@ class PengadaanController extends Controller
         }
 
         $pesan = match($request->status) {
-            'diproses'   => 'Pengadaan diterima dan sedang diproses.',
-            'selesai'    => 'Pengadaan selesai. Stok barang telah dikurangi.',
-            'dibatalkan' => 'Pengadaan dibatalkan.',
+            'diproses'   => 'Pengadaan diterima. Stok barang telah dikurangi.',
+            'selesai'    => 'Pengadaan selesai. Barang telah didistribusikan ke ruangan.',
+            'dibatalkan' => $statusSebelum === 'diproses'
+                            ? 'Pengadaan dibatalkan. Stok barang telah dikembalikan.'
+                            : 'Pengadaan dibatalkan.',
             default      => 'Status berhasil diperbarui.',
         };
 

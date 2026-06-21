@@ -73,40 +73,53 @@
         <div class="col-12">
           <label class="form-label">Role / Jabatan <span class="text-danger">*</span></label>
           @php
-            $roleAktif = old('role', $user->role);
-            $roleLabels = ['petugas_sarpras'=>'Petugas Sarpras','wakil_kepala'=>'Wakil Kepala Sarpras','guru'=>'Guru / Wali Asrama'];
+            $roleAktif   = old('role', $user->role);
+            $roleLabels  = ['petugas_sarpras'=>'Petugas Sarpras','wakil_kepala'=>'Wakil Kepala Sarpras','guru'=>'Guru / Wali Asrama'];
+            $editingSelf = ($user->id === auth()->id());
           @endphp
-          <div class="cd-wrap" id="cd-role">
-            <input type="hidden" name="role" id="cd-role-val" value="{{ $roleAktif }}">
-            <div class="cd-trigger" id="cd-role-trigger" tabindex="0" role="combobox" aria-expanded="false">
-              <span id="cd-role-display" class="cd-selected">
-                {{ $roleLabels[$roleAktif] ?? '-- Pilih Role --' }}
-              </span>
-              <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+
+          @if($editingSelf)
+            {{-- Proteksi: role tidak bisa diubah saat edit akun sendiri --}}
+            <input type="hidden" name="role" value="{{ $user->role }}">
+            <div class="form-control d-flex align-items-center gap-2"
+                 style="background:var(--bg-page);cursor:not-allowed;color:var(--text-muted)">
+              <i class="bi bi-lock" style="font-size:13px"></i>
+              {{ $roleLabels[$user->role] ?? $user->role }}
+              <span style="font-size:11.5px;margin-left:auto">(tidak dapat diubah)</span>
             </div>
-            <div class="cd-menu" id="cd-role-menu" role="listbox">
-              <div class="cd-menu-header">Role / Jabatan</div>
-              <div class="cd-option {{ $roleAktif === 'guru' ? 'selected' : '' }}"
-                   data-val="guru" data-label="Guru / Wali Asrama" role="option">
-                <i class="bi bi-person-check" style="color:#16A34A;font-size:15px"></i>
-                <div><div>Guru / Wali Asrama</div><div class="cd-sub">Laporan kerusakan dan peminjaman</div></div>
-                <span class="cd-check">✓</span>
+            <small class="text-muted" style="font-size:11.5px">
+              Role akun Anda tidak dapat diubah dari sini untuk mencegah kehilangan akses admin.
+            </small>
+          @else
+            <div class="cd-wrap" id="cd-role">
+              <input type="hidden" name="role" id="cd-role-val" value="{{ $roleAktif }}">
+              <div class="cd-trigger" id="cd-role-trigger" tabindex="0" role="combobox" aria-expanded="false">
+                <span id="cd-role-display" class="cd-selected">
+                  {{ $roleLabels[$roleAktif] ?? '-- Pilih Role --' }}
+                </span>
+                <i class="bi bi-chevron-down cd-arrow"></i>
               </div>
-              <div class="cd-option {{ $roleAktif === 'petugas_sarpras' ? 'selected' : '' }}"
-                   data-val="petugas_sarpras" data-label="Petugas Sarpras" role="option">
-                <i class="bi bi-person-gear" style="color:#C0392B;font-size:15px"></i>
-                <div><div>Petugas Sarpras</div><div class="cd-sub">Akses penuh ke semua modul</div></div>
-                <span class="cd-check">✓</span>
-              </div>
-              <div class="cd-option {{ $roleAktif === 'wakil_kepala' ? 'selected' : '' }}"
-                   data-val="wakil_kepala" data-label="Wakil Kepala Sarpras" role="option">
-                <i class="bi bi-person-badge" style="color:#2563EB;font-size:15px"></i>
-                <div><div>Wakil Kepala Sarpras</div><div class="cd-sub">Konfirmasi laporan dan lihat rekap</div></div>
-                <span class="cd-check">✓</span>
+              <div class="cd-menu" id="cd-role-menu" role="listbox">
+                <div class="cd-menu-header">Role / Jabatan</div>
+                <div class="cd-option {{ $roleAktif === 'guru' ? 'selected' : '' }}"
+                     data-val="guru" data-label="Guru / Wali Asrama" role="option">
+                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  Guru / Wali Asrama
+                </div>
+                <div class="cd-option {{ $roleAktif === 'petugas_sarpras' ? 'selected' : '' }}"
+                     data-val="petugas_sarpras" data-label="Petugas Sarpras" role="option">
+                  <i class="bi bi-shield-check" style="color:#C0392B;font-size:14px"></i>
+                  Petugas Sarpras
+                </div>
+                <div class="cd-option {{ $roleAktif === 'wakil_kepala' ? 'selected' : '' }}"
+                     data-val="wakil_kepala" data-label="Wakil Kepala Sarpras" role="option">
+                  <i class="bi bi-person-badge" style="color:#2980B9;font-size:14px"></i>
+                  Wakil Kepala Sarpras
+                </div>
               </div>
             </div>
-          </div>
-          @error('role')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+            @error('role')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          @endif
         </div>
       </div>
     </div>

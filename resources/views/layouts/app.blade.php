@@ -36,67 +36,73 @@
     if ($role === 'petugas_sarpras') {
       $notifLaporan = \App\Models\LaporanKerusakan::with('barang')
         ->where('status', 'menunggu')->latest()->take(5)->get()
-        ->map(fn($l) => ['id' => 'lk-'.$l->id, 'icon' => 'bi-exclamation-triangle', 'icon_class' => '', 'title' => 'Laporan Kerusakan Baru', 'sub' => ($l->barang->nama_barang ?? '-') . ' • ' . $l->created_at->diffForHumans(), 'url' => route('laporan-kerusakan.show', $l->id)]);
+        ->map(fn($l) => ['id' => 'lk-'.$l->id, 'icon' => 'bi-exclamation-triangle', 'icon_class' => '', 'title' => 'Laporan Kerusakan Baru', 'sub' => ($l->barang->nama_barang ?? '-') . ' • ' . $l->created_at->diffForHumans(), 'url' => route('laporan-kerusakan.show', $l->id), 'time' => $l->created_at]);
 
       $notifPeminjaman = \App\Models\PeminjamanBarang::with('peminjam')
         ->where('status', 'menunggu')->latest()->take(5)->get()
-        ->map(fn($p) => ['id' => 'pjm-'.$p->id, 'icon' => 'bi-bag-check', 'icon_class' => '', 'title' => 'Peminjaman Baru: ' . $p->nama_kegiatan, 'sub' => ($p->peminjam->name ?? '-') . ' • ' . $p->created_at->diffForHumans(), 'url' => route('peminjaman.show', $p->id)]);
+        ->map(fn($p) => ['id' => 'pjm-'.$p->id, 'icon' => 'bi-bag-check', 'icon_class' => '', 'title' => 'Peminjaman Baru: ' . $p->nama_kegiatan, 'sub' => ($p->peminjam->name ?? '-') . ' • ' . $p->created_at->diffForHumans(), 'url' => route('peminjaman.show', $p->id), 'time' => $p->created_at]);
 
       $jatuhTempoList = \App\Models\PeminjamanBarang::with('peminjam')
         ->where('status', 'disetujui')
         ->whereDate('tanggal_kembali', \Carbon\Carbon::tomorrow())
         ->latest()->get()
-        ->map(fn($p) => ['id' => 'jt-'.$p->id, 'icon' => 'bi-clock-history', 'icon_class' => 'yellow', 'title' => 'Jatuh Tempo Besok: ' . $p->nama_kegiatan, 'sub' => 'Peminjam: ' . ($p->peminjam->name ?? '-') . ' • Segera tandai selesai', 'url' => route('peminjaman.show', $p->id)]);
+        ->map(fn($p) => ['id' => 'jt-'.$p->id, 'icon' => 'bi-clock-history', 'icon_class' => 'yellow', 'title' => 'Jatuh Tempo Besok: ' . $p->nama_kegiatan, 'sub' => 'Peminjam: ' . ($p->peminjam->name ?? '-') . ' • Segera tandai selesai', 'url' => route('peminjaman.show', $p->id), 'time' => $p->updated_at]);
 
-      $notifList = $notifLaporan->concat($notifPeminjaman)->concat($jatuhTempoList)->values();
+      $notifList = $notifLaporan->concat($notifPeminjaman)->concat($jatuhTempoList)->sortByDesc('time')->values();
 
     } elseif ($role === 'guru') {
       // Laporan yang baru diupdate dalam 3 hari terakhir, status bukan menunggu
       // Selesai tidak perlu notif lagi — hanya diproses (sedang dikerjakan) dan ditolak
       $notifLaporan = \App\Models\LaporanKerusakan::with('barang')
         ->where('pelapor_id', auth()->id())
-        ->whereIn('status', ['diproses', 'ditolak'])
+        ->whereIn('status', ['diproses', 'ditolak', 'selesai'])
         ->where('updated_at', '>=', \Carbon\Carbon::now()->subDays(3))
         ->latest()->take(5)->get()
         ->map(fn($l) => [
           'id'         => 'lk-'.$l->id,
-          'icon'       => $l->status === 'ditolak' ? 'bi-x-circle' : 'bi-tools',
+          'icon'       => $l->status === 'ditolak' ? 'bi-x-circle' : ($l->status === 'selesai' ? 'bi-check-circle' : 'bi-tools'),
           'icon_class' => $l->status === 'ditolak' ? 'red' : '',
           'title'      => $l->status === 'ditolak'
                           ? 'Laporan Ditolak: ' . ($l->barang->nama_barang ?? '-')
-                          : 'Laporan Sedang Diproses: ' . ($l->barang->nama_barang ?? '-'),
+                          : ($l->status === 'selesai'
+                            ? 'Laporan Selesai: ' . ($l->barang->nama_barang ?? '-')
+                            : 'Laporan Sedang Diproses: ' . ($l->barang->nama_barang ?? '-')),
           'sub'        => ($l->catatan_petugas ? Str::limit($l->catatan_petugas, 40) . ' • ' : '') . $l->updated_at->diffForHumans(),
           'url'        => route('pengajuan-laporan.show', $l->id),
+          'time'       => $l->updated_at,
         ]);
 
       // Peminjaman yang baru diupdate dalam 3 hari terakhir, status bukan menunggu & selesai
       $notifPeminjaman = \App\Models\PeminjamanBarang::where('peminjam_id', auth()->id())
-        ->whereIn('status', ['disetujui', 'ditolak'])
+        ->whereIn('status', ['disetujui', 'ditolak', 'selesai'])
         ->where('updated_at', '>=', \Carbon\Carbon::now()->subDays(3))
         ->latest()->take(5)->get()
         ->map(fn($p) => [
           'id'         => 'pjm-'.$p->id,
-          'icon'       => $p->status === 'ditolak' ? 'bi-bag-x' : 'bi-bag-check',
+          'icon'       => $p->status === 'ditolak' ? 'bi-bag-x' : ($p->status === 'selesai' ? 'bi-check-circle' : 'bi-bag-check'),
           'icon_class' => $p->status === 'ditolak' ? 'red' : '',
           'title'      => $p->status === 'ditolak'
                           ? 'Peminjaman Ditolak: ' . $p->nama_kegiatan
-                          : 'Peminjaman Disetujui: ' . $p->nama_kegiatan,
+                          : ($p->status === 'selesai'
+                            ? 'Peminjaman Selesai: ' . $p->nama_kegiatan
+                            : 'Peminjaman Disetujui: ' . $p->nama_kegiatan),
           'sub'        => $p->updated_at->diffForHumans(),
           'url'        => route('peminjaman-barang.show', $p->id),
+          'time'       => $p->updated_at,
         ]);
 
-      $notifList = $notifLaporan->concat($notifPeminjaman)->values();
+      $notifList = $notifLaporan->concat($notifPeminjaman)->sortByDesc('time')->values();
 
     } elseif ($role === 'wakil_kepala') {
       $notifLaporan = \App\Models\LaporanKerusakan::with('barang')
         ->where('status', 'menunggu')->latest()->take(5)->get()
-        ->map(fn($l) => ['id' => 'lk-'.$l->id, 'icon' => 'bi-check2-circle', 'icon_class' => '', 'title' => 'Menunggu Konfirmasi Laporan', 'sub' => ($l->barang->nama_barang ?? '-') . ' • ' . $l->created_at->diffForHumans(), 'url' => route('konfirmasi-laporan.show', $l->id)]);
+        ->map(fn($l) => ['id' => 'lk-'.$l->id, 'icon' => 'bi-check2-circle', 'icon_class' => '', 'title' => 'Menunggu Konfirmasi Laporan', 'sub' => ($l->barang->nama_barang ?? '-') . ' • ' . $l->created_at->diffForHumans(), 'url' => route('konfirmasi-laporan.show', $l->id), 'time' => $l->created_at]);
 
       $notifPeminjaman = \App\Models\PeminjamanBarang::with('peminjam')
         ->where('status', 'menunggu')->latest()->take(5)->get()
-        ->map(fn($p) => ['id' => 'pjm-'.$p->id, 'icon' => 'bi-bag-check', 'icon_class' => '', 'title' => 'Peminjaman Menunggu: ' . $p->nama_kegiatan, 'sub' => ($p->peminjam->name ?? '-') . ' • ' . $p->created_at->diffForHumans(), 'url' => route('peminjaman.show', $p->id)]);
+        ->map(fn($p) => ['id' => 'pjm-'.$p->id, 'icon' => 'bi-bag-check', 'icon_class' => '', 'title' => 'Peminjaman Menunggu: ' . $p->nama_kegiatan, 'sub' => ($p->peminjam->name ?? '-') . ' • ' . $p->created_at->diffForHumans(), 'url' => route('peminjaman.show', $p->id), 'time' => $p->created_at]);
 
-      $notifList = $notifLaporan->concat($notifPeminjaman)->values();
+      $notifList = $notifLaporan->concat($notifPeminjaman)->sortByDesc('time')->values();
     }
   }
 @endphp
@@ -165,7 +171,7 @@
 // ── Notif localStorage tracking ─────────────────────────────
 const NOTIF_IDS = @json($notifList->pluck('id')->filter()->values());
 const UID       = '{{ auth()->id() }}';
-const JUST_LOGGED_IN = {{ session('just_logged_in') ? 'true' : 'false' }}; // popup hanya sekali setelah login
+const JUST_LOGGED_IN = {{ session('just_logged_in') ? 'true' : 'false' }};
 
 function getReadNotifs() {
   try {
@@ -228,8 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const read   = getReadNotifs();
   const unread = NOTIF_IDS.filter(id => !read.includes(id));
 
-  // Popup hanya muncul sekali tepat setelah login. Reload biasa: badge update, popup dilewati.
-  if (!JUST_LOGGED_IN) return;
+  if (!JUST_LOGGED_IN) return; // popup hanya sekali setelah login
   if (unread.length === 0) return; // semua sudah dibaca, tidak perlu popup
 
   setTimeout(() => {
@@ -666,5 +671,6 @@ function showNotifPopup(count, msg) {
 })();
 </script>
 
+  <script src="{{ asset('js/form-validation.js') }}"></script>
 </body>
 </html>

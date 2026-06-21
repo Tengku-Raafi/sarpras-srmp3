@@ -8,6 +8,11 @@ use App\Models\PeminjamanItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 
 class PeminjamanController extends Controller
 {
@@ -102,9 +107,119 @@ class PeminjamanController extends Controller
             ->with('success', 'Data peminjaman berhasil dihapus.');
     }
 
-    public function exportExcel()
+    public function exportExcel(Request $request)
     {
-        return back()->with('warning', 'Fitur export segera tersedia.');
+        $query = PeminjamanBarang::with(['peminjam', 'items.barang', 'konfirmator']);
+
+        if (auth()->user()->role === 'guru') {
+            $query->where('peminjam_id', auth()->id());
+        }
+
+        $peminjamans = $query
+            ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
+            ->latest()->get();
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Data Peminjaman');
+
+        $merah = 'C0392B'; $abu = 'F9FAFB'; $border = 'EAECF0';
+        $cols  = ['A','B','C','D','E','F','G'];
+
+        // ── Baris 1: Judul ──
+        $sheet->mergeCells('A1:G1');
+        $sheet->setCellValue('A1', 'LAPORAN DATA PEMINJAMAN BARANG — SRMP 3 PEKANBARU');
+        $sheet->getStyle('A1')->applyFromArray([
+            'font'      => ['bold' => true, 'size' => 13, 'color' => ['rgb' => $merah]],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFF5F5']],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(26);
+
+        // ── Baris 2: Info export ──
+        $sheet->mergeCells('A2:G2');
+        $statusLabel = $request->filled('status') ? 'Status: ' . ucfirst($request->status) : 'Semua Status';
+        $sheet->setCellValue('A2', $statusLabel . '     |     Tanggal Export: ' . date('d/m/Y H:i') . ' WIB');
+        $sheet->getStyle('A2')->applyFromArray([
+            'font'      => ['size' => 10, 'color' => ['rgb' => '6B7280']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+        ]);
+
+        // ── Baris 3: Ringkasan ──
+        $sheet->mergeCells('A3:G3');
+        $sheet->setCellValue('A3',
+            "Total: {$peminjamans->count()} peminjaman  |  " .
+            "Menunggu: {$peminjamans->where('status','menunggu')->count()}  |  " .
+            "Disetujui: {$peminjamans->where('status','disetujui')->count()}  |  " .
+            "Selesai: {$peminjamans->where('status','selesai')->count()}  |  " .
+            "Ditolak: {$peminjamans->where('status','ditolak')->count()}"
+        );
+        $sheet->getStyle('A3')->applyFromArray([
+            'font'      => ['size' => 10, 'bold' => true],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F3F4F6']],
+        ]);
+        $sheet->getRowDimension(4)->setRowHeight(6);
+
+        // ── Baris 5: Header kolom ──
+        $headers = ['Kode Peminjaman','Nama Kegiatan','Peminjam','Tanggal Pinjam','Tanggal Kembali','Barang Dipinjam','Status'];
+        foreach ($headers as $i => $h) {
+            $col = $cols[$i];
+            $sheet->setCellValue("{$col}5", $h);
+            $sheet->getStyle("{$col}5")->applyFromArray([
+                'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $merah]],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+                'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'FFFFFF']]],
+            ]);
+            $sheet->getRowDimension(5)->setRowHeight(20);
+        }
+
+        // ── Baris data ──
+        $row = 6;
+        foreach ($peminjamans as $i => $p) {
+            $barangList = $p->items->map(fn($item) =>
+                ($item->barang->kode_barang ?? '-') . ' — ' . ($item->barang->nama_barang ?? '-') . ' (' . $item->jumlah . ' unit)'
+            )->implode('; ');
+
+            $bg = $i % 2 === 0 ? 'FFFFFF' : $abu;
+            $values = [
+                'A' => $p->kode_peminjaman,
+                'B' => $p->nama_kegiatan,
+                'C' => $p->peminjam->name ?? '-',
+                'D' => $p->tanggal_pinjam?->format('d/m/Y') ?? '-',
+                'E' => $p->tanggal_kembali?->format('d/m/Y') ?? '-',
+                'F' => $barangList,
+                'G' => strtoupper($p->status),
+            ];
+            foreach ($values as $col => $val) {
+                $sheet->setCellValue("{$col}{$row}", $val);
+                $sheet->getStyle("{$col}{$row}")->applyFromArray([
+                    'fill'    => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $bg]],
+                    'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => $border]]],
+                    'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+                ]);
+            }
+            $sheet->getRowDimension($row)->setRowHeight(18);
+            $row++;
+        }
+
+        // ── Lebar kolom ──
+        foreach (['A'=>18,'B'=>30,'C'=>22,'D'=>14,'E'=>14,'F'=>50,'G'=>14] as $col=>$w) {
+            $sheet->getColumnDimension($col)->setWidth($w);
+        }
+
+        // ── Freeze header ──
+        $sheet->freezePane('A6');
+
+        $filename = 'Peminjaman_Barang_SRMP3_' . date('Ymd_Hi') . '.xlsx';
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $writer = new Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
     }
 
     public function exportPdf(Request $request)

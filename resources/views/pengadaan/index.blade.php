@@ -56,7 +56,12 @@
       @forelse($pengadaans as $p)
         <tr>
           <td data-label="Kode"><a href="{{ route('pengadaan.show', $p->id) }}" class="kode-link">{{ $p->kode_pengadaan }}</a></td>
-          <td style="font-weight:700" data-label="Nama Barang">{{ $p->nama_barang }}</td>
+          <td data-label="Nama Barang" style="font-weight:700">
+            {{ $p->nama_barang }}
+            @if($p->barang?->kode_barang)
+              <span style="display:block;font-size:11px;color:var(--text-muted);font-weight:600">{{ $p->barang->kode_barang }}</span>
+            @endif
+          </td>
           <td data-label="Kategori/Mitra">{{ $p->kategori->nama_kategori ?? '-' }}</td>
           <td data-label="Ruangan Tujuan">
             @if($p->ruangan)
@@ -123,17 +128,24 @@
                 </a>
               @endif
 
+              @if($p->status !== 'selesai')
               <form method="POST" action="{{ route('pengadaan.destroy', $p->id) }}" style="display:inline">
                 @csrf @method('DELETE')
                 <button type="submit" class="btn-icon btn-delete"
-                        data-confirm="Yakin hapus pengadaan {{ $p->kode_pengadaan }}?"
+                        data-confirm="Yakin hapus pengadaan {{ $p->nama_barang }}?{{ $p->status === 'diproses' ? ' Stok barang akan dikembalikan.' : '' }}"
                         data-confirm-type="danger"
                         data-confirm-title="Hapus Pengadaan"
-                        data-confirm-ok="Ya, Hapus"
                         title="Hapus">
                   <i class="bi bi-trash"></i>
                 </button>
               </form>
+              @else
+              <span class="btn-icon"
+                    title="Tidak dapat dihapus — distribusi sudah selesai"
+                    style="background:#F3F4F6;color:#D1D5DB;cursor:not-allowed">
+                <i class="bi bi-trash"></i>
+              </span>
+              @endif
             </div>
           </td>
         </tr>

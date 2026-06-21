@@ -37,7 +37,7 @@
   };
 @endphp
 
-<div class="anim anim-2 mb-4 p-3 rounded-3 d-flex align-items-center gap-3 pengadaan-status-banner"
+<div class="anim anim-2 mb-4 p-3 rounded-3 d-flex align-items-center gap-3"
      style="border:1.5px solid;{{ $bannerStyle }}">
   <i class="bi {{ $bannerIcon }}" style="font-size:22px;flex-shrink:0"></i>
   <div>
@@ -108,6 +108,12 @@
         <span class="detail-label">Nama Barang</span>
         <span class="detail-value">{{ $pengadaan->nama_barang }}</span>
       </div>
+      @if($pengadaan->barang?->kode_barang)
+      <div class="detail-row">
+        <span class="detail-label">Kode Barang</span>
+        <span class="detail-value" style="font-weight:700">{{ $pengadaan->barang->kode_barang }}</span>
+      </div>
+      @endif
       <div class="detail-row">
         <span class="detail-label">Kategori / Mitra</span>
         <span class="detail-value">{{ $pengadaan->kategori->nama_kategori ?? '-' }}</span>

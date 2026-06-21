@@ -109,7 +109,7 @@
               <input type="hidden" name="status" id="cd-status-val" value="">
               <div class="cd-trigger" id="cd-status-trigger" tabindex="0" role="combobox" aria-expanded="false">
                 <span id="cd-status-display" class="cd-placeholder">-- Pilih Keputusan --</span>
-                <svg class="cd-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                <i class="bi bi-chevron-down cd-arrow"></i>
               </div>
               <div class="cd-menu" id="cd-status-menu" role="listbox">
                 <div class="cd-menu-header">Keputusan Konfirmasi</div>

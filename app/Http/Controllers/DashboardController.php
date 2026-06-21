@@ -16,7 +16,18 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
-        // ── Stats ──────────────────────────────────────────────
+        // Guru/Wali Asrama mendapat dashboard khusus berisi aktivitasnya sendiri.
+        if ($user->role === 'guru') {
+            return $this->dashboardGuru($user);
+        }
+
+        // Petugas Sarpras & Wakil Kepala: dashboard ringkasan global.
+        return $this->dashboardAdmin();
+    }
+
+    // ── Dashboard Petugas / Wakil (ringkasan global) ───────────
+    private function dashboardAdmin()
+    {
         $stats = [
             'total_barang'     => Barang::count(),
             'barang_rusak'     => Barang::where('kondisi', 'rusak')->count(),
@@ -24,15 +35,12 @@ class DashboardController extends Controller
             'peminjaman_aktif' => PeminjamanBarang::where('status', 'disetujui')->count(),
         ];
 
-        // ── Kondisi barang untuk chart ─────────────────────────
         $kondisiChart = [
             'baik'      => Barang::where('kondisi', 'baik')->count(),
             'perbaikan' => Barang::where('kondisi', 'perlu_perbaikan')->count(),
             'rusak'     => Barang::where('kondisi', 'rusak')->count(),
         ];
 
-        // ── Distribusi barang per ruangan ──────────────────────
-        // Ambil dari pengadaan selesai, group by ruangan
         $distribusiRuangan = PengadaanBarang::with('ruangan')
             ->where('status', 'selesai')
             ->whereNotNull('ruangan_id')
@@ -45,7 +53,6 @@ class DashboardController extends Controller
             ->values()
             ->toArray();
 
-        // Kalau belum ada distribusi sama sekali, tampilkan semua ruangan dengan 0
         if (empty($distribusiRuangan)) {
             $distribusiRuangan = Ruangan::all()
                 ->map(fn($r) => ['nama' => $r->nama_ruangan, 'jumlah' => 0])
@@ -53,25 +60,42 @@ class DashboardController extends Controller
                 ->toArray();
         }
 
-        // ── Laporan kerusakan terbaru ──────────────────────────
         $laporanTerbaru = LaporanKerusakan::with('barang')
-            ->latest()
-            ->take(6)
-            ->get();
+            ->latest()->take(6)->get();
 
-        // ── Peminjaman aktif ───────────────────────────────────
         $peminjamanAktif = PeminjamanBarang::with('peminjam')
             ->whereIn('status', ['menunggu', 'disetujui'])
-            ->latest()
-            ->take(6)
-            ->get();
+            ->latest()->take(6)->get();
 
-        return view('Dashboard.index', compact(
-            'stats',
-            'kondisiChart',
-            'distribusiRuangan',
-            'laporanTerbaru',
-            'peminjamanAktif'
+        return view('dashboard.index', compact(
+            'stats', 'kondisiChart', 'distribusiRuangan', 'laporanTerbaru', 'peminjamanAktif'
         ));
+    }
+
+    // ── Dashboard Guru / Wali Asrama (aktivitas pribadi) ───────
+    private function dashboardGuru($user)
+    {
+        $uid = $user->id;
+
+        // Statistik milik guru sendiri
+        $stats = [
+            'peminjaman_total'    => PeminjamanBarang::where('peminjam_id', $uid)->count(),
+            'peminjaman_aktif'    => PeminjamanBarang::where('peminjam_id', $uid)
+                                        ->whereIn('status', ['menunggu', 'disetujui'])->count(),
+            'laporan_total'       => LaporanKerusakan::where('pelapor_id', $uid)->count(),
+            'laporan_diproses'    => LaporanKerusakan::where('pelapor_id', $uid)
+                                        ->whereIn('status', ['menunggu', 'diproses'])->count(),
+        ];
+
+        // Daftar peminjaman terbaru milik guru
+        $peminjamanSaya = PeminjamanBarang::where('peminjam_id', $uid)
+            ->latest()->take(6)->get();
+
+        // Daftar laporan kerusakan terbaru milik guru
+        $laporanSaya = LaporanKerusakan::with('barang')
+            ->where('pelapor_id', $uid)
+            ->latest()->take(6)->get();
+
+        return view('dashboard.index-guru', compact('stats', 'peminjamanSaya', 'laporanSaya'));
     }
 }

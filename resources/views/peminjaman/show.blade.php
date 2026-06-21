@@ -163,7 +163,12 @@
       </div>
       @forelse($peminjaman->items as $item)
         <div class="detail-row">
-          <span class="detail-label">{{ $item->barang->nama_barang ?? '-' }}</span>
+          <span class="detail-label">
+            {{ $item->barang->nama_barang ?? '-' }}
+            @if($item->barang?->kode_barang)
+              <span style="display:block;font-size:11.5px;color:var(--text-muted);font-weight:600">{{ $item->barang->kode_barang }}</span>
+            @endif
+          </span>
           <span class="detail-value">
             {{ $item->jumlah }} unit
             @if($item->kondisi_kembali)
