@@ -42,12 +42,20 @@
         <span class="detail-value">{{ $laporan->barang->nama_barang ?? '-' }}</span>
       </div>
       <div class="detail-row">
+        <span class="detail-label">Ruangan Kejadian</span>
+        <span class="detail-value">{{ $laporan->ruangan->nama_ruangan ?? '-' }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Unit / Label</span>
+        <span class="detail-value">{{ $laporan->barangLabel->kode_label ?? '-' }}</span>
+      </div>
+      <div class="detail-row">
         <span class="detail-label">Jumlah Rusak</span>
         <span class="detail-value">{{ $laporan->jumlah_rusak }} Unit</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Tanggal Lapor</span>
-        <span class="detail-value">{{ $laporan->tanggal_lapor?->format('d F Y') }}</span>
+        <span class="detail-value">{{ $laporan->tanggal_lapor?->translatedFormat('d F Y') }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Deskripsi</span>
@@ -66,13 +74,13 @@
         </div>
         <div class="detail-row">
           <span class="detail-label">Waktu Konfirmasi</span>
-          <span class="detail-value">{{ $laporan->dikonfirmasi_at?->format('d F Y, H:i') }}</span>
+          <span class="detail-value">{{ $laporan->dikonfirmasi_at?->translatedFormat('d F Y, H:i') }}</span>
         </div>
       @endif
       @if($laporan->tanggal_selesai)
         <div class="detail-row">
           <span class="detail-label">Tanggal Selesai</span>
-          <span class="detail-value">{{ $laporan->tanggal_selesai->format('d F Y') }}</span>
+          <span class="detail-value">{{ $laporan->tanggal_selesai->translatedFormat('d F Y') }}</span>
         </div>
       @endif
     </div>
@@ -124,7 +132,7 @@
           <div style="position:absolute;left:13px;top:28px;width:2px;height:calc(100% - 28px);background:#E5E7EB"></div>
           <div>
             <div style="font-size:13px;font-weight:700;color:#1a1a1a">Laporan Diajukan</div>
-            <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->tanggal_lapor?->format('d M Y') }}</div>
+            <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->tanggal_lapor?->translatedFormat('d M Y') }}</div>
           </div>
         </div>
 
@@ -138,7 +146,7 @@
               <div style="font-size:13px;font-weight:700;color:{{ $laporan->status==='ditolak'?'#DC2626':'#1a1a1a' }}">
                 {{ $laporan->status==='ditolak'?'Laporan Ditolak':'Disetujui — Sedang Diproses' }}
               </div>
-              <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->konfirmator->name }} • {{ $laporan->dikonfirmasi_at?->format('d M Y, H:i') }}</div>
+              <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->konfirmator->name }} • {{ $laporan->dikonfirmasi_at?->translatedFormat('d M Y, H:i') }}</div>
               @if($laporan->status==='ditolak' && $laporan->catatan_petugas)
                 <div style="font-size:12px;color:#DC2626;margin-top:2px">Alasan: {{ $laporan->catatan_petugas }}</div>
               @endif
@@ -162,7 +170,7 @@
             </div>
             <div>
               <div style="font-size:13px;font-weight:700;color:#16A34A">Selesai Ditangani</div>
-              <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->tanggal_selesai?->format('d M Y') }}</div>
+              <div style="font-size:12px;color:var(--text-muted)">{{ $laporan->tanggal_selesai?->translatedFormat('d M Y') }}</div>
             </div>
           @elseif($laporan->status==='ditolak')
             <div style="width:28px;height:28px;border-radius:50%;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex-shrink:0">

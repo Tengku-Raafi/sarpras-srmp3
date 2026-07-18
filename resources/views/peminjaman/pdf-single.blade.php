@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <style>
   @page {
-    margin: 20mm 20mm 20mm 25mm;
+    margin: 0;
     size: A4 portrait;
   }
 
@@ -14,42 +14,45 @@
     font-size: 12pt;
     color: #000;
     height: 100%;
+    padding: 25mm;
   }
 
-  /* konten utama didorong min-height supaya TTD selalu di bawah */
-  .konten {
-    min-height: 185mm;
-  }
+  .konten { min-height: 160mm; }
 
-  /* ── KOP ── */
-  .kop-wrap { text-align:center; }
-  .kop-instansi { font-size:10pt; line-height:1.8; }
-  .kop-nama { font-size:18pt; font-weight:bold; letter-spacing:.5px; margin:4px 0; line-height:1.3; }
-  .kop-sub { font-size:9.5pt; margin-top:3px; }
-  .garis-tebal { border:none; border-top:3px solid #000; margin:10px 0 2px; }
-  .garis-tipis  { border:none; border-top:1px solid #000; margin:0 0 14px; }
+  /* ── KOP SEKOLAH ── */
+  .kop-tbl { width:100%; border-collapse:collapse; margin-bottom:6px; }
+  .kop-tbl td { vertical-align:middle; padding:0; }
+  .kop-logo-cell { width:78px; text-align:center; }
+  .kop-logo-cell img { width:66px; height:66px; object-fit:contain; }
+  .kop-text-cell { text-align:center; padding-left:6px; }
+  .kop-nama { font-size:16pt; font-weight:bold; letter-spacing:.3px; line-height:1.25; text-transform:uppercase; }
+  .kop-alamat { font-size:9.5pt; margin-top:4px; line-height:1.5; }
+  .garis-tebal { border:none; border-top:2.5px solid #000; margin:6px 0 0; }
+  .garis-tipis  { border:none; border-top:1px solid #000; margin:2px 0 16px; }
 
   /* ── JUDUL ── */
-  .judul-wrap { text-align:center; margin:18px 0 20px; }
-  .judul-utama { font-size:14pt; font-weight:bold; text-transform:uppercase; letter-spacing:.5px; line-height:1.5; }
-  .judul-sub { font-size:11pt; margin-top:6px; }
-  .nomor-surat { font-size:10pt; margin-top:4px; }
+  .judul-wrap { text-align:center; margin:0 0 18px; }
+  .judul-utama { font-size:13pt; font-weight:bold; text-transform:uppercase; letter-spacing:.5px; }
+  .nomor-surat { font-size:11pt; margin-top:3px; }
 
-  /* ── INFO ── */
-  .info-wrap { margin-bottom:18px; }
-  .info-wrap table { border-collapse:collapse; }
-  .info-wrap td { font-size:11pt; padding:3px 4px; vertical-align:top; }
-  .info-wrap .lbl { width:160px; }
-  .info-wrap .sep { width:16px; }
+  /* ── SALAM PEMBUKA ── */
+  .salam { font-size:11.5pt; margin-bottom:14px; line-height:1.8; }
 
-  /* ── TABEL BARANG — pakai wrapper tabel untuk centering di DomPDF ── */
-  .tbl-outer { width:100%; border-collapse:collapse; margin-bottom:24px; }
-  .tbl-outer > tbody > tr > td { padding:0 5%; }
-  .data-tbl { width:100%; border-collapse:collapse; table-layout:fixed; }
+  /* ── TABEL IDENTITAS ── */
+  .identitas-tbl { width:100%; border-collapse:collapse; margin-bottom:16px; }
+  .identitas-tbl td { border:1px solid #000; padding:6px 10px; font-size:11pt; vertical-align:top; }
+  .identitas-tbl .lbl { width:150px; font-weight:normal; }
+  .identitas-tbl .sep { width:14px; text-align:center; }
+
+  /* ── PARAGRAF ── */
+  .paragraf { font-size:11.5pt; line-height:1.85; text-align:justify; margin-bottom:14px; }
+
+  /* ── TABEL BARANG ── */
+  .data-tbl { width:100%; border-collapse:collapse; margin-bottom:14px; }
   .data-tbl th, .data-tbl td {
     border:1px solid #000;
     padding:7px 8px;
-    font-size:11pt;
+    font-size:10.8pt;
     text-align:center;
     vertical-align:middle;
     word-wrap:break-word;
@@ -58,21 +61,20 @@
   .data-tbl td.left { text-align:left; }
 
   .col-no    { width:6%; }
-  .col-nama  { width:40%; }
-  .col-merek { width:20%; }
-  .col-jml   { width:15%; }
-  .col-ket   { width:19%; }
+  .col-nama  { width:34%; }
+  .col-jml   { width:12%; }
+  .col-kondisi { width:20%; }
+  .col-ket   { width:28%; }
 
-  /* ── PENUTUP ── */
-  .penutup { font-size:11pt; line-height:1.9; text-align:justify; margin-bottom:0; }
+  /* ── TANGGAL ── */
+  .tgl-wrap { font-size:11.5pt; line-height:1.9; margin-bottom:14px; }
 
   /* ── TANDA TANGAN — selalu di bawah ── */
-  .ttd-section { margin-top:50px; page-break-inside:avoid; }
+  .ttd-section { margin-top:18px; page-break-inside:avoid; }
   .ttd-wrap { width:100%; border-collapse:collapse; }
-  .ttd-wrap td { vertical-align:top; text-align:center; font-size:11pt; padding:0 10%; width:50%; }
-  .ttd-kota    { margin-bottom:3px; }
-  .ttd-jabatan { line-height:1.7; }
-  .ttd-space   { height:75px; }
+  .ttd-wrap td { vertical-align:top; text-align:center; font-size:11pt; padding:0 8%; width:50%; }
+  .ttd-label   { line-height:1.7; }
+  .ttd-space   { height:70px; }
   .ttd-nama    { font-weight:bold; text-decoration:underline; }
   .ttd-nip     { font-size:10pt; margin-top:2px; }
 
@@ -84,152 +86,153 @@
   .s-batal     { color:#6B7280; font-weight:bold; }
 
   /* ── FOOTER ── */
-  .footer { margin-top:28px; border-top:1px solid #aaa; padding-top:5px; text-align:center; font-size:8.5pt; color:#666; font-family:Arial,sans-serif; }
+  .footer { margin-top:24px; border-top:1px solid #aaa; padding-top:5px; text-align:center; font-size:8.5pt; color:#666; font-family:Arial,sans-serif; }
 </style>
 </head>
 <body>
 <div class="konten">
 
-  {{-- ── KOP ── --}}
-  <div class="kop-wrap">
-    <div class="kop-instansi">KEMENTERIAN SOSIAL REPUBLIK INDONESIA</div>
-    <div class="kop-instansi">DIREKTORAT JENDERAL REHABILITASI SOSIAL</div>
-    <div class="kop-nama">SEKOLAH RAKYAT MENENGAH PERTAMA 3</div>
-    <div class="kop-sub">Pekanbaru, Riau &nbsp;|&nbsp; Unit Sarana dan Prasarana</div>
-  </div>
+  {{-- ── KOP SEKOLAH ── --}}
+  <table class="kop-tbl">
+    <tr>
+      <td class="kop-logo-cell">
+        @if($schoolSetting->logo_data_uri)
+          <img src="{{ $schoolSetting->logo_data_uri }}" alt="Logo">
+        @endif
+      </td>
+      <td class="kop-text-cell">
+        <div class="kop-nama">{{ $schoolSetting->nama_sekolah }}</div>
+        <div class="kop-alamat">
+          @if($schoolSetting->alamat) Alamat: {{ $schoolSetting->alamat }} @endif
+          @if($schoolSetting->telepon) &nbsp;|&nbsp; Telp: {{ $schoolSetting->telepon }} @endif
+          @if($schoolSetting->email) <br>Email: {{ $schoolSetting->email }} @endif
+        </div>
+      </td>
+      <td class="kop-logo-cell"></td>
+    </tr>
+  </table>
   <hr class="garis-tebal">
   <hr class="garis-tipis">
 
   {{-- ── JUDUL ── --}}
   <div class="judul-wrap">
-    <div class="judul-utama">SURAT BUKTI PEMINJAMAN BARANG</div>
-    <div class="judul-sub">Inventaris Sarana dan Prasarana</div>
+    <div class="judul-utama">Laporan Peminjaman Barang</div>
     <div class="nomor-surat">Nomor: {{ $peminjaman->kode_peminjaman }}</div>
   </div>
 
-  {{-- ── INFO ── --}}
-  <div class="info-wrap">
-    <table>
-      <tr>
-        <td class="lbl">Nama Peminjam</td>
-        <td class="sep">:</td>
-        <td><strong>{{ $peminjaman->peminjam->name ?? '-' }}</strong></td>
-      </tr>
-      <tr>
-        <td class="lbl">NIP</td>
-        <td class="sep">:</td>
-        <td>{{ $peminjaman->peminjam->nip ?? '-' }}</td>
-      </tr>
-      <tr>
-        <td class="lbl">Nama Kegiatan</td>
-        <td class="sep">:</td>
-        <td>{{ $peminjaman->nama_kegiatan }}</td>
-      </tr>
-      <tr>
-        <td class="lbl">Tanggal Pinjam</td>
-        <td class="sep">:</td>
-        <td>{{ $peminjaman->tanggal_pinjam?->isoFormat('D MMMM Y') ?? '-' }}</td>
-      </tr>
-      <tr>
-        <td class="lbl">Tanggal Kembali</td>
-        <td class="sep">:</td>
-        <td>{{ $peminjaman->tanggal_kembali?->isoFormat('D MMMM Y') ?? '-' }}</td>
-      </tr>
-      <tr>
-        <td class="lbl">Status</td>
-        <td class="sep">:</td>
-        <td>
-          <span class="s-{{ $peminjaman->status ?? 'batal' }}">
-            {{ ucfirst($peminjaman->status ?? '-') }}
-          </span>
-        </td>
-      </tr>
-      @if($peminjaman->catatan)
-      <tr>
-        <td class="lbl">Catatan</td>
-        <td class="sep">:</td>
-        <td>{{ $peminjaman->catatan }}</td>
-      </tr>
-      @endif
-      <tr>
-        <td class="lbl">Dicetak Oleh</td>
-        <td class="sep">:</td>
-        <td>{{ auth()->user()->name }} &nbsp;|&nbsp; {{ now()->isoFormat('D MMMM Y, HH:mm') }} WIB</td>
-      </tr>
-    </table>
+  {{-- ── SALAM PEMBUKA ── --}}
+  <div class="salam">
+    Hormat kami,<br>
+    Yang bertanda tangan di bawah ini:
+  </div>
+
+  {{-- ── IDENTITAS PEMINJAM ── --}}
+  <table class="identitas-tbl">
+    <tr>
+      <td class="lbl">Nama</td>
+      <td class="sep">:</td>
+      <td><strong>{{ $peminjaman->peminjam->name ?? '-' }}</strong></td>
+    </tr>
+    <tr>
+      <td class="lbl">NIP/NIS</td>
+      <td class="sep">:</td>
+      <td>{{ $peminjaman->peminjam->nip ?? '-' }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">Jabatan</td>
+      <td class="sep">:</td>
+      <td>{{ $peminjaman->peminjam->role_label ?? '-' }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">Maksud</td>
+      <td class="sep">:</td>
+      <td>{{ $peminjaman->nama_kegiatan }}</td>
+    </tr>
+  </table>
+
+  {{-- ── PARAGRAF PEMBUKA ── --}}
+  <div class="paragraf">
+    Melalui surat ini, kami melaporkan peminjaman barang inventaris {{ $schoolSetting->nama_sekolah }}
+    untuk mendukung kegiatan tersebut. Berikut adalah rincian barang yang dipinjam:
   </div>
 
   {{-- ── TABEL BARANG ── --}}
-  <table class="tbl-outer">
-    <tbody><tr><td>
-    <table class="data-tbl">
-      <colgroup>
-        <col class="col-no">
-        <col class="col-nama">
-        <col class="col-merek">
-        <col class="col-jml">
-        <col class="col-ket">
-      </colgroup>
-      <thead>
+  <table class="data-tbl">
+    <colgroup>
+      <col class="col-no">
+      <col class="col-nama">
+      <col class="col-jml">
+      <col class="col-kondisi">
+      <col class="col-ket">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama Barang</th>
+        <th>Jumlah</th>
+        <th>Kondisi Awal</th>
+        <th>Keterangan</th>
+      </tr>
+    </thead>
+    <tbody>
+      @forelse($peminjaman->items as $i => $item)
         <tr>
-          <th>No.</th>
-          <th>Nama Barang</th>
-          <th>Merek</th>
-          <th>Jumlah</th>
-          <th>Kondisi</th>
+          <td>{{ $i + 1 }}</td>
+          <td class="left">{{ $item->barang->nama_barang ?? '-' }}</td>
+          <td>{{ $item->jumlah }} Unit</td>
+          <td>{{ ucfirst(str_replace('_',' ', $item->barang->kondisi ?? '-')) }}</td>
+          <td class="left">{{ $item->barang->keterangan ?: '-' }}</td>
         </tr>
-      </thead>
-      <tbody>
-        @forelse($peminjaman->items as $i => $item)
-          <tr>
-            <td>{{ $i + 1 }}.</td>
-            <td class="left">{{ $item->barang->nama_barang ?? '-' }}</td>
-            <td>{{ $item->barang->merek ?? '-' }}</td>
-            <td>{{ $item->jumlah }} unit</td>
-            <td>{{ ucfirst($item->barang->kondisi ?? '-') }}</td>
-          </tr>
-        @empty
-          <tr>
-            <td colspan="5" style="text-align:center;padding:14px;color:#777;font-style:italic">
-              Tidak ada barang
-            </td>
-          </tr>
-        @endforelse
-        @for($e = 0; $e < max(0, 2 - $peminjaman->items->count()); $e++)
-          <tr><td style="height:30px"></td><td></td><td></td><td></td><td></td></tr>
-        @endfor
-      </tbody>
-    </table>
-    </td></tr></tbody>
+      @empty
+        <tr>
+          <td colspan="5" style="text-align:center;padding:14px;color:#777;font-style:italic">
+            Tidak ada barang
+          </td>
+        </tr>
+      @endforelse
+    </tbody>
   </table>
 
-  {{-- ── PENUTUP ── --}}
-  <div class="penutup">
-    Demikian surat bukti peminjaman barang inventaris ini dibuat untuk dipergunakan sebagaimana mestinya.
-    Peminjam wajib mengembalikan barang dalam kondisi baik paling lambat pada tanggal yang telah ditetapkan.
+  {{-- ── TANGGAL ── --}}
+  <div class="tgl-wrap">
+    Tanggal Peminjaman: {{ $peminjaman->tanggal_pinjam?->isoFormat('D MMMM Y') ?? '-' }}<br>
+    Tanggal Pengembalian (Estimasi): {{ $peminjaman->tanggal_kembali?->isoFormat('D MMMM Y') ?? '-' }}
+  </div>
+
+  {{-- ── PARAGRAF PENUTUP ── --}}
+  <div class="paragraf">
+    Barang-barang tersebut akan digunakan dengan penuh tanggung jawab dan akan dikembalikan tepat waktu
+    dalam kondisi yang sama. Biaya pemeliharaan yang timbul akibat penyalahgunaan akan menjadi tanggung
+    jawab peminjam.
+  </div>
+
+  <div class="paragraf" style="margin-bottom:0">
+    Demikian laporan ini dibuat untuk dipergunakan sebagaimana mestinya.
   </div>
 
   {{-- ── TANDA TANGAN ── --}}
+  {{-- Kiri: pihak yang melakukan peminjaman. Kanan: petugas sarpras (akun
+       petugas sarpras pertama yang terdaftar), lengkap dengan NIP-nya. --}}
   <div class="ttd-section">
     <table class="ttd-wrap">
       <tr>
         <td>
-          <div class="ttd-kota">Pekanbaru, {{ now()->isoFormat('D MMMM Y') }}</div>
-          <div class="ttd-jabatan">Petugas Sarpras</div>
+          <div class="ttd-label">Hormat kami,</div>
           <div class="ttd-space"></div>
-          @if($peminjaman->konfirmator)
-            <div class="ttd-nama">{{ $peminjaman->konfirmator->name }}</div>
-            <div class="ttd-nip">NIP. {{ $peminjaman->konfirmator->nip ?? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' }}</div>
+          <div class="ttd-nama">{{ $peminjaman->peminjam->name ?? '(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)' }}</div>
+          <div class="ttd-nip">NIP/NIS. {{ $peminjaman->peminjam->nip ?? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' }}</div>
+        </td>
+        <td>
+          <div class="ttd-label">Pekanbaru, {{ now()->isoFormat('D MMMM Y') }}</div>
+          <div class="ttd-space"></div>
+          @if($petugasSarpras)
+            <div class="ttd-nama">{{ $petugasSarpras->name }}</div>
+            <div class="ttd-nip">NIP. {{ $petugasSarpras->nip ?? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' }}</div>
           @else
             <div class="ttd-nama">( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</div>
             <div class="ttd-nip">NIP. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>
           @endif
-        </td>
-        <td>
-          <div class="ttd-jabatan">Yang Meminjam,<br>&nbsp;</div>
-          <div class="ttd-space"></div>
-          <div class="ttd-nama">{{ $peminjaman->peminjam->name ?? '(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)' }}</div>
-          <div class="ttd-nip">NIP. {{ $peminjaman->peminjam->nip ?? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' }}</div>
+          <div style="font-size:9.5pt;color:#555;margin-top:2px">Penanggung Jawab Inventaris</div>
         </td>
       </tr>
     </table>
@@ -237,7 +240,7 @@
 
   {{-- ── FOOTER ── --}}
   <div class="footer">
-    Dicetak otomatis oleh Sistem Informasi Sarpras SRMP 3 Pekanbaru &nbsp;|&nbsp; {{ now()->format('d/m/Y H:i') }} WIB
+    Dicetak otomatis oleh Sistem Informasi Sarpras {{ $schoolSetting->nama_sekolah }} &nbsp;|&nbsp; {{ now()->format('d/m/Y H:i') }} WIB
   </div>
 
 </div>

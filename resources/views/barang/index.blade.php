@@ -13,7 +13,7 @@
         : 'Kelola seluruh inventaris barang dari semua mitra penyalur' }}
     </p>
   </div>
-  @if(auth()->user()->role === 'petugas_sarpras')
+  @if(auth()->user()->isAdmin())
     <a href="{{ route('barang.create', ['kategori' => request('kategori')]) }}" class="btn-primary-custom">
       <i class="bi bi-plus-lg"></i>
       Tambah {{ $kategoriAktif ? $kategoriAktif->nama_kategori : 'Barang' }}
@@ -40,7 +40,7 @@
     </select>
 
     <div class="table-toolbar-right">
-      @if(auth()->user()->role === 'petugas_sarpras')
+      @if(auth()->user()->isAdmin())
         <a href="{{ route('barang.export.excel', array_filter(['kategori'=>request('kategori')])) }}"
            class="btn-outline-custom btn-sm-custom" style="color:#27AE60;border-color:#27AE60">
           <i class="bi bi-file-earmark-excel"></i> Excel
@@ -75,7 +75,7 @@
           <td data-label="Kode Barang"><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></td>
           <td data-label="Nama Barang" style="font-weight:700">{{ $b->nama_barang }}</td>
           @if(!$kategoriAktif)<td data-label="Kategori/Mitra">{{ $b->kategori->nama_kategori ?? '-' }}</td>@endif
-          <td data-label="Tanggal Masuk">{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Tanggal Masuk">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</td>
           <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
           <td data-label="Stok">{{ number_format($b->jumlah) }} Unit</td>
           <td class="td-aksi" data-label="Aksi">
@@ -83,7 +83,7 @@
               <a href="{{ route('barang.show', $b->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
-              @if(auth()->user()->role === 'petugas_sarpras')
+              @if(auth()->user()->isAdmin())
                 <a href="{{ route('barang.edit', $b->id) }}" class="btn-icon btn-edit" title="Edit">
                   <i class="bi bi-pencil"></i>
                 </a>

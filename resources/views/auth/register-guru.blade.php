@@ -133,22 +133,33 @@
         @error('email')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
       </div>
 
-      {{-- NIP & No HP --}}
+      {{-- NIP & NIK --}}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="form-group">
           <label class="form-label">NIP</label>
           <div class="input-wrap">
             <i class="bi bi-card-text"></i>
-            <input type="text" name="nip" class="form-control" value="{{ old('nip') }}" placeholder="198xxx" required>
+            <input type="text" name="nip" class="form-control" value="{{ old('nip') }}" placeholder="Untuk ASN/PNS">
           </div>
           @error('nip')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
         </div>
         <div class="form-group">
-          <label class="form-label">No. HP <span class="optional">(opsional)</span></label>
+          <label class="form-label">NIK</label>
           <div class="input-wrap">
-            <i class="bi bi-phone"></i>
-            <input type="text" name="no_hp" class="form-control" value="{{ old('no_hp') }}" placeholder="08xx">
+            <i class="bi bi-card-text"></i>
+            <input type="text" name="nik" class="form-control" value="{{ old('nik') }}" placeholder="Nomor KTP">
           </div>
+          @error('nik')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
+        </div>
+      </div>
+      <small class="text-muted d-block mb-2" style="font-size:11.5px">Isi salah satu: NIP (untuk ASN) atau NIK (KTP).</small>
+
+      {{-- No HP --}}
+      <div class="form-group">
+        <label class="form-label">No. HP <span class="optional">(opsional)</span></label>
+        <div class="input-wrap">
+          <i class="bi bi-phone"></i>
+          <input type="text" name="no_hp" class="form-control" value="{{ old('no_hp') }}" placeholder="08xx">
         </div>
       </div>
 

@@ -63,15 +63,30 @@ function initDropdown(triggerId, menuId, displayId, valId) {
     trigger.setAttribute('aria-expanded', 'false');
   }
 
-  trigger.addEventListener('click', e => {
-    e.stopPropagation();
-    menuSrc.style.display === 'block' ? closeMenu() : openMenu();
-  });
+  // initDropdown() bisa dipanggil berkali-kali untuk elemen yang sama
+  // (misal tiap kali menu di-render ulang lewat JS, seperti dropdown
+  // Barang/Unit yang isinya berubah-ubah). Listener trigger/keyboard
+  // di bawah ini cukup dipasang SEKALI saja — kalau dipasang ulang tiap
+  // kali, klik pada tombol akan memicu banyak listener sekaligus
+  // (buka lalu langsung tertutup lagi di klik yang sama).
+  if (!trigger.dataset.cdInit) {
+    trigger.addEventListener('click', e => {
+      e.stopPropagation();
+      menuSrc.style.display === 'block' ? closeMenu() : openMenu();
+    });
 
-  trigger.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger.click(); }
-    if (e.key === 'Escape') closeMenu();
-  });
+    trigger.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger.click(); }
+      if (e.key === 'Escape') closeMenu();
+    });
+
+    // Reposisi saat scroll
+    window.addEventListener('scroll', () => {
+      if (menuSrc.style.display === 'block') reposition();
+    }, { passive: true });
+
+    trigger.dataset.cdInit = '1';
+  }
 
   const opts = menuSrc.querySelectorAll('.cd-option');
   opts.forEach(opt => {
@@ -86,11 +101,6 @@ function initDropdown(triggerId, menuId, displayId, valId) {
       closeMenu();
     });
   });
-
-  // Reposisi saat scroll
-  window.addEventListener('scroll', () => {
-    if (menuSrc.style.display === 'block') reposition();
-  }, { passive: true });
 
   // Simpan referensi closeMenu di element untuk closeAllDropdowns
   trigger._closeMenu = closeMenu;

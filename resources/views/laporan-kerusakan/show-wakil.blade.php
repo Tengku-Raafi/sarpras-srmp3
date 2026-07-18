@@ -50,6 +50,14 @@
         <span class="detail-value">{{ $laporan->barang->nama_barang ?? '-' }}</span>
       </div>
       <div class="detail-row">
+        <span class="detail-label">Ruangan Kejadian</span>
+        <span class="detail-value">{{ $laporan->ruangan->nama_ruangan ?? '-' }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Unit / Label</span>
+        <span class="detail-value">{{ $laporan->barangLabel->kode_label ?? '-' }}</span>
+      </div>
+      <div class="detail-row">
         <span class="detail-label">Jumlah Rusak</span>
         <span class="detail-value">{{ $laporan->jumlah_rusak }} Unit</span>
       </div>
@@ -59,7 +67,7 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Tanggal Lapor</span>
-        <span class="detail-value">{{ $laporan->tanggal_lapor?->format('d F Y') }}</span>
+        <span class="detail-value">{{ $laporan->tanggal_lapor?->translatedFormat('d F Y') }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Deskripsi Kerusakan</span>
@@ -73,7 +81,7 @@
       @endif
       <div class="detail-row">
         <span class="detail-label">Dilaporkan</span>
-        <span class="detail-value">{{ $laporan->created_at->format('d F Y, H:i') }}</span>
+        <span class="detail-value">{{ $laporan->created_at->translatedFormat('d F Y, H:i') }}</span>
       </div>
     </div>
 

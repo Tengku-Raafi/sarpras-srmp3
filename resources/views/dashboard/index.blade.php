@@ -104,12 +104,12 @@
   <div class="table-card" style="margin-top:0">
     <div class="table-toolbar">
       <span class="dash-card-title">Peminjaman Terbaru</span>
-      @if(auth()->user()->role !== 'guru')
-        <a href="{{ route('peminjaman.index') }}" class="lihat-semua-link">
+      @if(auth()->user()->isPemohon())
+        <a href="{{ route('peminjaman-barang.index') }}" class="lihat-semua-link">
           Lihat Semua <i class="bi bi-arrow-right"></i>
         </a>
       @else
-        <a href="{{ route('peminjaman-barang.index') }}" class="lihat-semua-link">
+        <a href="{{ route('peminjaman.index') }}" class="lihat-semua-link">
           Lihat Semua <i class="bi bi-arrow-right"></i>
         </a>
       @endif
@@ -141,16 +141,8 @@
   <div class="table-card" style="margin-top:0">
     <div class="table-toolbar">
       <span class="dash-card-title">Laporan Kerusakan Terbaru</span>
-      @if(auth()->user()->role === 'petugas_sarpras')
+      @if(auth()->user()->isAdmin())
         <a href="{{ route('laporan-kerusakan.index') }}" class="lihat-semua-link">
-          Lihat Semua <i class="bi bi-arrow-right"></i>
-        </a>
-      @elseif(auth()->user()->role === 'wakil_kepala')
-        <a href="{{ route('konfirmasi-laporan.index') }}" class="lihat-semua-link">
-          Lihat Semua <i class="bi bi-arrow-right"></i>
-        </a>
-      @elseif(auth()->user()->role === 'guru')
-        <a href="{{ route('pengajuan-laporan.index') }}" class="lihat-semua-link">
           Lihat Semua <i class="bi bi-arrow-right"></i>
         </a>
       @endif

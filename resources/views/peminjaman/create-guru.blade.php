@@ -115,11 +115,11 @@ const MENU_H = 320; // estimasi tinggi menu (header search + list)
 function buildOptions() {
   return BARANGS.map(b =>
     `<div class="cd-option" data-val="${b.id}" data-label="${b.label}" data-stok="${b.stok}" data-search="${b.search}"
-          style="padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#374151;border-bottom:.5px solid #F3F4F6">
-      <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7;flex-shrink:0"></i>
+          style="padding:11px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;color:#374151;border-bottom:.5px solid #F3F4F6">
+      <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:15px;opacity:.7;flex-shrink:0"></i>
       <div style="flex:1;min-width:0">
         <div>${b.label}</div>
-        <div style="font-size:11px;color:#9CA3AF;font-weight:400">${b.kode} — ${b.stok} tersedia</div>
+        <div style="font-size:12px;color:#9CA3AF;font-weight:400">${b.kode} — ${b.stok} tersedia</div>
       </div>
       <span style="color:#C0392B;opacity:0;font-size:15px;font-weight:800;flex-shrink:0">✓</span>
     </div>`
@@ -193,14 +193,24 @@ function buildRow() {
   const empt  = document.getElementById(`bempt-${id}`);
   const arrow = trig.querySelector('svg');
 
+  // FIX: popup sekarang punya lebar minimum & dijaga tetap di dalam layar,
+  // jadi di HP nama barang & info stok nggak numpuk lagi kayak sebelumnya
+  // (dulu lebar popup = lebar trigger, yang sempit karena kolom tabel).
   function reposition() {
     const r          = trig.getBoundingClientRect();
+    const vw         = window.innerWidth;
     const spaceBelow = window.innerHeight - r.bottom - 8;
     const spaceAbove = r.top - 8;
     const listH      = Math.min(240, Math.max(spaceBelow, spaceAbove) - 56); // 56 = header search
 
-    popup.style.width = r.width + 'px';
-    popup.style.left  = r.left + 'px';
+    const minWidth = 280;
+    const width    = Math.min(Math.max(r.width, minWidth), vw - 16);
+    let left       = r.left;
+    if (left + width > vw - 8) left = vw - width - 8; // jangan kepotong di kanan
+    if (left < 8) left = 8;                            // jangan kepotong di kiri
+
+    popup.style.width = width + 'px';
+    popup.style.left  = left + 'px';
     list.style.maxHeight = listH + 'px';
 
     if (spaceBelow >= Math.min(200, listH + 56)) {

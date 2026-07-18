@@ -9,6 +9,8 @@ class LaporanKerusakan extends Model
     protected $fillable = [
     'kode_laporan',
     'barang_id',
+    'ruangan_id',
+    'barang_label_id',
     'pelapor_id',
     'deskripsi_kerusakan',
     'jumlah_rusak',
@@ -31,6 +33,8 @@ class LaporanKerusakan extends Model
     // status: menunggu | diproses | selesai | ditolak | ditunda
 
     public function barang()        { return $this->belongsTo(Barang::class, 'barang_id'); }
+    public function ruangan()       { return $this->belongsTo(Ruangan::class, 'ruangan_id'); }
+    public function barangLabel()   { return $this->belongsTo(BarangLabel::class, 'barang_label_id'); }
     public function pelapor()       { return $this->belongsTo(User::class, 'pelapor_id'); }
     public function konfirmator()   { return $this->belongsTo(User::class, 'dikonfirmasi_oleh'); }
 
@@ -48,7 +52,8 @@ class LaporanKerusakan extends Model
 
     public static function generateKode(): string
     {
-        $last = self::latest()->first();
+
+        $last = self::orderBy('id', 'desc')->first();
         $num  = $last ? (intval(substr($last->kode_laporan, -3)) + 1) : 1;
         return 'LPR-' . date('Y') . '-' . str_pad($num, 3, '0', STR_PAD_LEFT);
     }

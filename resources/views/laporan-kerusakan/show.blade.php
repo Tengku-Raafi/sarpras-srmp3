@@ -7,7 +7,7 @@
     <h1 class="page-title">Detail Laporan Kerusakan</h1>
     <p class="page-subtitle">{{ $laporan->kode_laporan }}</p>
   </div>
-  @if(auth()->user()->role === 'wakil_kepala')
+  @if(auth()->user()->isAdmin())
     <a href="{{ route('konfirmasi-laporan.index') }}" class="btn-outline-custom">
       <i class="bi bi-arrow-left"></i> Kembali
     </a>
@@ -50,6 +50,14 @@
         <span class="detail-value">{{ $laporan->barang->nama_barang ?? '-' }}</span>
       </div>
       <div class="detail-row">
+        <span class="detail-label">Ruangan Kejadian</span>
+        <span class="detail-value">{{ $laporan->ruangan->nama_ruangan ?? '-' }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Unit / Label</span>
+        <span class="detail-value">{{ $laporan->barangLabel->kode_label ?? '-' }}</span>
+      </div>
+      <div class="detail-row">
         <span class="detail-label">Jumlah Rusak</span>
         <span class="detail-value">{{ $laporan->jumlah_rusak }} Unit</span>
       </div>
@@ -59,7 +67,7 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Tanggal Lapor</span>
-        <span class="detail-value">{{ $laporan->tanggal_lapor?->format('d F Y') }}</span>
+        <span class="detail-value">{{ $laporan->tanggal_lapor?->translatedFormat('d F Y') }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Deskripsi Kerusakan</span>
@@ -78,18 +86,18 @@
         </div>
         <div class="detail-row">
           <span class="detail-label">Waktu Konfirmasi</span>
-          <span class="detail-value">{{ $laporan->dikonfirmasi_at?->format('d F Y, H:i') }}</span>
+          <span class="detail-value">{{ $laporan->dikonfirmasi_at?->translatedFormat('d F Y, H:i') }}</span>
         </div>
       @endif
       @if($laporan->tanggal_selesai)
         <div class="detail-row">
           <span class="detail-label">Tanggal Selesai</span>
-          <span class="detail-value">{{ $laporan->tanggal_selesai->format('d F Y') }}</span>
+          <span class="detail-value">{{ $laporan->tanggal_selesai->translatedFormat('d F Y') }}</span>
         </div>
       @endif
       <div class="detail-row">
         <span class="detail-label">Dilaporkan</span>
-        <span class="detail-value">{{ $laporan->created_at->format('d F Y, H:i') }}</span>
+        <span class="detail-value">{{ $laporan->created_at->translatedFormat('d F Y, H:i') }}</span>
       </div>
     </div>
 
@@ -191,7 +199,7 @@
           @if($laporan->konfirmator)
             <div style="font-size:12px;color:var(--text-muted);margin-top:10px">
               Oleh: {{ $laporan->konfirmator->name }}<br>
-              {{ $laporan->dikonfirmasi_at?->format('d M Y, H:i') }}
+              {{ $laporan->dikonfirmasi_at?->translatedFormat('d M Y, H:i') }}
             </div>
           @endif
         </div>
@@ -228,19 +236,19 @@
         $steps = [
           ['done'=>true,'icon'=>'bi-file-earmark-plus','bg'=>'#DCFCE7','color'=>'#16A34A',
            'title'=>'Laporan Diajukan',
-           'sub'=>($laporan->pelapor->name??'-').' • '.$laporan->tanggal_lapor?->format('d M Y')],
+           'sub'=>($laporan->pelapor->name??'-').' • '.$laporan->tanggal_lapor?->translatedFormat('d M Y')],
           ['done'=>$laporan->konfirmator!==null,
            'icon'=>$laporan->status==='ditolak'?'bi-x':'bi-check2',
            'bg'=>$laporan->status==='ditolak'?'#FEE2E2':($laporan->konfirmator?'#DBEAFE':'#F3F4F6'),
            'color'=>$laporan->status==='ditolak'?'#DC2626':($laporan->konfirmator?'#2563EB':'#9CA3AF'),
            'title'=>$laporan->konfirmator?($laporan->status==='ditolak'?'Ditolak':'Disetujui — Diproses'):'Menunggu Konfirmasi',
-           'sub'=>$laporan->konfirmator?$laporan->konfirmator->name.' • '.$laporan->dikonfirmasi_at?->format('d M Y, H:i'):null],
+           'sub'=>$laporan->konfirmator?$laporan->konfirmator->name.' • '.$laporan->dikonfirmasi_at?->translatedFormat('d M Y, H:i'):null],
           ['done'=>$laporan->status==='selesai',
            'icon'=>'bi-check-all',
            'bg'=>$laporan->status==='selesai'?'#DCFCE7':'#F3F4F6',
            'color'=>$laporan->status==='selesai'?'#16A34A':'#9CA3AF',
            'title'=>$laporan->status==='selesai'?'Selesai Ditangani':'Belum Selesai',
-           'sub'=>$laporan->status==='selesai'?$laporan->tanggal_selesai?->format('d M Y'):null],
+           'sub'=>$laporan->status==='selesai'?$laporan->tanggal_selesai?->translatedFormat('d M Y'):null],
         ];
       @endphp
       <div style="display:flex;flex-direction:column">

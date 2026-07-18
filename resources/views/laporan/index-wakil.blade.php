@@ -90,7 +90,7 @@
           <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
           <td data-label="Jumlah">{{ number_format($b->jumlah) }} Unit</td>
           <td data-label="Harga Satuan">{{ $b->harga_satuan ? 'Rp ' . number_format($b->harga_satuan, 0, ',', '.') : '-' }}</td>
-          <td data-label="Tgl Masuk">{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Tgl Masuk">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</td>
         </tr>
       @empty
         <tr>

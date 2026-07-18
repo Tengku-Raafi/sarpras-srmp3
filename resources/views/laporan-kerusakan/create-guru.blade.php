@@ -5,7 +5,7 @@
 <div class="page-header anim anim-1">
   <div>
     <h1 class="page-title">Ajukan Laporan Kerusakan</h1>
-    <p class="page-subtitle">Laporkan kerusakan barang yang Anda temukan</p>
+    <p class="page-subtitle">Laporkan kerusakan barang yang Anda temukan di ruangan</p>
   </div>
   <a href="{{ route('pengajuan-laporan.index') }}" class="btn-outline-custom">
     <i class="bi bi-arrow-left"></i> Kembali
@@ -19,45 +19,78 @@
   <div class="form-section-title">
     <i class="bi bi-exclamation-triangle me-2" style="color:var(--primary)"></i>Informasi Kerusakan
   </div>
+  <p class="page-subtitle" style="margin:0 0 14px">
+    Pilih ruangan tempat kejadian dulu — daftar barang &amp; unit di bawah akan
+    otomatis menyesuaikan dengan barang yang memang tercatat pernah
+    didistribusikan ke ruangan tersebut.
+  </p>
   <div class="row g-3">
 
+    {{-- 1. RUANGAN — pemicu utama cascading --}}
     <div class="col-md-6">
-      <label class="form-label">Barang yang Rusak <span class="text-danger">*</span></label>
-      <div class="cd-wrap {{ $errors->has('barang_id') ? 'has-error' : '' }}" id="cd-barang">
-        <input type="hidden" name="barang_id" id="cd-barang-val" value="{{ old('barang_id') }}">
-        <div class="cd-trigger" id="cd-barang-trigger" tabindex="0" role="combobox" aria-expanded="false">
-          <span id="cd-barang-display" class="{{ old('barang_id') ? 'cd-selected' : 'cd-placeholder' }}">
-            @if(old('barang_id'))
-              {{ $barangs->firstWhere('id', old('barang_id'))?->nama_barang ?? '-- Pilih Barang --' }}
+      <label class="form-label">Ruangan Kejadian <span class="text-danger">*</span></label>
+      <div class="cd-wrap {{ $errors->has('ruangan_id') ? 'has-error' : '' }}" id="cd-ruangan">
+        <input type="hidden" name="ruangan_id" id="cd-ruangan-val" value="{{ old('ruangan_id') }}">
+        <div class="cd-trigger" id="cd-ruangan-trigger" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-ruangan-display" class="{{ old('ruangan_id') ? 'cd-selected' : 'cd-placeholder' }}">
+            @if(old('ruangan_id'))
+              {{ $ruangans->firstWhere('id', old('ruangan_id'))?->nama_ruangan ?? '-- Pilih Ruangan --' }}
             @else
-              -- Pilih Barang --
+              -- Pilih Ruangan --
             @endif
           </span>
           <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
         </div>
-        <div class="cd-menu" id="cd-barang-menu" role="listbox">
-          <div class="cd-menu-header">Pilih Barang</div>
-          @foreach($barangs as $b)
-            <div class="cd-option {{ old('barang_id') == $b->id ? 'selected' : '' }}"
-                 data-val="{{ $b->id }}" data-label="{{ $b->nama_barang }}" role="option">
-              <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+        <div class="cd-menu" id="cd-ruangan-menu" role="listbox">
+          <div class="cd-menu-header">Ruangan</div>
+          @foreach($ruangans as $r)
+            <div class="cd-option {{ old('ruangan_id') == $r->id ? 'selected' : '' }}"
+                 data-val="{{ $r->id }}" data-label="{{ $r->nama_ruangan }}" role="option">
+              <i class="bi bi-door-open" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
               <div>
-                <div>{{ $b->nama_barang }}</div>
-                <div class="cd-sub">{{ $b->kode_barang }}</div>
+                <div>{{ $r->nama_ruangan }}</div>
+                <div class="cd-sub">{{ $r->kode_ruangan }}</div>
               </div>
               <span class="cd-check">✓</span>
             </div>
           @endforeach
         </div>
       </div>
+      @error('ruangan_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+    </div>
+
+    {{-- 2. BARANG — terisi otomatis setelah ruangan dipilih --}}
+    <div class="col-md-6">
+      <label class="form-label">Barang yang Rusak <span class="text-danger">*</span></label>
+      <div class="cd-wrap {{ $errors->has('barang_id') ? 'has-error' : '' }}" id="cd-barang">
+        <input type="hidden" name="barang_id" id="cd-barang-val" value="{{ old('barang_id') }}">
+        <div class="cd-trigger" id="cd-barang-trigger" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-barang-display" class="cd-placeholder">-- Pilih ruangan dulu --</span>
+          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+        </div>
+        <div class="cd-menu" id="cd-barang-menu" role="listbox">
+          <div class="cd-menu-header">Pilih Barang</div>
+          <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Pilih ruangan dulu</div>
+        </div>
+      </div>
       @error('barang_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
-    <div class="col-md-3">
-      <label class="form-label">Jumlah yang Rusak <span class="text-danger">*</span></label>
-      <input type="number" name="jumlah_rusak" class="form-control"
-             value="{{ old('jumlah_rusak', 1) }}" min="1" required>
-      @error('jumlah_rusak')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+    {{-- 3. UNIT / LABEL — checklist multi-pilih, terisi otomatis setelah barang dipilih --}}
+    <div class="col-12">
+      <label class="form-label">
+        Unit yang Rusak <span class="text-danger">*</span>
+        <span id="unit-terpilih-count" class="badge-status ms-2" style="background:#F3F4F6;color:#374151">0 dipilih</span>
+      </label>
+      <div id="unit-checklist-wrap" class="{{ $errors->has('barang_label_id') ? 'has-error' : '' }}"
+           style="border:1px solid var(--border);border-radius:10px;padding:8px;max-height:220px;overflow-y:auto">
+        <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Pilih barang dulu</div>
+      </div>
+      <div class="text-muted small mt-1">
+        Centang semua unit yang rusak — cocokkan dengan kode label yang tertera fisik di barang.
+        Tiap unit yang dicentang akan menjadi laporan terpisah.
+      </div>
+      @error('barang_label_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
     <div class="col-12">
@@ -85,10 +118,154 @@
 </form>
 
 @push('scripts')
+<style>
+  #unit-checklist-wrap.has-error { border-color: #DC2626 !important; }
+  .unit-check-row:hover { background: #F9FAFB; }
+</style>
 <script src="{{ asset('js/custom-dropdown.js') }}"></script>
 <script>
+const KONDISI_DOTS   = { baik: '#16A34A', perlu_perbaikan: '#D97706', rusak: '#DC2626' };
+const KONDISI_LABELS = { baik: 'Baik', perlu_perbaikan: 'Perlu Perbaikan', rusak: 'Rusak' };
+
+const ruanganVal  = document.getElementById('cd-ruangan-val');
+const barangVal   = document.getElementById('cd-barang-val');
+const barangDisp  = document.getElementById('cd-barang-display');
+const barangMenu  = document.getElementById('cd-barang-menu');
+const checklistWrap = document.getElementById('unit-checklist-wrap');
+const countBadge     = document.getElementById('unit-terpilih-count');
+
+function renderBarangMenu(items, placeholder) {
+  barangVal.value = '';
+  barangDisp.textContent = placeholder;
+  barangDisp.className = 'cd-placeholder';
+
+  if (!items.length) {
+    barangMenu.innerHTML = `<div class="cd-menu-header">Pilih Barang</div>
+      <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">
+        <i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>
+        Tidak ada barang tercatat di ruangan ini
+      </div>`;
+  } else {
+    barangMenu.innerHTML = `<div class="cd-menu-header">Pilih Barang</div>` + items.map(b => `
+      <div class="cd-option" data-val="${b.id}" data-label="${b.nama_barang}" role="option">
+        <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+        <div>
+          <div>${b.nama_barang}</div>
+          <div class="cd-sub">${b.kode_barang}</div>
+        </div>
+        <span class="cd-check">✓</span>
+      </div>`).join('');
+  }
+  initDropdown('cd-barang-trigger', 'cd-barang-menu', 'cd-barang-display', 'cd-barang-val');
+  renderChecklist([], '-- Pilih barang dulu --');
+  attachBarangChangeListener();
+}
+
+function updateCountBadge() {
+  const n = checklistWrap.querySelectorAll('input[type=checkbox]:checked').length;
+  countBadge.textContent = `${n} dipilih`;
+  countBadge.style.background = n > 0 ? '#DCFCE7' : '#F3F4F6';
+  countBadge.style.color      = n > 0 ? '#166534' : '#374151';
+  checklistWrap.classList.remove('has-error');
+}
+
+function renderChecklist(items, emptyMessage) {
+  updateCountBadge();
+
+  if (!items.length) {
+    checklistWrap.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">
+      <i class="bi bi-upc-scan" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>
+      ${emptyMessage}
+    </div>`;
+    updateCountBadge();
+    return;
+  }
+
+  checklistWrap.innerHTML = items.map(l => `
+    <label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer" class="unit-check-row">
+      <input type="checkbox" name="barang_label_id[]" value="${l.id}" style="width:16px;height:16px;flex-shrink:0">
+      <span class="cd-dot" style="background:${KONDISI_DOTS[l.kondisi] || '#9CA3AF'};flex-shrink:0"></span>
+      <span style="flex:1;font-size:13px">
+        <strong>Unit ${l.urutan}</strong>
+        <span style="color:#6B7280"> — ${l.kode_label} (${KONDISI_LABELS[l.kondisi] || l.kondisi})</span>
+      </span>
+    </label>`).join('');
+
+  checklistWrap.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', updateCountBadge);
+  });
+  updateCountBadge();
+}
+
+async function loadBarangByRuangan(ruanganId) {
+  if (!ruanganId) {
+    renderBarangMenu([], '-- Pilih ruangan dulu --');
+    return;
+  }
+  barangDisp.textContent = 'Memuat...';
+  barangMenu.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Memuat...</div>`;
+
+  const res  = await fetch(`/pengajuan-laporan/barang-by-ruangan/${ruanganId}`);
+  const data = await res.json();
+  renderBarangMenu(data, '-- Pilih Barang --');
+}
+
+async function loadLabelsByBarang(barangId, ruanganId) {
+  if (!barangId || !ruanganId) {
+    renderChecklist([], 'Pilih barang dulu');
+    return;
+  }
+  checklistWrap.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Memuat...</div>`;
+
+  const res  = await fetch(`/pengajuan-laporan/labels-by-barang/${barangId}/${ruanganId}`);
+  const data = await res.json();
+  renderChecklist(data, 'Tidak ada unit tersedia untuk dilaporkan');
+}
+
+function attachBarangChangeListener() {
+  document.getElementById('cd-barang-menu').addEventListener('click', () => {
+    setTimeout(() => loadLabelsByBarang(barangVal.value, ruanganVal.value), 0);
+  }, true);
+}
+
+document.getElementById('cd-ruangan-menu').addEventListener('click', () => {
+  setTimeout(() => loadBarangByRuangan(ruanganVal.value), 0);
+}, true);
+
+initDropdown('cd-ruangan-trigger', 'cd-ruangan-menu', 'cd-ruangan-display', 'cd-ruangan-val');
 initDropdown('cd-barang-trigger', 'cd-barang-menu', 'cd-barang-display', 'cd-barang-val');
-validateDropdownsOnSubmit('form-lk-guru', ['cd-barang-val']);
+attachBarangChangeListener();
+
+// Validasi manual: minimal 1 unit harus dicentang sebelum submit.
+document.getElementById('form-lk-guru').addEventListener('submit', e => {
+  let valid = true;
+  if (!ruanganVal.value) { document.getElementById('cd-ruangan').classList.add('has-error'); valid = false; }
+  if (!barangVal.value)  { document.getElementById('cd-barang').classList.add('has-error'); valid = false; }
+  if (checklistWrap.querySelectorAll('input[type=checkbox]:checked').length === 0) {
+    checklistWrap.classList.add('has-error');
+    valid = false;
+  }
+  if (!valid) e.preventDefault();
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const oldRuangan = '{{ old('ruangan_id') }}';
+  const oldBarang  = '{{ old('barang_id') }}';
+  const oldLabels  = @json(old('barang_label_id', []));
+  if (!oldRuangan) return;
+
+  await loadBarangByRuangan(oldRuangan);
+  if (oldBarang) {
+    const sel = barangMenu.querySelector(`.cd-option[data-val="${oldBarang}"]`);
+    if (sel) sel.click();
+    await loadLabelsByBarang(oldBarang);
+    oldLabels.forEach(id => {
+      const cb = checklistWrap.querySelector(`input[value="${id}"]`);
+      if (cb) cb.checked = true;
+    });
+    updateCountBadge();
+  }
+});
 </script>
 @endpush
 

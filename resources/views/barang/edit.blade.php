@@ -29,40 +29,22 @@
 
     <div class="col-md-5">
       <label class="form-label">Nama Barang <span class="text-danger">*</span></label>
-      <input type="text" name="nama_barang" class="form-control"
+      <input type="text" name="nama_barang" id="nama_barang" class="form-control"
              value="{{ old('nama_barang', $barang->nama_barang) }}" required>
       @error('nama_barang')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
     <div class="col-md-4">
-      <label class="form-label">Mitra Penyalur <span class="text-danger">*</span></label>
-      <div class="cd-wrap {{ $errors->has('kategori_id') ? 'has-error' : '' }}" id="cd-kategori">
-        <input type="hidden" name="kategori_id" id="cd-kategori-val" value="{{ old('kategori_id', $barang->kategori_id) }}">
-        <div class="cd-trigger" id="cd-kategori-trigger" tabindex="0" role="combobox" aria-expanded="false">
-          <span id="cd-kategori-display" class="cd-selected">
-            {{ $kategoris->firstWhere('id', old('kategori_id', $barang->kategori_id))?->nama_kategori ?? '-- Pilih Mitra --' }}
-          </span>
-          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
-        </div>
-        <div class="cd-menu" id="cd-kategori-menu" role="listbox">
-          <div class="cd-menu-header">Mitra Penyalur</div>
-          @foreach($kategoris as $k)
-            <div class="cd-option {{ old('kategori_id', $barang->kategori_id) == $k->id ? 'selected' : '' }}"
-                 data-val="{{ $k->id }}" data-label="{{ $k->nama_kategori }}" role="option">
-              <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
-              <span>{{ $k->nama_kategori }}</span>
-              <span class="cd-check">✓</span>
-            </div>
-          @endforeach
-        </div>
-      </div>
-      @error('kategori_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+      <label class="form-label">Mitra Penyalur</label>
+      <input type="text" class="form-control" value="{{ $barang->kategori->nama_kategori ?? '-' }}" disabled
+             style="background:#F9FAFB;color:#6B7280">
     </div>
 
     <div class="col-md-3">
       <label class="form-label">Jumlah <span class="text-danger">*</span></label>
-      <input type="number" name="jumlah" class="form-control"
+      <input type="number" name="jumlah" id="jumlah" class="form-control"
              value="{{ old('jumlah', $barang->jumlah) }}" min="1" required>
+      @error('jumlah')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
     <div class="col-md-4">
@@ -124,19 +106,31 @@
       <input type="number" name="harga_satuan" class="form-control"
              value="{{ old('harga_satuan', $barang->harga_satuan) }}" min="0">
     </div>
-    <div class="col-md-6">
-      <label class="form-label">Merek</label>
-      <input type="text" name="merek" class="form-control" value="{{ old('merek', $barang->merek) }}">
-    </div>
-    <div class="col-md-6">
-      <label class="form-label">Nomor Seri</label>
-      <input type="text" name="nomor_seri" class="form-control" value="{{ old('nomor_seri', $barang->nomor_seri) }}">
-    </div>
     <div class="col-12">
       <label class="form-label">Keterangan</label>
       <textarea name="keterangan" class="form-control" rows="3">{{ old('keterangan', $barang->keterangan) }}</textarea>
     </div>
   </div>
+</div>
+
+{{-- Label per Unit --}}
+<div class="form-card anim anim-3" style="margin-top:16px">
+  <div class="d-flex justify-content-between align-items-center mb-2" style="flex-wrap:wrap;gap:8px">
+    <div class="form-section-title mb-0" style="border:none;padding:0">
+      <i class="bi bi-upc-scan me-2" style="color:var(--primary)"></i>Label per Unit
+    </div>
+    <button type="button" id="btn-reset-label" class="btn-outline-custom btn-sm-custom">
+      <i class="bi bi-arrow-clockwise"></i> Reset ke Default
+    </button>
+  </div>
+  <p class="page-subtitle" style="margin:0 0 12px">
+    Kalau jumlah barang ditambah, label unit baru otomatis dibuat mengikuti pola.
+    Kalau dikurangi, label unit paling akhir akan dihapus. Kondisi tiap unit bisa
+    diatur sendiri-sendiri di sebelah kanan — kondisi utama barang di atas akan
+    otomatis mengikuti kondisi terburuk dari semua unitnya.
+  </p>
+  @error('label')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+  <div id="label-list" style="max-height:50vh;overflow-y:auto;padding-right:6px"></div>
 </div>
 
 <div class="d-flex gap-3 mt-4 anim anim-4">
@@ -156,9 +150,152 @@ flatpickr('#tanggal_masuk', {
   locale: 'id', dateFormat: 'Y-m-d',
   defaultDate: '{{ old('tanggal_masuk', $barang->tanggal_masuk?->format('Y-m-d')) }}',
   disableMobile: true,
+  onChange: () => renderLabelList(),
 });
-initDropdown('cd-kategori-trigger', 'cd-kategori-menu', 'cd-kategori-display', 'cd-kategori-val');
 initDropdown('cd-kondisi-trigger',  'cd-kondisi-menu',  'cd-kondisi-display',  'cd-kondisi-val');
+
+// ── Label per unit ──────────────────────────────────────────
+// Prioritas nilai awal: old('label') kalau abis submit gagal validasi,
+// kalau nggak ada baru pakai label yang sudah tersimpan di database.
+const OLD_LABELS   = @json(old('label', []));
+const OLD_KONDISI  = @json(old('label_kondisi', []));
+const SAVED_LABELS  = @json($barang->labels->pluck('kode_label')->values());
+const SAVED_KONDISI = @json($barang->labels->pluck('kondisi')->values());
+const initialLabels  = OLD_LABELS.length ? OLD_LABELS : SAVED_LABELS;
+const initialKondisi = OLD_KONDISI.length ? OLD_KONDISI : SAVED_KONDISI;
+let labelValues = initialLabels.map((v, i) => ({ value: v, edited: true, kondisi: initialKondisi[i] || 'baik' }));
+
+// Mitra terkunci sejak barang dibuat — bukan lagi dari dropdown,
+// jadi diambil langsung dari data barang, bukan elemen display.
+const MITRA_TETAP = @json($barang->kategori->nama_kategori ?? '');
+
+function currentMitraName() {
+  return MITRA_TETAP;
+}
+
+function currentTahun() {
+  const t = document.getElementById('tanggal_masuk').value;
+  return t ? t.substring(0, 4) : new Date().getFullYear();
+}
+
+function defaultLabel(urutan) {
+  const nama  = (document.getElementById('nama_barang').value || 'BARANG').trim().toUpperCase().replace(/\s+/g, '');
+  const mitra = (currentMitraName() || 'MITRA').toUpperCase().replace(/\s+/g, '');
+  const tahun = currentTahun();
+  const nomor = String(urutan).padStart(2, '0');
+  return `${nama}/${mitra}/SRMP 3 PKU/${tahun}/${nomor}`;
+}
+
+const KONDISI_LABELS = { baik: 'Baik', perlu_perbaikan: 'Perlu Perbaikan', rusak: 'Rusak' };
+const KONDISI_DOTS   = { baik: '#16A34A', perlu_perbaikan: '#D97706', rusak: '#DC2626' };
+
+function renderLabelList() {
+  const jumlah = Math.max(0, parseInt(document.getElementById('jumlah').value) || 0);
+  const wrap   = document.getElementById('label-list');
+
+  // Simpan dulu nilai yang lagi ada di layar (termasuk pilihan kondisi dari
+  // custom dropdown) sebelum wrap.innerHTML dikosongkan ulang.
+  wrap.querySelectorAll('.label-input').forEach(inp => {
+    const idx = +inp.dataset.idx;
+    if (labelValues[idx]) labelValues[idx].value = inp.value;
+  });
+  wrap.querySelectorAll('[id^="cd-unitkondisi-val-"]').forEach(inp => {
+    const idx = +inp.id.replace('cd-unitkondisi-val-', '');
+    if (labelValues[idx]) labelValues[idx].kondisi = inp.value;
+  });
+
+  wrap.innerHTML = '';
+
+  for (let i = 1; i <= jumlah; i++) {
+    const idx     = i - 1;
+    const current = labelValues[idx];
+    const val     = (current && current.edited) ? current.value : defaultLabel(i);
+    const kondisi = current ? current.kondisi : 'baik';
+    labelValues[idx] = { value: val, edited: current ? current.edited : false, kondisi };
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px';
+    row.innerHTML = `
+      <span style="flex-shrink:0;width:52px;font-size:12px;font-weight:700;color:#6B7280">Unit ${i}</span>
+      <input type="text" name="label[]" class="form-control label-input" data-idx="${idx}"
+             value="${val.replace(/"/g, '&quot;')}" required style="flex:1;min-width:0">
+      <div class="cd-wrap" style="flex:0 0 190px">
+        <input type="hidden" name="label_kondisi[]" id="cd-unitkondisi-val-${idx}" value="${kondisi}">
+        <div class="cd-trigger" id="cd-unitkondisi-trigger-${idx}" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-unitkondisi-display-${idx}" class="cd-selected" style="display:flex;align-items:center;gap:6px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${KONDISI_DOTS[kondisi]};flex-shrink:0"></span>
+            ${KONDISI_LABELS[kondisi]}
+          </span>
+          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+        </div>
+        <div class="cd-menu" id="cd-unitkondisi-menu-${idx}" role="listbox">
+          <div class="cd-menu-header">Kondisi Unit</div>
+          <div class="cd-option ${kondisi === 'baik' ? 'selected' : ''}" data-val="baik" data-label="Baik" role="option">
+            <span class="cd-dot" style="background:#16A34A"></span>
+            <span>Baik</span>
+            <span class="cd-check">✓</span>
+          </div>
+          <div class="cd-option ${kondisi === 'perlu_perbaikan' ? 'selected' : ''}" data-val="perlu_perbaikan" data-label="Perlu Perbaikan" role="option">
+            <span class="cd-dot" style="background:#D97706"></span>
+            <span>Perlu Perbaikan</span>
+            <span class="cd-check">✓</span>
+          </div>
+          <div class="cd-option ${kondisi === 'rusak' ? 'selected' : ''}" data-val="rusak" data-label="Rusak" role="option">
+            <span class="cd-dot" style="background:#DC2626"></span>
+            <span>Rusak</span>
+            <span class="cd-check">✓</span>
+          </div>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(row);
+  }
+
+  wrap.querySelectorAll('.label-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const idx = +inp.dataset.idx;
+      labelValues[idx] = { ...labelValues[idx], value: inp.value, edited: true };
+    });
+  });
+
+  for (let i = 1; i <= jumlah; i++) {
+    const idx = i - 1;
+    initDropdown(
+      `cd-unitkondisi-trigger-${idx}`,
+      `cd-unitkondisi-menu-${idx}`,
+      `cd-unitkondisi-display-${idx}`,
+      `cd-unitkondisi-val-${idx}`
+    );
+    // initDropdown cuma nulis teks polos ke display span; timpa lagi biar
+    // titik warnanya tetap ada dan ikut berubah pas opsi lain dipilih.
+    const trig = document.getElementById(`cd-unitkondisi-menu-${idx}`);
+    trig?.querySelectorAll('.cd-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const val = opt.dataset.val;
+        labelValues[idx] = { ...labelValues[idx], kondisi: val };
+        const disp = document.getElementById(`cd-unitkondisi-display-${idx}`);
+        if (disp) {
+          disp.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${KONDISI_DOTS[val]};flex-shrink:0"></span>${KONDISI_LABELS[val]}`;
+          disp.style.display = 'flex';
+          disp.style.alignItems = 'center';
+          disp.style.gap = '6px';
+        }
+      });
+    });
+  }
+}
+
+document.getElementById('nama_barang').addEventListener('input', renderLabelList);
+document.getElementById('jumlah').addEventListener('input', renderLabelList);
+// Mitra sudah terkunci (readonly), jadi tidak perlu listener perubahan
+// kategori untuk render ulang label lagi.
+
+document.getElementById('btn-reset-label').addEventListener('click', () => {
+  labelValues = [];
+  renderLabelList();
+});
+
+renderLabelList();
 </script>
 @endpush
 

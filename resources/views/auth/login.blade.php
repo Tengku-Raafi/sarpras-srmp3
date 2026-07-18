@@ -19,7 +19,7 @@
   </div>
 
   {{-- ── Card ── --}}
-  <div class="auth-card card px-4 pt-4 pb-3 mx-3" style="z-index:2">
+  <div class="auth-card card px-4 pt-4 pb-3" style="z-index:2">
 
     {{-- Judul card — tengah --}}
     <div class="text-center mb-3">

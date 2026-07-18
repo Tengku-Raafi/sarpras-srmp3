@@ -16,7 +16,7 @@
   </div>
 
   {{-- Card --}}
-  <div class="auth-card card px-4 pt-4 pb-4 mx-3" style="z-index:2">
+  <div class="auth-card card px-4 pt-4 pb-4" style="z-index:2">
 
     <a href="{{ route('login') }}" class="link-red mb-3 d-inline-flex align-items-center gap-1"
        style="font-size:13px">
@@ -63,15 +63,15 @@
           @enderror
         </div>
         <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:13px">NIP</label>
-          <input type="text" name="nip" class="form-control @error('nip') is-invalid @enderror"
-                 placeholder="NIP terdaftar"
-                 value="{{ old('nip') }}" required
+          <label class="form-label fw-semibold" style="font-size:13px">NIP / NIK</label>
+          <input type="text" name="identitas" class="form-control @error('identitas') is-invalid @enderror"
+                 placeholder="NIP atau NIK terdaftar"
+                 value="{{ old('identitas') }}" required
                  style="border-radius:10px;padding:10px 14px;font-size:14px">
-          @error('nip')
+          @error('identitas')
             <div class="invalid-feedback">{{ $message }}</div>
           @enderror
-          <small class="text-muted" style="font-size:11.5px">Untuk verifikasi identitas. Hubungi petugas sarpras jika lupa NIP.</small>
+          <small class="text-muted" style="font-size:11.5px">Untuk verifikasi identitas. Isi salah satu: NIP (untuk ASN) atau NIK (KTP). Hubungi petugas sarpras jika lupa.</small>
         </div>
         <button type="submit" class="btn w-100 fw-bold py-2"
                 style="background:#C0392B;color:white;border-radius:10px;font-size:14px">
@@ -94,7 +94,7 @@
       <form method="POST" action="{{ route('password.reset-direct') }}">
         @csrf
         <input type="hidden" name="email" value="{{ session('verified_email') }}">
-        <input type="hidden" name="nip" value="{{ session('verified_nip') }}">
+        <input type="hidden" name="identitas" value="{{ session('verified_identitas') }}">
         <div class="mb-3">
           <label class="form-label fw-semibold" style="font-size:13px">Password Baru</label>
           <div class="position-relative">

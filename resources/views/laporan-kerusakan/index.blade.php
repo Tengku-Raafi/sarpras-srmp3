@@ -19,14 +19,14 @@
     </select>
 
     <div class="table-toolbar-right">
+      <a href="{{ route('laporan-kerusakan.excel') }}" class="btn-outline-custom btn-sm-custom"
+         style="color:#27AE60;border-color:#27AE60">
+        <i class="bi bi-file-earmark-excel"></i> Excel
+      </a>
       <a href="{{ route('laporan-kerusakan.pdf', request()->query()) }}"
          class="btn-outline-custom btn-sm-custom"
          style="color:#C0392B;border-color:#FECACA" target="_blank">
         <i class="bi bi-file-earmark-pdf"></i> PDF
-      </a>
-      <a href="{{ route('laporan-kerusakan.excel') }}" class="btn-outline-custom btn-sm-custom"
-         style="color:#27AE60;border-color:#27AE60">
-        <i class="bi bi-file-earmark-excel"></i> Excel
       </a>
       <div class="search-wrap">
         <i class="bi bi-search"></i>
@@ -40,6 +40,7 @@
       <tr>
         <th>Kode Laporan</th>
         <th>Nama Barang</th>
+        <th>Ruangan</th>
         <th>Pelapor</th>
         <th>Tanggal Lapor</th>
         <th>Jml Rusak</th>
@@ -53,6 +54,7 @@
         <tr>
           <td data-label="Kode Laporan"><a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
           <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
+          <td data-label="Ruangan">{{ $l->ruangan->nama_ruangan ?? '-' }}</td>
           <td data-label="Pelapor">{{ $l->pelapor->name ?? '-' }}</td>
           <td data-label="Tanggal Lapor">{{ $l->tanggal_lapor?->format('d M Y') }}</td>
           <td style="text-align:center" data-label="Jml Rusak">{{ $l->jumlah_rusak }}</td>
@@ -73,23 +75,25 @@
                   <i class="bi bi-pencil"></i>
                 </a>
               @endif
-              <form method="POST" action="{{ route('laporan-kerusakan.destroy', $l->id) }}" style="display:inline">
-                @csrf @method('DELETE')
-                <button type="submit" class="btn-icon btn-delete"
-                        data-confirm="Hapus laporan kerusakan {{ $l->barang->nama_barang ?? $l->kode_laporan }}?"
-                        data-confirm-type="danger"
-                        data-confirm-title="Hapus Laporan"
-                        data-confirm-ok="Ya, Hapus"
-                        title="Hapus">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </form>
+              @if($l->status === 'menunggu')
+                <form method="POST" action="{{ route('laporan-kerusakan.destroy', $l->id) }}" style="display:inline">
+                  @csrf @method('DELETE')
+                  <button type="submit" class="btn-icon btn-delete"
+                          data-confirm="Hapus laporan kerusakan {{ $l->barang->nama_barang ?? $l->kode_laporan }}?"
+                          data-confirm-type="danger"
+                          data-confirm-title="Hapus Laporan"
+                          data-confirm-ok="Ya, Hapus"
+                          title="Hapus">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              @endif
             </div>
           </td>
         </tr>
       @empty
         <tr>
-          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">
+          <td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted)">
             <i class="bi bi-exclamation-triangle" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
             Belum ada laporan kerusakan.
           </td>

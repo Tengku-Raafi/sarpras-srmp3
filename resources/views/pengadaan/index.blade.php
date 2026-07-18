@@ -29,8 +29,12 @@
 
     <div class="table-toolbar-right">
       <a href="{{ route('pengadaan.excel') }}" class="btn-outline-custom btn-sm-custom"
-         style="color:#27AE60;border-color:#27AE60">
+         style="color:#16A34A;border-color:#BBF7D0">
         <i class="bi bi-file-earmark-excel"></i> Excel
+      </a>
+      <a href="{{ route('pengadaan.pdf') }}" class="btn-outline-custom btn-sm-custom"
+         style="color:#C0392B;border-color:#FECACA" target="_blank">
+        <i class="bi bi-file-earmark-pdf"></i> PDF
       </a>
       <div class="search-wrap">
         <i class="bi bi-search"></i>
@@ -74,7 +78,7 @@
             @endif
           </td>
           <td data-label="Jumlah">{{ number_format($p->jumlah) }} Unit</td>
-          <td data-label="Tgl Pengadaan">{{ $p->tanggal_pengadaan?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Tgl Pengadaan">{{ $p->tanggal_pengadaan?->translatedFormat('d M Y') ?? '-' }}</td>
           <td data-label="Status">{!! $p->status_badge !!}</td>
           <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">

@@ -24,6 +24,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      box-sizing: border-box;
+      padding-left: 16px;
+      padding-right: 16px;
+      overflow-x: hidden;
     }
 
     /* Logo */
@@ -37,13 +41,16 @@
       box-shadow: 0 4px 20px rgba(0,0,0,0.2);
     }
 
-    /* Card form */
+    /* Card form — lebar penuh dari sisa ruang setelah padding .auth-bg,
+       jadi selalu ada jarak kiri-kanan yang konsisten di semua ukuran layar */
     .auth-card {
       border: none;
       border-radius: 20px;
       box-shadow: 0 8px 32px rgba(0,0,0,0.10);
       width: 100%;
       max-width: 368px;
+      margin-left: auto !important;
+      margin-right: auto !important;
     }
 
     /* Input styling */

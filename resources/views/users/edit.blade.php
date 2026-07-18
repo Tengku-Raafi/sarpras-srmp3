@@ -12,7 +12,7 @@
   </a>
 </div>
 
-<div class="row anim anim-2">
+<div class="row g-4 anim anim-2">
   <div class="col-lg-7">
     <form method="POST" action="{{ route('users.update', $user->id) }}">
     @csrf @method('PUT')
@@ -38,10 +38,21 @@
         </div>
 
         <div class="col-md-6">
-          <label class="form-label">NIP <span class="text-danger">*</span></label>
+          <label class="form-label">NIP <span class="text-muted small">(untuk ASN)</span></label>
           <input type="text" name="nip" class="form-control"
-                 value="{{ old('nip', $user->nip) }}" placeholder="198xxx" required>
+                 value="{{ old('nip', $user->nip) }}" placeholder="198xxx">
           @error('nip')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">NIK <span class="text-muted small">(nomor KTP)</span></label>
+          <input type="text" name="nik" class="form-control"
+                 value="{{ old('nik', $user->nik) }}" placeholder="16 digit nomor KTP">
+          @error('nik')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+        </div>
+
+        <div class="col-12">
+          <small class="text-muted">Isi salah satu: NIP atau NIK. Wajib untuk verifikasi lupa password.</small>
         </div>
 
         <div class="col-md-6">
@@ -74,7 +85,7 @@
           <label class="form-label">Role / Jabatan <span class="text-danger">*</span></label>
           @php
             $roleAktif   = old('role', $user->role);
-            $roleLabels  = ['petugas_sarpras'=>'Petugas Sarpras','wakil_kepala'=>'Wakil Kepala Sarpras','guru'=>'Guru / Wali Asrama'];
+            $roleLabels  = ['petugas_sarpras'=>'Petugas Sarpras','wakil_kepala'=>'Wakil Kepala Sarpras','administrator'=>'Administrator','guru'=>'Guru','wali'=>'Wali Asrama','staff'=>'Staff'];
             $editingSelf = ($user->id === auth()->id());
           @endphp
 
@@ -100,12 +111,7 @@
                 <i class="bi bi-chevron-down cd-arrow"></i>
               </div>
               <div class="cd-menu" id="cd-role-menu" role="listbox">
-                <div class="cd-menu-header">Role / Jabatan</div>
-                <div class="cd-option {{ $roleAktif === 'guru' ? 'selected' : '' }}"
-                     data-val="guru" data-label="Guru / Wali Asrama" role="option">
-                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
-                  Guru / Wali Asrama
-                </div>
+                <div class="cd-menu-header">Tingkat Petugas/Admin (akses penuh)</div>
                 <div class="cd-option {{ $roleAktif === 'petugas_sarpras' ? 'selected' : '' }}"
                      data-val="petugas_sarpras" data-label="Petugas Sarpras" role="option">
                   <i class="bi bi-shield-check" style="color:#C0392B;font-size:14px"></i>
@@ -115,6 +121,27 @@
                      data-val="wakil_kepala" data-label="Wakil Kepala Sarpras" role="option">
                   <i class="bi bi-person-badge" style="color:#2980B9;font-size:14px"></i>
                   Wakil Kepala Sarpras
+                </div>
+                <div class="cd-option {{ $roleAktif === 'administrator' ? 'selected' : '' }}"
+                     data-val="administrator" data-label="Administrator" role="option">
+                  <i class="bi bi-person-vcard" style="color:#7C3AED;font-size:14px"></i>
+                  Administrator
+                </div>
+                <div class="cd-menu-header">Tingkat Pemohon (akses aktivitas sendiri)</div>
+                <div class="cd-option {{ $roleAktif === 'guru' ? 'selected' : '' }}"
+                     data-val="guru" data-label="Guru" role="option">
+                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  Guru
+                </div>
+                <div class="cd-option {{ $roleAktif === 'wali' ? 'selected' : '' }}"
+                     data-val="wali" data-label="Wali Asrama" role="option">
+                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  Wali Asrama
+                </div>
+                <div class="cd-option {{ $roleAktif === 'staff' ? 'selected' : '' }}"
+                     data-val="staff" data-label="Staff" role="option">
+                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  Staff
                 </div>
               </div>
             </div>
@@ -166,19 +193,30 @@
         <div style="font-size:16px;font-weight:700;color:#1a1a1a">{{ $user->name }}</div>
         <div style="font-size:13px;color:var(--text-muted);margin-top:4px">{{ $user->email }}</div>
         <div style="margin-top:10px">
-          @if($user->role === 'petugas_sarpras')
-            <span class="badge-status" style="background:#FDEDEC;color:#C0392B">Petugas Sarpras</span>
-          @elseif($user->role === 'guru')
-            <span class="badge-status" style="background:#EBF5FB;color:#1A5276">Guru / Wali Asrama</span>
-          @else
-            <span class="badge-status" style="background:#EAFAF1;color:#1E8449">Wakil Kepala</span>
-          @endif
+          @php
+            $roleLabels = [
+              'petugas_sarpras' => 'Petugas Sarpras',
+              'wakil_kepala'    => 'Wakil Kepala',
+              'administrator'   => 'Administrator',
+              'guru'            => 'Guru',
+              'wali'            => 'Wali Asrama',
+              'staff'           => 'Staff',
+            ];
+            $badgeStyle = $user->isAdmin()
+              ? 'background:#FDEDEC;color:#C0392B'
+              : 'background:#EBF5FB;color:#1A5276';
+          @endphp
+          <span class="badge-status" style="{{ $badgeStyle }}">{{ $roleLabels[$user->role] ?? $user->role }}</span>
         </div>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:8px">
         <div class="detail-row">
           <span class="detail-label">NIP</span>
           <span class="detail-value">{{ $user->nip ?? '-' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">NIK</span>
+          <span class="detail-value">{{ $user->nik ?? '-' }}</span>
         </div>
         <div class="detail-row">
           <span class="detail-label">No. HP</span>

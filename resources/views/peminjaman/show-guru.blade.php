@@ -34,11 +34,11 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Tanggal Pinjam</span>
-        <span class="detail-value">{{ $peminjaman->tanggal_pinjam?->format('d F Y') }}</span>
+        <span class="detail-value">{{ $peminjaman->tanggal_pinjam?->translatedFormat('d F Y') }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Tanggal Kembali</span>
-        <span class="detail-value">{{ $peminjaman->tanggal_kembali?->format('d F Y') }}</span>
+        <span class="detail-value">{{ $peminjaman->tanggal_kembali?->translatedFormat('d F Y') }}</span>
       </div>
       @if($peminjaman->catatan)
         <div class="detail-row">
@@ -53,12 +53,12 @@
         </div>
         <div class="detail-row">
           <span class="detail-label">Waktu Konfirmasi</span>
-          <span class="detail-value">{{ $peminjaman->dikonfirmasi_at?->format('d F Y, H:i') }}</span>
+          <span class="detail-value">{{ $peminjaman->dikonfirmasi_at?->translatedFormat('d F Y, H:i') }}</span>
         </div>
       @endif
       <div class="detail-row">
         <span class="detail-label">Diajukan</span>
-        <span class="detail-value">{{ $peminjaman->created_at->format('d F Y, H:i') }}</span>
+        <span class="detail-value">{{ $peminjaman->created_at->translatedFormat('d F Y, H:i') }}</span>
       </div>
     </div>
 

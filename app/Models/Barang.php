@@ -14,8 +14,6 @@ class Barang extends Model
         'jumlah',
         'tanggal_masuk',
         'harga_satuan',
-        'merek',
-        'nomor_seri',
         'keterangan',
     ];
 
@@ -46,6 +44,11 @@ class Barang extends Model
         return $this->hasMany(PeminjamanItem::class);
     }
 
+    public function labels()
+    {
+        return $this->hasMany(BarangLabel::class)->orderBy('urutan');
+    }
+
     // ── Kondisi badge ─────────────────────────────────────────
 
     public function getKondisiBadgeAttribute(): string
@@ -65,12 +68,48 @@ class Barang extends Model
         $tahun  = date('Y');
         $prefix = "BRG-{$tahun}-";
 
-        $last = self::where('kode_barang', 'like', $prefix . '%')
-            ->orderBy('kode_barang', 'desc')
-            ->first();
+        // Ambil SEMUA kode dengan prefix tahun ini, lalu cari angka terbesar
+        // secara numerik (bukan urutan teks) — supaya nggak salah kalau ada
+        // kode lama dengan jumlah digit beda (misal "BRG-2026-024" vs
+        // "BRG-2026-0081"), yang kalau dibandingkan sebagai teks bisa salah urut.
+        $maxNum = self::where('kode_barang', 'like', $prefix . '%')
+            ->lockForUpdate()
+            ->pluck('kode_barang')
+            ->map(fn($kode) => (int) substr($kode, strrpos($kode, '-') + 1))
+            ->max();
 
-        $num = $last ? (intval(substr($last->kode_barang, strrpos($last->kode_barang, '-') + 1)) + 1) : 1;
+        $num = ($maxNum ?? 0) + 1;
 
         return $prefix . str_pad($num, 4, '0', STR_PAD_LEFT);
+    }
+
+    // ── Sinkron kondisi dari unit ─────────────────────────────
+    // Kondisi utama barang mengikuti kondisi TERBURUK di antara semua
+    // unitnya (rusak > perlu_perbaikan > baik), supaya kalau ada satu
+    // unit aja yang rusak, itu nggak "ketutupan" di daftar/laporan.
+    // Panggil ini setiap kali kondisi per-unit di-update.
+
+    public function recalcKondisiFromLabels(): void
+    {
+        $kondisiUnit = $this->labels()->pluck('kondisi');
+        if ($kondisiUnit->isEmpty()) {
+            return;
+        }
+
+        foreach (['rusak', 'perlu_perbaikan', 'baik'] as $prioritas) {
+            if ($kondisiUnit->contains($prioritas)) {
+                $this->update(['kondisi' => $prioritas]);
+                return;
+            }
+        }
+    }
+
+    public static function generateLabelDefault(string $namaBarang, string $namaMitra, string $tahun, int $urutan): string
+    {
+        $nama  = strtoupper(preg_replace('/\s+/', '', $namaBarang));
+        $mitra = strtoupper(preg_replace('/\s+/', '', $namaMitra));
+        $nomor = str_pad((string) $urutan, 2, '0', STR_PAD_LEFT);
+
+        return "{$nama}/{$mitra}/SRMP 3 PKU/{$tahun}/{$nomor}";
     }
 }

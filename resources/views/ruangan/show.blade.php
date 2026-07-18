@@ -10,7 +10,7 @@
     </p>
   </div>
   <div class="d-flex gap-2">
-    @if(auth()->user()->role === 'petugas_sarpras')
+    @if(auth()->user()->isAdmin())
       <a href="{{ route('ruangan.edit', $ruangan->id) }}" class="btn-primary-custom">
         <i class="bi bi-pencil"></i> Edit
       </a>
@@ -61,11 +61,11 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Ditambahkan</span>
-        <span class="detail-value">{{ $ruangan->created_at->format('d F Y') }}</span>
+        <span class="detail-value">{{ $ruangan->created_at->translatedFormat('d F Y') }}</span>
       </div>
     </div>
 
-    @if(auth()->user()->role === 'petugas_sarpras')
+    @if(auth()->user()->isAdmin())
       <div class="mt-3">
         <form method="POST" action="{{ route('ruangan.destroy', $ruangan->id) }}">
           @csrf @method('DELETE')
@@ -116,7 +116,7 @@
               <td style="font-weight:700" data-label="Nama Barang">{{ $d->nama_barang }}</td>
               <td data-label="Mitra">{{ $d->kategori->nama_kategori ?? '-' }}</td>
               <td data-label="Jumlah">{{ number_format($d->jumlah) }} Unit</td>
-              <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->format('d M Y') }}</td>
+              <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</td>
               <td style="color:var(--text-muted);font-size:13px" data-label="Keterangan">
                 {{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}
               </td>

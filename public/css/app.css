@@ -74,11 +74,11 @@
     .table-toolbar { display:flex; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
     .table-toolbar-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
 
-    .filter-select { border:1.5px solid var(--border); border-radius:8px; padding:6px 28px 6px 12px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center; appearance:none; -webkit-appearance:none; font-family:'Nunito',sans-serif; transition:border-color .15s; }
+    .filter-select { border:1.5px solid var(--border); border-radius:8px; padding:6px 28px 6px 12px; font-size:13px; font-weight:600; color:#374151; cursor:pointer; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center; appearance:none; -webkit-appearance:none; font-family:'Nunito',sans-serif; transition:border-color .15s; box-sizing:border-box; }
     .filter-select:focus { outline:none; border-color:var(--primary); }
 
     .search-wrap { position:relative; }
-    .search-wrap input { border:1.5px solid var(--border); border-radius:8px; padding:6px 12px 6px 34px; font-size:13px; font-family:'Nunito',sans-serif; width:200px; transition:border-color .15s; color:#374151; }
+    .search-wrap input { border:1.5px solid var(--border); border-radius:8px; padding:6px 12px 6px 34px; font-size:13px; font-family:'Nunito',sans-serif; width:200px; transition:border-color .15s; color:#374151; box-sizing:border-box; }
     .search-wrap input:focus { outline:none; border-color:var(--primary); }
     .search-wrap i { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#9CA3AF; font-size:14px; }
 
@@ -93,11 +93,11 @@
     .kode-link { color:var(--primary); font-weight:700; text-decoration:none; font-size:13px; }
     .kode-link:hover { text-decoration:underline; }
 
-    .badge-baik      { background:#DCFCE7; color:#166534; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
-    .badge-perbaikan { background:#FEF3C7; color:#92400E; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
-    .badge-rusak     { background:#FEE2E2; color:#991B1B; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
-    .badge-status    { padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
-    .badge-warning   { background:#FEF9C3; color:#854D0E; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
+    .badge-baik      { background:#DCFCE7; color:#166534; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; white-space:nowrap; }
+    .badge-perbaikan { background:#FEF3C7; color:#92400E; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; white-space:nowrap; }
+    .badge-rusak     { background:#FEE2E2; color:#991B1B; padding:3px 10px; border-radius:20px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; white-space:nowrap; }
+    .badge-status    { padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; white-space:nowrap; flex-shrink:0; }
+    .badge-warning   { background:#FEF9C3; color:#854D0E; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; white-space:nowrap; }
     .badge-proses    { background:#DBEAFE; color:#1E40AF; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; }
 
     .action-btns { display:flex; align-items:center; gap:6px; }
@@ -313,4 +313,10 @@
       .stat-value { font-size:20px; }
       .page-title { font-size:16px; }
       .topbar-avatar { width:32px; height:32px; font-size:12px; }
+
+      /* Tiap baris detail: label ditumpuk di atas value, bukan disejajarkan
+         mepet — supaya value yang panjang tidak meluber/keluar card */
+      .detail-row { flex-direction:column; align-items:flex-start; gap:4px; padding:10px 0; }
+      .detail-label { width:100%; }
+      .detail-value { width:100%; word-break:break-word; }
     }

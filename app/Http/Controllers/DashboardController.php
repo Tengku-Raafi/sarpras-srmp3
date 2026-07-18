@@ -16,12 +16,12 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
-        // Guru/Wali Asrama mendapat dashboard khusus berisi aktivitasnya sendiri.
-        if ($user->role === 'guru') {
+        // Guru/Wali/Staff (pemohon) mendapat dashboard khusus berisi aktivitasnya sendiri.
+        if ($user->isPemohon()) {
             return $this->dashboardGuru($user);
         }
 
-        // Petugas Sarpras & Wakil Kepala: dashboard ringkasan global.
+        // Petugas Sarpras, Wakil Kepala, Administrator: dashboard ringkasan global.
         return $this->dashboardAdmin();
     }
 

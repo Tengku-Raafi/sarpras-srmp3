@@ -3,17 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\BarangLabel;
 use App\Models\Kategori;
 use App\Models\PengadaanBarang;
 use App\Models\Ruangan;
+use App\Support\PengadaanExcelBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\Color;
 
 class PengadaanController extends Controller
 {
@@ -226,11 +223,33 @@ class PengadaanController extends Controller
                         );
                     }
                     $barang->decrement('jumlah', $pengadaan->jumlah);
+
+                    // Tandai N unit/label milik barang ini sebagai "masuk ke
+                    // ruangan tujuan" pengadaan ini. Cuma ambil label yang
+                    // masih nganggur (ruangan_id null) supaya nggak nyerobot
+                    // unit yang udah kepakai di ruangan lain.
+                    $labelNganggur = BarangLabel::where('barang_id', $barang->id)
+                        ->whereNull('ruangan_id')
+                        ->orderBy('urutan')
+                        ->lockForUpdate()
+                        ->limit($pengadaan->jumlah)
+                        ->get();
+
+                    if ($labelNganggur->count() < $pengadaan->jumlah) {
+                        throw new \RuntimeException(
+                            "Label/unit {$barang->nama_barang} yang belum ditempatkan tidak cukup. " .
+                            "Tersedia: {$labelNganggur->count()}, dibutuhkan: {$pengadaan->jumlah}. " .
+                            "Cek data label barang ini di menu Barang."
+                        );
+                    }
+
+                    BarangLabel::whereIn('id', $labelNganggur->pluck('id'))
+                        ->update(['ruangan_id' => $pengadaan->ruangan_id]);
                 }
 
-                // ── SELESAI: stok sudah dikurangi saat diterima, tidak disentuh lagi ──
+                // ── SELESAI: stok & label sudah diproses saat diterima, tidak disentuh lagi ──
 
-                // ── DIBATALKAN: kembalikan stok jika sebelumnya sudah diterima ──
+                // ── DIBATALKAN: kembalikan stok & lepas label jika sebelumnya sudah diterima ──
                 if ($request->status === 'dibatalkan'
                     && $statusSebelum === 'diproses'
                     && $pengadaan->barang_id) {
@@ -238,6 +257,20 @@ class PengadaanController extends Controller
                     if ($barang) {
                         $barang->increment('jumlah', $pengadaan->jumlah);
                     }
+
+                    // Lepas kembali label yang tadi ditempatkan ke ruangan_id
+                    // pengadaan ini, supaya balik jadi "nganggur" dan bisa
+                    // dipakai pengadaan lain. Eloquent nggak dukung
+                    // limit()+update() langsung, jadi ambil ID-nya dulu.
+                    $labelIdUntukDilepas = BarangLabel::where('barang_id', $pengadaan->barang_id)
+                        ->where('ruangan_id', $pengadaan->ruangan_id)
+                        ->orderByDesc('urutan')
+                        ->limit($pengadaan->jumlah)
+                        ->lockForUpdate()
+                        ->pluck('id');
+
+                    BarangLabel::whereIn('id', $labelIdUntukDilepas)
+                        ->update(['ruangan_id' => null]);
                 }
 
                 $pengadaan->update(['status' => $request->status]);
@@ -270,112 +303,30 @@ class PengadaanController extends Controller
     }
 
     // ── EXPORT EXCEL ──────────────────────────────────────────
+    // Logic pembuatan spreadsheet ada di App\Support\PengadaanExcelBuilder.
     public function exportExcel()
     {
         $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan')->latest()->get();
 
-        $spreadsheet = new Spreadsheet();
-        $sheet       = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Pengadaan Barang');
+        $spreadsheet = PengadaanExcelBuilder::dataTable($pengadaans);
+        $writer      = new Xlsx($spreadsheet);
 
-        $merah  = 'C0392B';
-        $abu    = 'F9FAFB';
-        $border = 'EAECF0';
-        $cols   = ['A','B','C','D','E','F','G','H'];
-
-        $sheet->mergeCells('A1:H1');
-        $sheet->setCellValue('A1', 'LAPORAN PENGADAAN BARANG — SRMP 3 PEKANBARU');
-        $sheet->getStyle('A1')->applyFromArray([
-            'font'      => ['bold' => true, 'size' => 13, 'color' => ['rgb' => $merah]],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFF5F5']],
-        ]);
-        $sheet->getRowDimension(1)->setRowHeight(26);
-
-        $sheet->mergeCells('A2:H2');
-        $sheet->setCellValue('A2',
-            'Export: '.date('d/m/Y H:i').' WIB  |  Total: '.$pengadaans->count().' pengadaan  |  '.
-            'Diajukan: '.$pengadaans->where('status','diajukan')->count().
-            '  Diproses: '.$pengadaans->where('status','diproses')->count().
-            '  Selesai: '.$pengadaans->where('status','selesai')->count().
-            '  Dibatalkan: '.$pengadaans->where('status','dibatalkan')->count()
-        );
-        $sheet->getStyle('A2')->applyFromArray([
-            'font'      => ['size' => 10, 'color' => ['rgb' => '6B7280']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-        ]);
-
-        $sheet->getRowDimension(3)->setRowHeight(6);
-
-        $headers = ['No','Kode','Nama Barang','Kategori/Mitra','Ruangan Tujuan','Jumlah','Tgl Pengadaan','Status'];
-        foreach ($headers as $i => $h) {
-            $sheet->setCellValue($cols[$i].'4', $h);
-        }
-        $sheet->getStyle('A4:H4')->applyFromArray([
-            'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $merah]],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-            'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '922B21']]],
-        ]);
-        $sheet->getRowDimension(4)->setRowHeight(22);
-
-        $statusColors = [
-            'diajukan'   => ['bg' => 'FEF3C7', 'fg' => '92400E'],
-            'diproses'   => ['bg' => 'DBEAFE', 'fg' => '1D4ED8'],
-            'selesai'    => ['bg' => 'DCFCE7', 'fg' => '166534'],
-            'dibatalkan' => ['bg' => 'FEE2E2', 'fg' => '991B1B'],
-        ];
-
-        foreach ($pengadaans as $i => $p) {
-            $row   = $i + 5;
-            $bgRow = $i % 2 === 0 ? 'FFFFFF' : $abu;
-
-            $sheet->setCellValue("A$row", $i + 1);
-            $sheet->setCellValue("B$row", $p->kode_pengadaan);
-            $sheet->setCellValue("C$row", $p->nama_barang);
-            $sheet->setCellValue("D$row", $p->kategori->nama_kategori ?? '-');
-            $sheet->setCellValue("E$row", $p->ruangan->nama_ruangan ?? '-');
-            $sheet->setCellValue("F$row", $p->jumlah);
-            $sheet->setCellValue("G$row", $p->tanggal_pengadaan?->format('d/m/Y') ?? '-');
-            $sheet->setCellValue("H$row", ucfirst($p->status));
-
-            $sheet->getStyle("A$row:H$row")->applyFromArray([
-                'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $bgRow]],
-                'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => $border]]],
-                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
-            ]);
-
-            $sheet->getStyle("A$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("B$row")->getFont()->setBold(true);
-            $sheet->getStyle("B$row")->getFont()->setColor(new Color('FF'.$merah));
-            $sheet->getStyle("C$row")->getFont()->setBold(true);
-            $sheet->getStyle("F$row")->getNumberFormat()->setFormatCode('#,##0');
-            $sheet->getStyle("F$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle("G$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-
-            $sc = $statusColors[$p->status] ?? ['bg' => $bgRow, 'fg' => '374151'];
-            $sheet->getStyle("H$row")->applyFromArray([
-                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $sc['bg']]],
-                'font' => ['bold' => true, 'color' => ['rgb' => $sc['fg']]],
-                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-            ]);
-
-            $sheet->getRowDimension($row)->setRowHeight(18);
-        }
-
-        $widths = [5, 16, 28, 16, 20, 10, 14, 14];
-        foreach ($cols as $i => $col) {
-            $sheet->getColumnDimension($col)->setWidth($widths[$i]);
-        }
-
-        $sheet->freezePane('A5');
-        $sheet->setAutoFilter('A4:H'.($pengadaans->count() + 4));
-
-        $writer = new Xlsx($spreadsheet);
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
         }, 'pengadaan_'.date('Ymd').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    // ── EXPORT PDF ────────────────────────────────────────────
+    public function exportPdf()
+    {
+        $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan')->latest()->get();
+
+        $pdf = app('dompdf.wrapper')
+            ->loadView('Pengadaan.pdf', compact('pengadaans'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('pengadaan_'.date('Ymd').'.pdf');
     }
 }

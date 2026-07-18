@@ -25,7 +25,7 @@
     {{-- Nama Barang --}}
     <div class="col-md-6">
       <label class="form-label">Nama Barang <span class="text-danger">*</span></label>
-      <input type="text" name="nama_barang" class="form-control"
+      <input type="text" name="nama_barang" id="nama_barang" class="form-control"
              value="{{ old('nama_barang') }}" placeholder="Contoh: Meja Belajar Siswa" required>
       @error('nama_barang')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
@@ -73,7 +73,7 @@
     {{-- Jumlah --}}
     <div class="col-md-4">
       <label class="form-label">Jumlah <span class="text-danger">*</span></label>
-      <input type="number" name="jumlah" class="form-control"
+      <input type="number" name="jumlah" id="jumlah" class="form-control"
              value="{{ old('jumlah', 1) }}" min="1" required>
       @error('jumlah')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
@@ -140,22 +140,30 @@
       <input type="number" name="harga_satuan" class="form-control"
              value="{{ old('harga_satuan') }}" placeholder="Contoh: 500000" min="0">
     </div>
-    <div class="col-md-6">
-      <label class="form-label">Merek</label>
-      <input type="text" name="merek" class="form-control"
-             value="{{ old('merek') }}" placeholder="Contoh: Epson, Canon">
-    </div>
-    <div class="col-md-6">
-      <label class="form-label">Nomor Seri</label>
-      <input type="text" name="nomor_seri" class="form-control"
-             value="{{ old('nomor_seri') }}" placeholder="Serial number barang">
-    </div>
     <div class="col-12">
       <label class="form-label">Keterangan</label>
       <textarea name="keterangan" class="form-control" rows="3"
                 placeholder="Catatan tambahan...">{{ old('keterangan') }}</textarea>
     </div>
   </div>
+</div>
+
+{{-- Label per Unit --}}
+<div class="form-card anim anim-3" style="margin-top:16px">
+  <div class="d-flex justify-content-between align-items-center mb-2" style="flex-wrap:wrap;gap:8px">
+    <div class="form-section-title mb-0" style="border:none;padding:0">
+      <i class="bi bi-upc-scan me-2" style="color:var(--primary)"></i>Label per Unit
+    </div>
+    <button type="button" id="btn-reset-label" class="btn-outline-custom btn-sm-custom">
+      <i class="bi bi-arrow-clockwise"></i> Reset ke Default
+    </button>
+  </div>
+  <p class="page-subtitle" style="margin:0 0 12px">
+    Otomatis dibuat dari nama barang, mitra, dan tahun — silakan diedit kalau ada yang perlu disesuaikan
+    (misal Jumlah label mengikuti jumlah barang di atas.
+  </p>
+  @error('label')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+  <div id="label-list" style="max-height:50vh;overflow-y:auto;padding-right:6px"></div>
 </div>
 
 <div class="d-flex gap-3 mt-4 anim anim-4">
@@ -171,14 +179,80 @@
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
 <script src="{{ asset('js/custom-dropdown.js') }}"></script>
 <script>
-flatpickr('#tanggal_masuk', {
+const fpMasuk = flatpickr('#tanggal_masuk', {
   locale: 'id', dateFormat: 'Y-m-d',
   defaultDate: '{{ old('tanggal_masuk', date('Y-m-d')) }}',
   disableMobile: true,
+  onChange: () => renderLabelList(),
 });
+
 initDropdown('cd-mitra-trigger', 'cd-mitra-menu', 'cd-mitra-display', 'cd-mitra-val');
 initDropdown('cd-kondisi-trigger', 'cd-kondisi-menu', 'cd-kondisi-display', 'cd-kondisi-val');
 validateDropdownsOnSubmit('form-barang', ['cd-mitra-val', 'cd-kondisi-val']);
+
+// ── Label per unit ──────────────────────────────────────────
+const OLD_LABELS = @json(old('label', []));
+let labelValues = OLD_LABELS.map(v => ({ value: v, edited: true }));
+
+function currentMitraName() {
+  const locked = document.querySelector('.cd-locked .cd-selected');
+  if (locked) return locked.textContent.trim();
+  const disp = document.getElementById('cd-mitra-display');
+  return (disp && !disp.classList.contains('cd-placeholder')) ? disp.textContent.trim() : '';
+}
+
+function currentTahun() {
+  const t = document.getElementById('tanggal_masuk').value;
+  return t ? t.substring(0, 4) : new Date().getFullYear();
+}
+
+function defaultLabel(urutan) {
+  const nama  = (document.getElementById('nama_barang').value || 'BARANG').trim().toUpperCase().replace(/\s+/g, '');
+  const mitra = (currentMitraName() || 'MITRA').toUpperCase().replace(/\s+/g, '');
+  const tahun = currentTahun();
+  const nomor = String(urutan).padStart(2, '0');
+  return `${nama}/${mitra}/SRMP 3 PKU/${tahun}/${nomor}`;
+}
+
+function renderLabelList() {
+  const jumlah = Math.max(0, parseInt(document.getElementById('jumlah').value) || 0);
+  const wrap   = document.getElementById('label-list');
+  wrap.innerHTML = '';
+
+  for (let i = 1; i <= jumlah; i++) {
+    const idx     = i - 1;
+    const current = labelValues[idx];
+    const val     = (current && current.edited) ? current.value : defaultLabel(i);
+    labelValues[idx] = { value: val, edited: current ? current.edited : false };
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:8px';
+    row.innerHTML = `
+      <span style="flex-shrink:0;width:64px;font-size:12.5px;font-weight:700;color:#6B7280">Unit ${i}</span>
+      <input type="text" name="label[]" class="form-control label-input" data-idx="${idx}"
+             value="${val.replace(/"/g, '&quot;')}" required>
+    `;
+    wrap.appendChild(row);
+  }
+
+  wrap.querySelectorAll('.label-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const idx = +inp.dataset.idx;
+      labelValues[idx] = { value: inp.value, edited: true };
+    });
+  });
+}
+
+document.getElementById('nama_barang').addEventListener('input', renderLabelList);
+document.getElementById('jumlah').addEventListener('input', renderLabelList);
+document.getElementById('cd-mitra-menu')?.addEventListener('click', () => setTimeout(renderLabelList, 0));
+
+document.getElementById('btn-reset-label').addEventListener('click', () => {
+  labelValues = [];
+  renderLabelList();
+});
+
+renderLabelList();
 </script>
 @endpush
 

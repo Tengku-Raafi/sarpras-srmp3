@@ -18,6 +18,7 @@
       <tr>
         <th>Kode</th>
         <th>Nama Barang</th>
+        <th>Ruangan</th>
         <th>Deskripsi</th>
         <th>Tanggal</th>
         <th>Status</th>
@@ -29,8 +30,9 @@
         <tr>
           <td data-label="Kode"><a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
           <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
+          <td data-label="Ruangan">{{ $l->ruangan->nama_ruangan ?? '-' }}</td>
           <td style="color:var(--text-muted)" data-label="Deskripsi">{{ Str::limit($l->deskripsi_kerusakan, 45) }}</td>
-          <td data-label="Tanggal">{{ $l->tanggal_lapor?->format('d M Y') }}</td>
+          <td data-label="Tanggal">{{ $l->tanggal_lapor?->translatedFormat('d M Y') }}</td>
           <td data-label="Status">{!! $l->status_badge !!}</td>
           <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
@@ -58,7 +60,7 @@
         </tr>
       @empty
         <tr>
-          <td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">
+          <td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">
             <i class="bi bi-exclamation-triangle" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
             Belum ada laporan yang diajukan.
           </td>

@@ -87,7 +87,7 @@
         <div class="dash-list-body">
           <div class="dash-list-name">{{ $p->nama_kegiatan }}</div>
           <div class="dash-list-meta">
-            {{ $p->tanggal_pinjam?->format('d M Y') ?? '-' }} • {{ $p->created_at->diffForHumans() }}
+            {{ $p->tanggal_pinjam?->translatedFormat('d M Y') ?? '-' }} • {{ $p->created_at->diffForHumans() }}
           </div>
         </div>
         {!! $p->status_badge !!}

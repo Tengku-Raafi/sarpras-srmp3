@@ -30,16 +30,19 @@ class UserController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:6|confirmed',
-            'role'     => 'required|in:petugas_sarpras,guru,wakil_kepala',
-            'nip'           => 'required|string|max:50|unique:users,nip',
+            'role'     => 'required|in:petugas_sarpras,wakil_kepala,administrator,guru,wali,staff',
+            'nip'           => 'nullable|required_without:nik|string|max:50|unique:users,nip',
+            'nik'           => 'nullable|required_without:nip|string|max:20|unique:users,nik',
             'no_hp'         => 'nullable|string|max:20',
             'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
         ], [
-            'email.unique'       => 'Email sudah digunakan.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'password.min'       => 'Password minimal 6 karakter.',
-            'nip.required'       => 'NIP wajib diisi.',
-            'nip.unique'         => 'NIP sudah digunakan.',
+            'email.unique'          => 'Email sudah digunakan.',
+            'password.confirmed'    => 'Konfirmasi password tidak cocok.',
+            'password.min'          => 'Password minimal 6 karakter.',
+            'nip.required_without'  => 'Isi salah satu: NIP atau NIK.',
+            'nip.unique'            => 'NIP sudah digunakan.',
+            'nik.required_without'  => 'Isi salah satu: NIP atau NIK.',
+            'nik.unique'            => 'NIK sudah digunakan.',
         ]);
 
         $data['password'] = Hash::make($data['password']);
@@ -69,13 +72,16 @@ class UserController extends Controller
             'email' => ['required', 'email', Rule::unique('users')->ignore($id)],
             'role'  => $editingSelf
                         ? 'sometimes' // field role diabaikan saat edit diri sendiri
-                        : 'required|in:petugas_sarpras,guru,wakil_kepala',
-            'nip'           => ['required', 'string', 'max:50', Rule::unique('users', 'nip')->ignore($id)],
+                        : 'required|in:petugas_sarpras,wakil_kepala,administrator,guru,wali,staff',
+            'nip'           => ['nullable', 'required_without:nik', 'string', 'max:50', Rule::unique('users', 'nip')->ignore($id)],
+            'nik'           => ['nullable', 'required_without:nip', 'string', 'max:20', Rule::unique('users', 'nik')->ignore($id)],
             'no_hp'         => 'nullable|string|max:20',
             'jenis_kelamin' => 'nullable|in:laki-laki,perempuan',
         ], [
-            'nip.required' => 'NIP wajib diisi.',
-            'nip.unique'   => 'NIP sudah digunakan.',
+            'nip.required_without' => 'Isi salah satu: NIP atau NIK.',
+            'nip.unique'           => 'NIP sudah digunakan.',
+            'nik.required_without' => 'Isi salah satu: NIP atau NIK.',
+            'nik.unique'           => 'NIK sudah digunakan.',
         ]);
 
         // Paksa role tetap sama — tidak bisa diubah meski request dimanipulasi

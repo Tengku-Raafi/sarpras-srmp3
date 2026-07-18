@@ -33,7 +33,9 @@
   if (auth()->check()) {
     $role = auth()->user()->role;
 
-    if ($role === 'petugas_sarpras') {
+    if (auth()->user()->isAdmin()) {
+      // Petugas Sarpras, Wakil Kepala, Administrator: notifikasi identik
+      // (semua tingkat admin punya akses yang sama untuk menindaklanjuti).
       $notifLaporan = \App\Models\LaporanKerusakan::with('barang')
         ->where('status', 'menunggu')->latest()->take(5)->get()
         ->map(fn($l) => ['id' => 'lk-'.$l->id, 'icon' => 'bi-exclamation-triangle', 'icon_class' => '', 'title' => 'Laporan Kerusakan Baru', 'sub' => ($l->barang->nama_barang ?? '-') . ' • ' . $l->created_at->diffForHumans(), 'url' => route('laporan-kerusakan.show', $l->id), 'time' => $l->created_at]);
@@ -50,7 +52,9 @@
 
       $notifList = $notifLaporan->concat($notifPeminjaman)->concat($jatuhTempoList)->sortByDesc('time')->values();
 
-    } elseif ($role === 'guru') {
+    } elseif (auth()->user()->isPemohon()) {
+      // Guru, Wali, Staff (pemohon): notifikasi identik, hanya seputar
+      // laporan/peminjaman milik mereka sendiri.
       // Laporan yang baru diupdate dalam 3 hari terakhir, status bukan menunggu
       // Selesai tidak perlu notif lagi — hanya diproses (sedang dikerjakan) dan ditolak
       $notifLaporan = \App\Models\LaporanKerusakan::with('barang')
@@ -90,17 +94,6 @@
           'url'        => route('peminjaman-barang.show', $p->id),
           'time'       => $p->updated_at,
         ]);
-
-      $notifList = $notifLaporan->concat($notifPeminjaman)->sortByDesc('time')->values();
-
-    } elseif ($role === 'wakil_kepala') {
-      $notifLaporan = \App\Models\LaporanKerusakan::with('barang')
-        ->where('status', 'menunggu')->latest()->take(5)->get()
-        ->map(fn($l) => ['id' => 'lk-'.$l->id, 'icon' => 'bi-check2-circle', 'icon_class' => '', 'title' => 'Menunggu Konfirmasi Laporan', 'sub' => ($l->barang->nama_barang ?? '-') . ' • ' . $l->created_at->diffForHumans(), 'url' => route('konfirmasi-laporan.show', $l->id), 'time' => $l->created_at]);
-
-      $notifPeminjaman = \App\Models\PeminjamanBarang::with('peminjam')
-        ->where('status', 'menunggu')->latest()->take(5)->get()
-        ->map(fn($p) => ['id' => 'pjm-'.$p->id, 'icon' => 'bi-bag-check', 'icon_class' => '', 'title' => 'Peminjaman Menunggu: ' . $p->nama_kegiatan, 'sub' => ($p->peminjam->name ?? '-') . ' • ' . $p->created_at->diffForHumans(), 'url' => route('peminjaman.show', $p->id), 'time' => $p->created_at]);
 
       $notifList = $notifLaporan->concat($notifPeminjaman)->sortByDesc('time')->values();
     }
@@ -153,7 +146,7 @@
           </div>
         @endif
       </div>
-      @if(auth()->user()->role === 'petugas_sarpras')
+      @if(auth()->user()->isAdmin())
         <a href="{{ route('school-setting.edit') }}" class="school-modal-edit">
           <i class="bi bi-pencil-fill"></i> Edit Informasi Sekolah
         </a>
@@ -352,7 +345,7 @@ function showNotifPopup(count, msg) {
         <i class="bi bi-building"></i> Data Ruangan
       </a>
     </li>
-    @if(auth()->user()->role === 'petugas_sarpras')
+    @if(auth()->user()->isAdmin())
       <li class="nav-item">
         <a href="{{ route('pengadaan.index') }}" class="nav-link {{ request()->routeIs('pengadaan.*') ? 'active' : '' }}">
           <i class="bi bi-cart-plus"></i> Pengadaan
@@ -360,7 +353,7 @@ function showNotifPopup(count, msg) {
       </li>
     @endif
     <li class="sidebar-category">Peminjaman</li>
-    @if(auth()->user()->role === 'guru')
+    @if(auth()->user()->isPemohon())
       <li class="nav-item">
         <a href="{{ route('peminjaman-barang.index') }}" class="nav-link {{ request()->routeIs('peminjaman-barang.*') ? 'active' : '' }}">
           <i class="bi bi-bag-check"></i> Peminjaman Barang
@@ -374,40 +367,29 @@ function showNotifPopup(count, msg) {
       </li>
     @endif
     <li class="sidebar-category">Laporan & Jadwal</li>
-    @if(auth()->user()->role === 'petugas_sarpras')
+    @if(auth()->user()->isAdmin())
       <li class="nav-item">
         <a href="{{ route('laporan-kerusakan.index') }}" class="nav-link {{ request()->routeIs('laporan-kerusakan.*') ? 'active' : '' }}">
           <i class="bi bi-exclamation-triangle"></i> Laporan Kerusakan
         </a>
       </li>
     @endif
-    @if(auth()->user()->role === 'guru')
+    @if(auth()->user()->isPemohon())
       <li class="nav-item">
         <a href="{{ route('pengajuan-laporan.index') }}" class="nav-link {{ request()->routeIs('pengajuan-laporan.*') ? 'active' : '' }}">
           <i class="bi bi-exclamation-triangle"></i> Laporan Kerusakan
         </a>
       </li>
     @endif
-    @if(auth()->user()->role === 'wakil_kepala')
-      <li class="nav-item">
-        <a href="{{ route('konfirmasi-laporan.index') }}" class="nav-link {{ request()->routeIs('konfirmasi-laporan.*') ? 'active' : '' }}">
-          <i class="bi bi-check2-circle"></i> Konfirmasi Laporan
-        </a>
-      </li>
-    @endif
-    @if(in_array(auth()->user()->role, ['petugas_sarpras', 'wakil_kepala']))
+    @if(auth()->user()->isAdmin())
       <li class="sidebar-category">Rekap & Export</li>
       <li class="nav-item">
-        @if(auth()->user()->role === 'wakil_kepala')
-          <a href="{{ route('laporan-sarpras.index') }}" class="nav-link {{ request()->routeIs('laporan-sarpras.*') ? 'active' : '' }}">
-        @else
-          <a href="{{ route('laporan.index') }}" class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
-        @endif
+        <a href="{{ route('laporan.index') }}" class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
           <i class="bi bi-file-earmark-bar-graph"></i> Laporan & Export
         </a>
       </li>
     @endif
-    @if(auth()->user()->role === 'petugas_sarpras')
+    @if(auth()->user()->isAdmin())
       <li class="sidebar-category">Administrasi</li>
       <li class="nav-item">
         <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
@@ -480,18 +462,25 @@ function showNotifPopup(count, msg) {
         </div>
       @endforelse
     </div>
-    <div class="topbar-user">
+    <a href="{{ route('profile.edit') }}" class="topbar-user" style="cursor:pointer;text-decoration:none;color:inherit;">
       <div class="topbar-user-info">
         <div class="topbar-user-name">{{ auth()->user()->name }}</div>
         <div class="topbar-user-role">
           @php
-            $roles = ['petugas_sarpras' => 'Petugas Sarpras', 'guru' => 'Guru / Wali Asrama', 'wakil_kepala' => 'Wakil Kepala'];
+            $roles = [
+              'petugas_sarpras' => 'Petugas Sarpras',
+              'wakil_kepala'    => 'Wakil Kepala',
+              'administrator'  => 'Administrator',
+              'guru'           => 'Guru',
+              'wali'           => 'Wali Asrama',
+              'staff'          => 'Staff',
+            ];
             echo $roles[auth()->user()->role] ?? auth()->user()->role;
           @endphp
         </div>
       </div>
       <div class="topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
-    </div>
+    </a>
   </div>
 </header>
 
@@ -547,15 +536,22 @@ function showNotifPopup(count, msg) {
     const container = document.getElementById('toastContainer');
     const t = document.createElement('div');
     t.className = `toast-notif ${type}`;
-    t.innerHTML = `<div class="toast-icon"><i class="bi ${toastIcons[type]||'bi-bell'}"></i></div><div class="toast-body"><div class="toast-title">${title||toastTitles[type]}</div>${msg?`<div class="toast-msg">${msg}</div>`:''}</div><button class="toast-close" onclick="dismissToast(this.parentElement)"><i class="bi bi-x"></i></button><div class="toast-progress" style="animation-duration:${duration}ms"></div>`;
+    t.innerHTML = `<div class="toast-icon"><i class="bi ${toastIcons[type]||'bi-bell'}"></i></div><div class="toast-body"><div class="toast-title">${title||toastTitles[type]}</div>${msg?`<div class="toast-msg">${msg}</div>`:''}</div><button type="button" class="toast-close" aria-label="Tutup"><i class="bi bi-x"></i></button><div class="toast-progress" style="animation-duration:${duration}ms"></div>`;
     container.appendChild(t);
-    setTimeout(() => dismissToast(t), duration);
+    t._autoTimer = setTimeout(() => dismissToast(t), duration);
   }
   function dismissToast(el) {
     if (!el || el.classList.contains('hiding')) return;
+    if (el._autoTimer) clearTimeout(el._autoTimer);
     el.classList.add('hiding');
     setTimeout(() => el.remove(), 250);
   }
+  // Delegasi event klik untuk tombol tutup (X) pada toast — lebih andal
+  // daripada inline onclick, dan tetap berfungsi meski toast dibuat dinamis.
+  document.getElementById('toastContainer').addEventListener('click', e => {
+    const btn = e.target.closest('.toast-close');
+    if (btn) dismissToast(btn.closest('.toast-notif'));
+  });
 
   // ── CONFIRM MODAL ─────────────────────────────────────────────
   let confirmCallback = null;

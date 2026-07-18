@@ -51,15 +51,15 @@
     </select>
 
     <div class="table-toolbar-right">
+      <a href="{{ route('laporan.excel', request()->query()) }}"
+         class="btn-outline-custom btn-sm-custom"
+         style="color:#16A34A;border-color:#BBF7D0">
+        <i class="bi bi-file-earmark-excel"></i> Excel
+      </a>
       <a href="{{ route('laporan.pdf', request()->query()) }}"
          class="btn-outline-custom btn-sm-custom"
          style="color:#C0392B;border-color:#FECACA" target="_blank">
         <i class="bi bi-file-earmark-pdf"></i> PDF
-      </a>
-      <a href="{{ route('laporan.excel', request()->query()) }}"
-         class="btn-outline-custom btn-sm-custom"
-         style="color:#27AE60;border-color:#27AE60">
-        <i class="bi bi-file-earmark-excel"></i> Excel
       </a>
       <div class="search-wrap">
         <i class="bi bi-search"></i>
@@ -90,7 +90,7 @@
           <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
           <td data-label="Jumlah">{{ number_format($b->jumlah) }} Unit</td>
           <td data-label="Harga Satuan">{{ $b->harga_satuan ? 'Rp ' . number_format($b->harga_satuan, 0, ',', '.') : '-' }}</td>
-          <td data-label="Tgl Masuk">{{ $b->tanggal_masuk?->format('d M Y') ?? '-' }}</td>
+          <td data-label="Tgl Masuk">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</td>
         </tr>
       @empty
         <tr>

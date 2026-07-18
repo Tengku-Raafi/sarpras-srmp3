@@ -1,8 +1,15 @@
 @media (max-width: 768px) {
 
   /* Matikan paksa-scroll horizontal khusus tabel berbasis kartu */
-  .table-card:has(.table-cards) { overflow-x: visible; }
+  .table-card:has(.table-cards) { overflow: visible; }
   .table-cards { min-width: 0 !important; }
+
+  /* Wrapper tabel: tetap kartu putih seperti semula, cuma dikasih
+     padding tipis di mobile supaya baris-kartu di dalamnya tidak
+     nempel ke pinggir */
+  .table-card:has(.table-cards) {
+    padding: 10px 10px 4px;
+  }
 
   /* Sembunyikan header tabel — label pindah ke tiap sel */
   .table-cards thead {
@@ -18,16 +25,24 @@
   .table-cards tr,
   .table-cards td { display: block; width: 100%; }
 
-  /* Tiap baris jadi satu kartu */
+  /* Tiap baris jadi satu kartu berdiri sendiri, terpisah jelas dari kartu lain */
   .table-cards tr {
     background: #fff;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 6px 14px;
-    margin-bottom: 12px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    border-radius: 14px;
+    padding: 8px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.06);
   }
-  .table-cards tr:last-child { margin-bottom: 0; }
+  .table-cards tr:last-child { margin-bottom: 6px; }
+
+  /* Baris dengan colspan (empty state) tidak perlu ikut jadi "kartu" gelap */
+  .table-cards tr:has(td[colspan]) {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 6px 0;
+  }
 
   /* Tiap sel jadi baris label–nilai */
   .table-cards td {
@@ -75,6 +90,31 @@
     justify-content: center;
   }
   .table-cards td[colspan]::before { content: none; }
+
+  /* Sel dengan konten kompleks (avatar + nama + badge, mis. kolom Nama
+     Lengkap di Kelola Pengguna) — label & isi ditumpuk vertikal, bukan
+     disejajarkan space-between, supaya avatar/nama/badge tidak mepet
+     atau meluber di layar sempit. */
+  .table-cards td:has(> div[style*="display:flex"]) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .table-cards td:has(> div[style*="display:flex"]) > div {
+    width: 100%;
+  }
+  .table-cards td:has(> div[style*="display:flex"]) span {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Tombol aksi di page-header (mis. "Tambah Pengguna", "QR Registrasi
+   Guru") jangan berdempetan/meluber di layar sempit — wrap & lebar
+   penuh per tombol. */
+@media (max-width: 560px) {
+  .page-header .d-flex.gap-2 { flex-wrap: wrap; width: 100%; }
+  .page-header .d-flex.gap-2 > a,
+  .page-header .d-flex.gap-2 > button { flex: 1 1 auto; justify-content: center; }
 }
 
 /* Layar sangat kecil: stat-grid jangan 3 kolom */
@@ -114,11 +154,59 @@
 /* ── Pagination: jangan melebar keluar layar saat halaman banyak ── */
 .pagination-btns { flex-wrap: wrap; }
 
+/* Default: tampilkan versi lengkap, sembunyikan versi ringkas */
+.pagination-btns-compact { display: none; }
+
 @media (max-width: 768px) {
   .pagination-wrap { flex-direction: column; gap: 10px; align-items: stretch; }
   .pagination-info { text-align: center; }
-  .pagination-btns { justify-content: center; gap: 6px; width: 100%; }
-  .pagination-btns .page-btn { min-width: 38px; justify-content: center; }
+  .pagination-btns { justify-content: center; gap: 4px; width: 100%; flex-wrap: nowrap; overflow: hidden; }
+  .pagination-btns .page-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 38px;
+    padding: 0 4px;
+    justify-content: center;
+  }
+
+  /* Di mobile: pakai versi ringkas (2 di awal … 2 di akhir) biar tidak
+     berantakan/melebar-lebar ketika jumlah halaman banyak */
+  .pagination-btns-full { display: none; }
+  .pagination-btns-compact { display: flex; }
+}
+
+/* Layar sangat sempit: tombol dipersempit lagi, tapi tetap simetris kiri-kanan */
+@media (max-width: 380px) {
+  .pagination-btns-compact { gap: 3px; }
+  .pagination-btns-compact .page-btn {
+    max-width: 28px;
+    min-width: 24px;
+    font-size: 12px;
+    padding: 0 2px;
+  }
+}
+
+/* ── Kalender (flatpickr): jangan mepet layar di HP, selalu ada jarak
+   kiri-kanan minimal, dan grid tanggal ikut menyesuaikan lebar ── */
+@media (max-width: 400px) {
+  .flatpickr-calendar {
+    width: calc(100vw - 32px) !important;
+    max-width: 320px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+  }
+  .flatpickr-days,
+  .dayContainer {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .flatpickr-day {
+    max-width: none !important;
+    flex-basis: 14.2857% !important;
+    margin: 0 !important;
+  }
 }
 
 /* ── Banner status pengadaan: tombol Terima/Tolak tidak meluber ── */

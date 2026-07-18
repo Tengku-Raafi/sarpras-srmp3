@@ -37,7 +37,7 @@
   };
 @endphp
 
-<div class="anim anim-2 mb-4 p-3 rounded-3 d-flex align-items-center gap-3"
+<div class="anim anim-2 mb-4 p-3 rounded-3 d-flex align-items-center gap-3 pengadaan-status-banner"
      style="border:1.5px solid;{{ $bannerStyle }}">
   <i class="bi {{ $bannerIcon }}" style="font-size:22px;flex-shrink:0"></i>
   <div>
@@ -124,7 +124,7 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Tanggal Pengadaan</span>
-        <span class="detail-value">{{ $pengadaan->tanggal_pengadaan?->format('d F Y') ?? '-' }}</span>
+        <span class="detail-value">{{ $pengadaan->tanggal_pengadaan?->translatedFormat('d F Y') ?? '-' }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Keterangan</span>
@@ -132,7 +132,7 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Diajukan</span>
-        <span class="detail-value">{{ $pengadaan->created_at->format('d F Y, H:i') }}</span>
+        <span class="detail-value">{{ $pengadaan->created_at->translatedFormat('d F Y, H:i') }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Terakhir Diupdate</span>

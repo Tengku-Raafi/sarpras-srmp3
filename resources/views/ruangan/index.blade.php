@@ -7,7 +7,7 @@
     <h1 class="page-title">Data Ruangan</h1>
     <p class="page-subtitle">Kelola daftar ruangan sekolah dan asrama SRMP 3 Pekanbaru</p>
   </div>
-  @if(auth()->user()->role === 'petugas_sarpras')
+  @if(auth()->user()->isAdmin())
     <a href="{{ route('ruangan.create') }}" class="btn-primary-custom">
       <i class="bi bi-plus-lg"></i> Tambah Ruangan
     </a>
@@ -25,7 +25,16 @@
       <option value="desc" {{ request('sort','desc')==='desc'?'selected':'' }}>Terbaru</option>
       <option value="asc"  {{ request('sort')==='asc'?'selected':'' }}>Terlama</option>
     </select>
+
     <div class="table-toolbar-right">
+      <a href="{{ route('ruangan.export.excel', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
+         style="color:#16A34A;border-color:#BBF7D0">
+        <i class="bi bi-file-earmark-excel"></i> Excel
+      </a>
+      <a href="{{ route('ruangan.export.pdf', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
+         style="color:#C0392B;border-color:#FECACA">
+        <i class="bi bi-file-earmark-pdf"></i> PDF
+      </a>
       <div class="search-wrap">
         <i class="bi bi-search"></i>
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari ruangan...">
@@ -65,7 +74,7 @@
               <a href="{{ route('ruangan.show', $r->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
-              @if(auth()->user()->role === 'petugas_sarpras')
+              @if(auth()->user()->isAdmin())
                 <a href="{{ route('ruangan.edit', $r->id) }}" class="btn-icon btn-edit" title="Edit">
                   <i class="bi bi-pencil"></i>
                 </a>

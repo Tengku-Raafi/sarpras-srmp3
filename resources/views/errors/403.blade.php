@@ -213,8 +213,11 @@
       @php
         $roleLabel = match(auth()->user()->role) {
           'petugas_sarpras' => 'Petugas Sarpras',
-          'guru'            => 'Guru / Wali Asrama',
           'wakil_kepala'    => 'Wakil Kepala',
+          'administrator'   => 'Administrator',
+          'guru'            => 'Guru',
+          'wali'            => 'Wali Asrama',
+          'staff'           => 'Staff',
           default           => auth()->user()->role,
         };
       @endphp

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\PengadaanBarang;
 use App\Models\Ruangan;
+use App\Support\RuanganExcelBuilder;
 use Illuminate\Http\Request;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class RuanganController extends Controller
 {
@@ -97,5 +99,46 @@ class RuanganController extends Controller
 
         return redirect()->route('ruangan.index')
             ->with('success', 'Ruangan berhasil dihapus.');
+    }
+
+    // ── EXPORT EXCEL ──────────────────────────────────────────
+    // Logic pembuatan spreadsheet ada di App\Support\RuanganExcelBuilder.
+    public function exportExcel(Request $request)
+    {
+        $ruangans = Ruangan::withCount('pengadaan')
+            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
+            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
+                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $spreadsheet = RuanganExcelBuilder::dataTable($ruangans, $request->jenis);
+        $writer      = new Xlsx($spreadsheet);
+
+        $slug     = $request->filled('jenis') ? $request->jenis : 'semua';
+        $namaFile = "ruangan_{$slug}_" . date('Ymd') . '.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $namaFile, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    // ── EXPORT PDF ────────────────────────────────────────────
+    public function exportPdf(Request $request)
+    {
+        $ruangans = Ruangan::withCount('pengadaan')
+            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
+            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
+                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('Ruangan.pdf', compact('ruangans'))
+                  ->setPaper('a4', 'landscape');
+
+        $slug = $request->filled('jenis') ? $request->jenis : 'semua';
+        return $pdf->download("ruangan_{$slug}_" . date('Ymd') . '.pdf');
     }
 }

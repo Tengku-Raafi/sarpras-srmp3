@@ -4,13 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\Kategori;
+use App\Support\BarangExcelBuilder;
 use Illuminate\Http\Request;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Style\Color;
 
 class BarangController extends Controller
 {
@@ -60,13 +57,32 @@ class BarangController extends Controller
             'kondisi'       => 'required|in:baik,perlu_perbaikan,rusak',
             'tanggal_masuk' => 'required|date',
             'harga_satuan'  => 'nullable|numeric|min:0',
-            'merek'         => 'nullable|string|max:100',
-            'nomor_seri'    => 'nullable|string|max:100',
             'keterangan'    => 'nullable|string',
+            'label'         => 'required|array|size:' . (int) $request->input('jumlah', 1),
+            'label.*'       => 'required|string|max:191',
+        ], [
+            'label.size' => 'Jumlah label harus sama dengan jumlah barang (:size unit).',
         ]);
 
-        $data['kode_barang'] = Barang::generateKode();
-        Barang::create($data);
+        $labels = $data['label'];
+        unset($data['label']);
+
+        $barang = DB::transaction(function () use ($data, $labels) {
+            $data['kode_barang'] = Barang::generateKode();
+            $barang = Barang::create($data);
+
+            // Unit baru mulai dengan kondisi seragam mengikuti kondisi yang dipilih
+            // saat input — nanti bisa dibedakan per unit lewat halaman Edit.
+            foreach ($labels as $i => $kodeLabel) {
+                $barang->labels()->create([
+                    'urutan'     => $i + 1,
+                    'kode_label' => $kodeLabel,
+                    'kondisi'    => $data['kondisi'],
+                ]);
+            }
+
+            return $barang;
+        });
 
         return redirect()
             ->route('barang.index', ['kategori' => $data['kategori_id']])
@@ -77,7 +93,8 @@ class BarangController extends Controller
     {
         $barang = Barang::with([
             'kategori',
-            'laporanKerusakan',
+            'labels',
+            'laporanKerusakan' => fn($q) => $q->with(['ruangan', 'barangLabel'])->latest(),
             'pengadaan' => fn($q) => $q->with('ruangan')->where('status', 'selesai')->latest(),
         ])->findOrFail($id);
 
@@ -86,7 +103,7 @@ class BarangController extends Controller
 
     public function edit($id)
     {
-        $barang    = Barang::findOrFail($id);
+        $barang    = Barang::with('labels')->findOrFail($id);
         $kategoris = Kategori::orderBy('nama_kategori')->get();
         return view('Barang.edit', compact('barang', 'kategoris'));
     }
@@ -96,18 +113,49 @@ class BarangController extends Controller
         $barang = Barang::findOrFail($id);
 
         $data = $request->validate([
-            'nama_barang'   => 'required|string|max:255',
-            'kategori_id'   => 'required|exists:kategoris,id',
-            'jumlah'        => 'required|integer|min:1',
-            'kondisi'       => 'required|in:baik,perlu_perbaikan,rusak',
-            'tanggal_masuk' => 'nullable|date',
-            'harga_satuan'  => 'nullable|numeric|min:0',
-            'merek'         => 'nullable|string|max:100',
-            'nomor_seri'    => 'nullable|string|max:100',
-            'keterangan'    => 'nullable|string',
+            'nama_barang'      => 'required|string|max:255',
+            'jumlah'           => 'required|integer|min:1',
+            'kondisi'          => 'required|in:baik,perlu_perbaikan,rusak',
+            'tanggal_masuk'    => 'nullable|date',
+            'harga_satuan'     => 'nullable|numeric|min:0',
+            'keterangan'       => 'nullable|string',
+            'label'            => 'required|array|size:' . (int) $request->input('jumlah', 1),
+            'label.*'          => 'required|string|max:191',
+            'label_kondisi'    => 'required|array|size:' . (int) $request->input('jumlah', 1),
+            'label_kondisi.*'  => 'required|in:baik,perlu_perbaikan,rusak',
+        ], [
+            'label.size'          => 'Jumlah label harus sama dengan jumlah barang (:size unit).',
+            'label_kondisi.size'  => 'Jumlah kondisi unit harus sama dengan jumlah barang (:size unit).',
         ]);
 
-        $barang->update($data);
+        // Mitra penyalur (kategori_id) sengaja TIDAK diterima dari form edit,
+        // meskipun request mengirim field ini. Mitra ditentukan sekali saat
+        // barang dibuat dan mengunci identitas label (format label memuat
+        // nama mitra) serta riwayat pengadaan — mengubahnya di tengah jalan
+        // akan membuat label & histori pengadaan lama jadi tidak konsisten
+        // dengan mitra yang tercatat sekarang. Kalau mitra salah input,
+        // solusinya hapus barang dan buat ulang, bukan edit.
+
+        $labels       = $data['label'];
+        $labelKondisi = $data['label_kondisi'];
+        unset($data['label'], $data['label_kondisi']);
+
+        DB::transaction(function () use ($barang, $data, $labels, $labelKondisi) {
+            $barang->update($data);
+
+            // Sinkronkan label + kondisi per unit sesuai urutan (update yang ada, buat yang baru)
+            foreach ($labels as $i => $kodeLabel) {
+                $barang->labels()->updateOrCreate(
+                    ['urutan' => $i + 1],
+                    ['kode_label' => $kodeLabel, 'kondisi' => $labelKondisi[$i]]
+                );
+            }
+            // Hapus sisa label unit lama kalau jumlah barang berkurang
+            $barang->labels()->where('urutan', '>', count($labels))->delete();
+
+            // Kondisi utama barang mengikuti kondisi terburuk di antara unit-unitnya
+            $barang->recalcKondisiFromLabels();
+        });
 
         return redirect()
             ->route('barang.show', $barang->id)
@@ -126,6 +174,7 @@ class BarangController extends Controller
     }
 
     // ── EXPORT EXCEL ──────────────────────────────────────────
+    // Logic pembuatan spreadsheet ada di App\Support\BarangExcelBuilder.
     public function exportExcel(Request $request)
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
@@ -135,121 +184,11 @@ class BarangController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Data Barang');
-
-        $merah  = 'C0392B';
-        $abu    = 'F9FAFB';
-        $border = 'EAECF0';
-        $cols   = ['A','B','C','D','E','F','G','H'];
-
-        $sheet->mergeCells('A1:H1');
-        $sheet->setCellValue('A1', 'LAPORAN DATA BARANG SARANA DAN PRASARANA — SRMP 3 PEKANBARU');
-        $sheet->getStyle('A1')->applyFromArray([
-            'font'      => ['bold' => true, 'size' => 13, 'color' => ['rgb' => $merah]],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'FFF5F5']],
-        ]);
-        $sheet->getRowDimension(1)->setRowHeight(26);
-
-        $sheet->mergeCells('A2:H2');
-        $mitra = $kategoriAktif ? 'Mitra: ' . $kategoriAktif->nama_kategori : 'Semua Mitra Penyalur';
-        $sheet->setCellValue('A2', $mitra . '     |     Tanggal Export: ' . date('d/m/Y H:i') . ' WIB');
-        $sheet->getStyle('A2')->applyFromArray([
-            'font'      => ['size' => 10, 'color' => ['rgb' => '6B7280']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-        ]);
-
-        $sheet->mergeCells('A3:H3');
-        $totalBaik  = $barangs->where('kondisi', 'baik')->count();
-        $totalPerlu = $barangs->where('kondisi', 'perlu_perbaikan')->count();
-        $totalRusak = $barangs->where('kondisi', 'rusak')->count();
-        $sheet->setCellValue('A3',
-            "Total: {$barangs->count()} item  |  Total Unit: {$barangs->sum('jumlah')}  |  " .
-            "Baik: {$totalBaik}  |  Perlu Perbaikan: {$totalPerlu}  |  Rusak: {$totalRusak}"
-        );
-        $sheet->getStyle('A3')->applyFromArray([
-            'font'      => ['size' => 10, 'bold' => true],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F3F4F6']],
-        ]);
-
-        $sheet->getRowDimension(4)->setRowHeight(6);
-
-        $headers = ['No', 'Kode Barang', 'Nama Barang', 'Mitra/Kategori', 'Kondisi', 'Jumlah (Unit)', 'Harga Satuan', 'Tanggal Masuk'];
-        foreach ($headers as $i => $h) {
-            $sheet->setCellValue($cols[$i] . '5', $h);
-        }
-        $sheet->getStyle('A5:H5')->applyFromArray([
-            'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $merah]],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-            'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '922B21']]],
-        ]);
-        $sheet->getRowDimension(5)->setRowHeight(22);
-
-        foreach ($barangs as $i => $b) {
-            $row   = $i + 6;
-            $bgRow = $i % 2 === 0 ? 'FFFFFF' : $abu;
-
-            $kondisiLabel = match($b->kondisi) {
-                'baik'            => 'Baik',
-                'perlu_perbaikan' => 'Perlu Perbaikan',
-                'rusak'           => 'Rusak',
-                default           => '-',
-            };
-
-            $sheet->setCellValue("A$row", $i + 1);
-            $sheet->setCellValue("B$row", $b->kode_barang);
-            $sheet->setCellValue("C$row", $b->nama_barang);
-            $sheet->setCellValue("D$row", $b->kategori->nama_kategori ?? '-');
-            $sheet->setCellValue("E$row", $kondisiLabel);
-            $sheet->setCellValue("F$row", $b->jumlah);
-            $sheet->setCellValue("G$row", $b->harga_satuan ?? 0);
-            $sheet->setCellValue("H$row", $b->tanggal_masuk?->format('d/m/Y') ?? '-');
-
-            $sheet->getStyle("A$row:H$row")->applyFromArray([
-                'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $bgRow]],
-                'borders'   => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => $border]]],
-                'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
-            ]);
-
-            $kondisiStyle = match($b->kondisi) {
-                'baik'            => ['bg' => 'DCFCE7', 'fg' => '166534'],
-                'perlu_perbaikan' => ['bg' => 'FEF3C7', 'fg' => '92400E'],
-                'rusak'           => ['bg' => 'FEE2E2', 'fg' => '991B1B'],
-                default           => ['bg' => $bgRow,   'fg' => '374151'],
-            };
-            $sheet->getStyle("E$row")->applyFromArray([
-                'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $kondisiStyle['bg']]],
-                'font'      => ['bold' => true, 'color' => ['rgb' => $kondisiStyle['fg']]],
-                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-            ]);
-
-            $sheet->getStyle("A$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle("B$row")->getFont()->setBold(true);
-            $sheet->getStyle("B$row")->getFont()->setColor(new Color('FF' . $merah));
-            $sheet->getStyle("C$row")->getFont()->setBold(true);
-            $sheet->getStyle("F$row")->getNumberFormat()->setFormatCode('#,##0');
-            $sheet->getStyle("F$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle("G$row")->getNumberFormat()->setFormatCode('"Rp "#,##0');
-            $sheet->getStyle("G$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle("H$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getRowDimension($row)->setRowHeight(18);
-        }
-
-        $widths = [5, 16, 32, 18, 18, 14, 18, 14];
-        foreach ($cols as $i => $col) {
-            $sheet->getColumnDimension($col)->setWidth($widths[$i]);
-        }
-
-        $sheet->freezePane('A6');
-        $sheet->setAutoFilter("A5:H" . ($barangs->count() + 5));
+        $spreadsheet = BarangExcelBuilder::dataTable($barangs, $kategoriAktif);
+        $writer      = new Xlsx($spreadsheet);
 
         $slug     = $kategoriAktif ? strtolower(str_replace(' ', '_', $kategoriAktif->nama_kategori)) : 'semua';
         $namaFile = "barang_{$slug}_" . date('Ymd') . '.xlsx';
-        $writer   = new Xlsx($spreadsheet);
 
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
@@ -273,5 +212,23 @@ class BarangController extends Controller
 
         $slug     = $kategoriAktif ? strtolower(str_replace(' ', '_', $kategoriAktif->nama_kategori)) : 'semua';
         return $pdf->download("barang_{$slug}_" . date('Ymd') . '.pdf');
+    }
+
+    // ── CETAK LABEL PER UNIT ──────────────────────────────────
+    // Logic pembuatan spreadsheet ada di App\Support\BarangExcelBuilder.
+    public function printLabel($id)
+    {
+        $barang = Barang::with('labels')->findOrFail($id);
+
+        $spreadsheet = BarangExcelBuilder::labelSheet($barang);
+        $writer      = new Xlsx($spreadsheet);
+
+        $namaFile = 'label_' . str()->slug($barang->nama_barang) . '_' . $barang->kode_barang . '.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $namaFile, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 }

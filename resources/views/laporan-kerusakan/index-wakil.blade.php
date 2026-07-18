@@ -35,6 +35,7 @@
       <tr>
         <th>Kode</th>
         <th>Nama Barang</th>
+        <th>Ruangan</th>
         <th>Pelapor</th>
         <th>Tanggal</th>
         <th>Jumlah Rusak</th>
@@ -47,8 +48,9 @@
         <tr>
           <td data-label="Kode"><a href="{{ route('konfirmasi-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
           <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
+          <td data-label="Ruangan">{{ $l->ruangan->nama_ruangan ?? '-' }}</td>
           <td data-label="Pelapor">{{ $l->pelapor->name ?? '-' }}</td>
-          <td data-label="Tanggal">{{ $l->tanggal_lapor?->format('d M Y') }}</td>
+          <td data-label="Tanggal">{{ $l->tanggal_lapor?->translatedFormat('d M Y') }}</td>
           <td data-label="Jumlah Rusak">{{ $l->jumlah_rusak }} Unit</td>
           <td data-label="Status">{!! $l->status_badge !!}</td>
           <td class="td-aksi" data-label="Aksi">
@@ -59,7 +61,7 @@
         </tr>
       @empty
         <tr>
-          <td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">
+          <td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">
             <i class="bi bi-check2-circle" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
             Tidak ada laporan kerusakan.
           </td>
