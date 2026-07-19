@@ -7,10 +7,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 
-/**
- * Logic pembuatan file Excel untuk modul Pengadaan. Dipisah dari
- * PengadaanController biar controllernya tetap tipis.
- */
 class PengadaanExcelBuilder
 {
     public static function dataTable(Collection $pengadaans): Spreadsheet

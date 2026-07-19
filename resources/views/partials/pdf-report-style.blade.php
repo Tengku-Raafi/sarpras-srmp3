@@ -1,12 +1,5 @@
 <style>
-  /* Times New Roman dipilih karena core font PDF (didukung semua PDF
-     generator termasuk dompdf tanpa perlu embed file font) sekaligus font
-     bawaan Windows/Office — jadi konsisten di PDF maupun Excel di
-     komputer manapun tanpa perlu install font tambahan. */
 
-  /* Ukuran halaman & margin dipakai dalam satuan mm/pt (bukan px) supaya
-     proporsional dengan kertas cetak A4 sesungguhnya, sama seperti pada
-     surat peminjaman & laporan kerusakan single. */
   @page { size: A4 portrait; margin: 15mm; }
 
   * { font-family: 'Times New Roman', serif; font-size: 11pt; box-sizing: border-box; }
@@ -22,9 +15,6 @@
     background: #F3F4F6; padding: 8px 0; margin-bottom: 12px;
   }
 
-  /* table-layout:fixed memaksa tabel patuh pada lebar halaman (width:100%)
-     dan tidak melebar ke luar margin kanan — kolom yang kepanjangan akan
-     wrap ke baris baru, bukan mendorong tabel keluar kertas. */
   table.report-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   table.report-table thead tr { background: #C0392B; color: #FFFFFF; }
   table.report-table th { padding: 8px 9px; text-align: left; font-size: 11pt; font-weight: bold; border: 1px solid #922B21; word-wrap: break-word; overflow-wrap: break-word; }

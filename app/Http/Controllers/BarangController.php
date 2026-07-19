@@ -37,7 +37,7 @@ class BarangController extends Controller
         $barangs   = $query->paginate(10)->withQueryString();
         $kategoris = Kategori::orderBy('nama_kategori')->get();
 
-        return view('Barang.index', compact('barangs', 'kategoris', 'kategoriAktif'));
+        return view('barang.index', compact('barangs', 'kategoris', 'kategoriAktif'));
     }
 
     public function create(Request $request)
@@ -45,7 +45,7 @@ class BarangController extends Controller
         $kategoris     = Kategori::orderBy('nama_kategori')->get();
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
 
-        return view('Barang.create', compact('kategoris', 'kategoriAktif'));
+        return view('barang.create', compact('kategoris', 'kategoriAktif'));
     }
 
     public function store(Request $request)
@@ -71,8 +71,6 @@ class BarangController extends Controller
             $data['kode_barang'] = Barang::generateKode();
             $barang = Barang::create($data);
 
-            // Unit baru mulai dengan kondisi seragam mengikuti kondisi yang dipilih
-            // saat input — nanti bisa dibedakan per unit lewat halaman Edit.
             foreach ($labels as $i => $kodeLabel) {
                 $barang->labels()->create([
                     'urutan'     => $i + 1,
@@ -98,14 +96,14 @@ class BarangController extends Controller
             'pengadaan' => fn($q) => $q->with('ruangan')->where('status', 'selesai')->latest(),
         ])->findOrFail($id);
 
-        return view('Barang.show', compact('barang'));
+        return view('barang.show', compact('barang'));
     }
 
     public function edit($id)
     {
         $barang    = Barang::with('labels')->findOrFail($id);
         $kategoris = Kategori::orderBy('nama_kategori')->get();
-        return view('Barang.edit', compact('barang', 'kategoris'));
+        return view('barang.edit', compact('barang', 'kategoris'));
     }
 
     public function update(Request $request, $id)
@@ -128,14 +126,6 @@ class BarangController extends Controller
             'label_kondisi.size'  => 'Jumlah kondisi unit harus sama dengan jumlah barang (:size unit).',
         ]);
 
-        // Mitra penyalur (kategori_id) sengaja TIDAK diterima dari form edit,
-        // meskipun request mengirim field ini. Mitra ditentukan sekali saat
-        // barang dibuat dan mengunci identitas label (format label memuat
-        // nama mitra) serta riwayat pengadaan — mengubahnya di tengah jalan
-        // akan membuat label & histori pengadaan lama jadi tidak konsisten
-        // dengan mitra yang tercatat sekarang. Kalau mitra salah input,
-        // solusinya hapus barang dan buat ulang, bukan edit.
-
         $labels       = $data['label'];
         $labelKondisi = $data['label_kondisi'];
         unset($data['label'], $data['label_kondisi']);
@@ -143,17 +133,17 @@ class BarangController extends Controller
         DB::transaction(function () use ($barang, $data, $labels, $labelKondisi) {
             $barang->update($data);
 
-            // Sinkronkan label + kondisi per unit sesuai urutan (update yang ada, buat yang baru)
+            // Sinkronkan Label
             foreach ($labels as $i => $kodeLabel) {
                 $barang->labels()->updateOrCreate(
                     ['urutan' => $i + 1],
                     ['kode_label' => $kodeLabel, 'kondisi' => $labelKondisi[$i]]
                 );
             }
-            // Hapus sisa label unit lama kalau jumlah barang berkurang
+            // Hapus Sisa Label
             $barang->labels()->where('urutan', '>', count($labels))->delete();
 
-            // Kondisi utama barang mengikuti kondisi terburuk di antara unit-unitnya
+            // Update Kondisi
             $barang->recalcKondisiFromLabels();
         });
 
@@ -173,8 +163,7 @@ class BarangController extends Controller
             ->with('success', 'Barang berhasil dihapus.');
     }
 
-    // ── EXPORT EXCEL ──────────────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\BarangExcelBuilder.
+    // Export Excel
     public function exportExcel(Request $request)
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
@@ -197,7 +186,7 @@ class BarangController extends Controller
         ]);
     }
 
-    // ── EXPORT PDF ────────────────────────────────────────────
+    // Export PDF
     public function exportPdf(Request $request)
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
@@ -207,15 +196,14 @@ class BarangController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('Barang.pdf', compact('barangs', 'kategoriAktif'))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('barang.pdf', compact('barangs', 'kategoriAktif'))
                   ->setPaper('a4', 'landscape');
 
         $slug     = $kategoriAktif ? strtolower(str_replace(' ', '_', $kategoriAktif->nama_kategori)) : 'semua';
         return $pdf->download("barang_{$slug}_" . date('Ymd') . '.pdf');
     }
 
-    // ── CETAK LABEL PER UNIT ──────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\BarangExcelBuilder.
+    // Cetak Label
     public function printLabel($id)
     {
         $barang = Barang::with('labels')->findOrFail($id);

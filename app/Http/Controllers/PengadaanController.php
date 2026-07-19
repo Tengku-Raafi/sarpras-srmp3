@@ -34,14 +34,14 @@ class PengadaanController extends Controller
 
         $pengadaans = $query->paginate(10)->withQueryString();
 
-        return view('Pengadaan.index', compact('pengadaans'));
+        return view('pengadaan.index', compact('pengadaans'));
     }
 
     public function create()
     {
         $kategoris = Kategori::orderBy('nama_kategori')->get();
         $ruangans  = Ruangan::orderBy('nama_ruangan')->get();
-        return view('Pengadaan.create', compact('kategoris', 'ruangans'));
+        return view('pengadaan.create', compact('kategoris', 'ruangans'));
     }
 
     public function store(Request $request)
@@ -82,7 +82,7 @@ class PengadaanController extends Controller
     public function show($id)
     {
         $pengadaan = PengadaanBarang::with('kategori', 'barang', 'ruangan')->findOrFail($id);
-        return view('Pengadaan.show', compact('pengadaan'));
+        return view('pengadaan.show', compact('pengadaan'));
     }
 
     public function edit($id)
@@ -100,7 +100,7 @@ class PengadaanController extends Controller
             ? Barang::where('kategori_id', $pengadaan->kategori_id)->where('jumlah', '>', 0)->get()
             : collect();
 
-        return view('Pengadaan.edit', compact('pengadaan', 'kategoris', 'barangs', 'ruangans'));
+        return view('pengadaan.edit', compact('pengadaan', 'kategoris', 'barangs', 'ruangans'));
     }
 
     public function update(Request $request, $id)
@@ -147,9 +147,7 @@ class PengadaanController extends Controller
     {
         $pengadaan = PengadaanBarang::findOrFail($id);
 
-        // Pengadaan yang sudah SELESAI tidak boleh dihapus.
-        // Menghapus data distribusi yang sudah selesai akan menghilangkan
-        // riwayat barang di ruangan, padahal barangnya masih ada secara fisik.
+        // Cek Status Selesai
         if ($pengadaan->status === 'selesai') {
             return back()->with('error',
                 'Pengadaan yang sudah selesai tidak dapat dihapus karena merupakan ' .
@@ -158,7 +156,7 @@ class PengadaanController extends Controller
             );
         }
 
-        // Pengadaan yang sudah DIPROSES: kembalikan stok karena sudah dikurangi saat diterima.
+        // Kembalikan Stok
         if ($pengadaan->status === 'diproses' && $pengadaan->barang_id) {
             DB::transaction(function () use ($pengadaan) {
                 $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
@@ -176,14 +174,14 @@ class PengadaanController extends Controller
                 );
         }
 
-        // Status diajukan / dibatalkan: hapus langsung, tidak ada stok yang perlu dikembalikan.
+        // Hapus Langsung
         $pengadaan->delete();
 
         return redirect()->route('pengadaan.index')
             ->with('success', 'Pengadaan berhasil dihapus.');
     }
 
-    // ── UPDATE STATUS ─────────────────────────────────────────
+    // Update Status
     public function updateStatus(Request $request, $id)
     {
         $pengadaan = PengadaanBarang::with('barang')->findOrFail($id);
@@ -192,10 +190,7 @@ class PengadaanController extends Controller
             'status' => 'required|in:diproses,selesai,dibatalkan',
         ]);
 
-        // Alur: diajukan → diproses (stok dikurangi saat diterima)
-        //        diajukan → dibatalkan (stok tidak tersentuh)
-        //        diproses → selesai   (stok sudah dikurangi, tidak berubah lagi)
-        //        diproses → dibatalkan (stok dikembalikan)
+        // Alur Status
         $allowed = [
             'diajukan' => ['diproses', 'dibatalkan'],
             'diproses' => ['selesai', 'dibatalkan'],
@@ -210,7 +205,7 @@ class PengadaanController extends Controller
 
         try {
             DB::transaction(function () use ($request, $pengadaan, $statusSebelum) {
-                // ── DITERIMA: cek & kurangi stok (komitmen distribusi) ──
+                // Diterima
                 if ($request->status === 'diproses' && $pengadaan->barang_id) {
                     $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                     if (!$barang) {
@@ -224,10 +219,7 @@ class PengadaanController extends Controller
                     }
                     $barang->decrement('jumlah', $pengadaan->jumlah);
 
-                    // Tandai N unit/label milik barang ini sebagai "masuk ke
-                    // ruangan tujuan" pengadaan ini. Cuma ambil label yang
-                    // masih nganggur (ruangan_id null) supaya nggak nyerobot
-                    // unit yang udah kepakai di ruangan lain.
+                    // Tandai Label Nganggur
                     $labelNganggur = BarangLabel::where('barang_id', $barang->id)
                         ->whereNull('ruangan_id')
                         ->orderBy('urutan')
@@ -247,9 +239,7 @@ class PengadaanController extends Controller
                         ->update(['ruangan_id' => $pengadaan->ruangan_id]);
                 }
 
-                // ── SELESAI: stok & label sudah diproses saat diterima, tidak disentuh lagi ──
-
-                // ── DIBATALKAN: kembalikan stok & lepas label jika sebelumnya sudah diterima ──
+                // Dibatalkan
                 if ($request->status === 'dibatalkan'
                     && $statusSebelum === 'diproses'
                     && $pengadaan->barang_id) {
@@ -258,10 +248,7 @@ class PengadaanController extends Controller
                         $barang->increment('jumlah', $pengadaan->jumlah);
                     }
 
-                    // Lepas kembali label yang tadi ditempatkan ke ruangan_id
-                    // pengadaan ini, supaya balik jadi "nganggur" dan bisa
-                    // dipakai pengadaan lain. Eloquent nggak dukung
-                    // limit()+update() langsung, jadi ambil ID-nya dulu.
+                    // Lepas Label
                     $labelIdUntukDilepas = BarangLabel::where('barang_id', $pengadaan->barang_id)
                         ->where('ruangan_id', $pengadaan->ruangan_id)
                         ->orderByDesc('urutan')
@@ -291,7 +278,7 @@ class PengadaanController extends Controller
         return back()->with('success', $pesan);
     }
 
-    // ── AJAX: barang by kategori ───────────────────────────────
+    // Barang By Kategori
     public function barangByKategori($kategori_id)
     {
         $barangs = Barang::where('kategori_id', $kategori_id)
@@ -302,8 +289,7 @@ class PengadaanController extends Controller
         return response()->json($barangs);
     }
 
-    // ── EXPORT EXCEL ──────────────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\PengadaanExcelBuilder.
+    // Export Excel
     public function exportExcel()
     {
         $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan')->latest()->get();
@@ -318,13 +304,13 @@ class PengadaanController extends Controller
         ]);
     }
 
-    // ── EXPORT PDF ────────────────────────────────────────────
+    // Export PDF
     public function exportPdf()
     {
         $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan')->latest()->get();
 
         $pdf = app('dompdf.wrapper')
-            ->loadView('Pengadaan.pdf', compact('pengadaans'))
+            ->loadView('pengadaan.pdf', compact('pengadaans'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->download('pengadaan_'.date('Ymd').'.pdf');

@@ -161,7 +161,7 @@
 
 @if(auth()->check() && $notifList->count() > 0)
 <script>
-// ── Notif localStorage tracking ─────────────────────────────
+// Notif localStorage tracking 
 const NOTIF_IDS = @json($notifList->pluck('id')->filter()->values());
 const UID       = '{{ auth()->id() }}';
 const JUST_LOGGED_IN = {{ session('just_logged_in') ? 'true' : 'false' }};
@@ -170,7 +170,7 @@ function getReadNotifs() {
   try {
     const today = new Date().toDateString();
     const stored = JSON.parse(localStorage.getItem('sarpras-notif-read-' + UID) || '{}');
-    // Reset setiap hari baru — kalau tanggalnya beda, anggap semua belum dibaca
+
     if (stored.date !== today) return [];
     return stored.ids || [];
   } catch(e) { return []; }
@@ -188,10 +188,9 @@ function markNotifRead(id) {
     read.push(id);
     saveReadNotifs(read);
   }
-  // Hapus dot
+
   const dot = document.getElementById('dot-' + id);
   if (dot) dot.style.opacity = '0';
-  // Update badge count
   updateBadgeCount();
 }
 
@@ -227,8 +226,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const read   = getReadNotifs();
   const unread = NOTIF_IDS.filter(id => !read.includes(id));
 
-  if (!JUST_LOGGED_IN) return; // popup hanya sekali setelah login
-  if (unread.length === 0) return; // semua sudah dibaca, tidak perlu popup
+  if (!JUST_LOGGED_IN) return; 
+  if (unread.length === 0) return; 
 
   setTimeout(() => {
       const count = unread.length;
@@ -488,7 +487,7 @@ function showNotifPopup(count, msg) {
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // ── THEME TOGGLE ──────────────────────────────────────────────
+  // THEME TOGGLE 
   const btnTheme  = document.getElementById('btnTheme');
   const themeIcon = document.getElementById('themeIcon');
   function applyTheme(theme) {
@@ -501,7 +500,7 @@ function showNotifPopup(count, msg) {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
 
-  // ── SCHOOL INFO MODAL ─────────────────────────────────────────
+  // SCHOOL INFO MODAL
   const schoolModal     = document.getElementById('schoolModal');
   const schoolBrandBtn  = document.getElementById('schoolBrandBtn');
   function openSchoolModal()  { schoolModal.classList.add('open'); }
@@ -510,7 +509,7 @@ function showNotifPopup(count, msg) {
   schoolModal.addEventListener('click', e => { if (e.target === schoolModal) closeSchoolModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSchoolModal(); });
 
-  // ── SIDEBAR MOBILE ────────────────────────────────────────────
+  // SIDEBAR MOBILE
   const sidebar   = document.getElementById('sidebar');
   const overlay   = document.getElementById('sidebarOverlay');
   const hamburger = document.getElementById('btnHamburger');
@@ -522,14 +521,14 @@ function showNotifPopup(count, msg) {
     link.addEventListener('click', () => { if (window.innerWidth <= 768) closeSidebar(); });
   });
 
-  // ── BELL NOTIF ────────────────────────────────────────────────
+  // BELL NOTIF 
   const bell = document.getElementById('bellBtn');
   const dd   = document.getElementById('notifDropdown');
   if (bell) { bell.addEventListener('click', e => { e.stopPropagation(); dd.classList.toggle('open'); }); }
   document.addEventListener('click', () => dd && dd.classList.remove('open'));
   dd && dd.addEventListener('click', e => e.stopPropagation());
 
-  // ── TOAST ─────────────────────────────────────────────────────
+  // TOAST 
   const toastIcons  = { success:'bi-check-circle-fill', error:'bi-x-circle-fill', warning:'bi-exclamation-triangle-fill', info:'bi-info-circle-fill' };
   const toastTitles = { success:'Berhasil!', error:'Gagal!', warning:'Perhatian!', info:'Info' };
   function showToast(type='success', title='', msg='', duration=4000) {
@@ -546,14 +545,13 @@ function showNotifPopup(count, msg) {
     el.classList.add('hiding');
     setTimeout(() => el.remove(), 250);
   }
-  // Delegasi event klik untuk tombol tutup (X) pada toast — lebih andal
-  // daripada inline onclick, dan tetap berfungsi meski toast dibuat dinamis.
+
   document.getElementById('toastContainer').addEventListener('click', e => {
     const btn = e.target.closest('.toast-close');
     if (btn) dismissToast(btn.closest('.toast-notif'));
   });
 
-  // ── CONFIRM MODAL ─────────────────────────────────────────────
+  // CONFIRM MODAL 
   let confirmCallback = null;
   function showConfirm({ title, msg, type='danger', okText='Ya, Lanjutkan', cancelText='Batal', onOk }) {
     const icons = { danger:'bi-trash-fill', warning:'bi-exclamation-triangle-fill', info:'bi-question-circle-fill', success:'bi-check-circle-fill' };
@@ -580,7 +578,7 @@ function showNotifPopup(count, msg) {
     if (e.target === e.currentTarget) { document.getElementById('confirmOverlay').classList.add('hidden'); confirmCallback = null; }
   });
 
-  // ── DATA-CONFIRM HANDLER ──────────────────────────────────────
+  // DATA-CONFIRM HANDLER 
   document.querySelectorAll('[data-confirm]').forEach(btn => {
     btn.addEventListener('click', e => {
       e.preventDefault();
@@ -595,14 +593,13 @@ function showNotifPopup(count, msg) {
 </script>
 @stack('scripts')
 <script>
-/* ── Form Timeout — 30 detik (ganti ke 300000 untuk 5 menit) ── */
+
 (function() {
-  const TIMEOUT_MS   = 15 * 60 * 1000; // 15 menit
-  const WARN_BEFORE  = 60 * 1000; // warning 1 menit sebelum timeout
+  const TIMEOUT_MS   = 15 * 60 * 1000; 
+  const WARN_BEFORE  = 60 * 1000; 
   let formTimer, warnTimer, toastEl;
 
   function hasForm() {
-    // Hanya aktif di halaman yang punya form POST (create/edit), bukan search/filter
     return document.querySelector('form[method="POST"] input:not([type="hidden"]):not([name="_token"]):not([name="_method"]), form[method="post"] input:not([type="hidden"])') !== null
       || document.querySelector('form input[name="password"], form input[type="file"], form textarea[name]:not([name="search"])') !== null;
   }

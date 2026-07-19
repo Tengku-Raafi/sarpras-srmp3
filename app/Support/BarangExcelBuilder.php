@@ -12,11 +12,6 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 
-/**
- * Semua logic pembuatan file Excel untuk modul Barang (laporan data barang
- * & cetak label per unit). Dipisah dari BarangController biar controllernya
- * tetap tipis — controller cuma query data & panggil method di sini.
- */
 class BarangExcelBuilder
 {
     /** Laporan data barang — dipakai oleh BarangController::exportExcel(). */
@@ -100,10 +95,6 @@ class BarangExcelBuilder
         return $spreadsheet;
     }
 
-    /** Cetak label per unit — dipakai oleh BarangController::printLabel().
-     *  Label disusun per 50 baris per pasang kolom: 1-50 di A/B, 51-100
-     *  pindah ke C/D, 101-150 ke E/F, dst — supaya tidak jadi satu kolom
-     *  yang sangat panjang ke bawah dan lebih enak dicetak. */
     public static function labelSheet(Barang $barang): Spreadsheet
     {
         $spreadsheet = new Spreadsheet();

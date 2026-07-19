@@ -253,8 +253,7 @@ function attachBarangChangeListener() {
   }, true);
 }
 
-// Ganti ruangan -> muat ulang daftar barang dari server (barangsAwal cuma
-// buat nilai render pertama kali, kalau user ganti ruangan harus fetch baru).
+// Ganti ruangan 
 document.getElementById('cd-ruangan-menu').addEventListener('click', () => {
   setTimeout(() => loadBarangByRuangan(ruanganVal.value), 0);
 }, true);

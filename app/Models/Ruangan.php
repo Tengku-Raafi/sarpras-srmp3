@@ -10,7 +10,7 @@ class Ruangan extends Model
         'kode_ruangan', 'nama_ruangan', 'jenis', 'kapasitas', 'keterangan'
     ];
 
-    // Riwayat distribusi barang ke ruangan ini (via pengadaan selesai)
+    // Riwayat Distribusi
     public function pengadaan()
     {
         return $this->hasMany(PengadaanBarang::class);

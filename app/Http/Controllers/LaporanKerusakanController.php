@@ -11,10 +11,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class LaporanKerusakanController extends Controller
 {
-    // ---------------------------------------------------------
-    // HELPER — Upload & Delete via Laravel Storage lokal
-    // ---------------------------------------------------------
-
+    // Upload & Delete Foto
     private function uploadFoto($file, string $folder): string
     {
         return $file->store("laporan/{$folder}", 'public');
@@ -23,21 +20,13 @@ class LaporanKerusakanController extends Controller
     private function deleteFoto(?string $path): void
     {
         if (!$path) return;
-        if (str_starts_with($path, 'http')) return; // skip URL Cloudinary lama
+        if (str_starts_with($path, 'http')) return; 
         if (Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
     }
 
-    // ---------------------------------------------------------
-    // HELPER — Sinkronisasi kondisi unit dari status laporan
-    // ---------------------------------------------------------
-    // Titik penghubung antara "laporan kerusakan" dan "data master barang".
-    // Begitu petugas MENGESAHKAN status laporan (bukan cuma guru lapor),
-    // kondisi unit (barang_labels) ikut ter-update, lalu kondisi induk
-    // barang disinkronkan ke kondisi terburuk semua unitnya.
-    // Kalau laporan nggak nempel ke unit spesifik (barang_label_id kosong,
-    // misal laporan lama sebelum fitur ini ada), nggak ada yang disentuh.
+    // Sync Kondisi Unit
     private function syncKondisiUnit(LaporanKerusakan $laporan, ?string $kondisiUnit): void
     {
         if (!$kondisiUnit || !$laporan->barang_label_id) {
@@ -51,10 +40,6 @@ class LaporanKerusakanController extends Controller
         $label->barang?->recalcKondisiFromLabels();
     }
 
-    // Pemetaan status laporan -> kondisi unit yang seharusnya.
-    // diproses/ditunda : petugas sudah mengakui ini benar rusak & sedang ditangani -> perlu_perbaikan
-    // selesai          : sudah diperbaiki -> baik
-    // ditolak          : laporan dianggap tidak valid -> unit dianggap tetap baik
     private function kondisiUntukStatus(string $status): ?string
     {
         return match ($status) {
@@ -64,13 +49,7 @@ class LaporanKerusakanController extends Controller
         };
     }
 
-    // ---------------------------------------------------------
-    // AJAX — Cascading Ruangan -> Barang -> Label (dipakai guru)
-    // ---------------------------------------------------------
-
-    // Barang yang PERNAH didistribusikan (pengadaan status selesai) ke
-    // ruangan tsb. Ini yang mencegah guru asal pilih barang yang nggak
-    // ada hubungannya sama ruangan yang dia laporkan.
+    // Cascading Ruangan-Barang-Label
     public function barangByRuangan($ruanganId)
     {
         $barangs = Barang::whereHas('pengadaan', function ($q) use ($ruanganId) {
@@ -82,10 +61,6 @@ class LaporanKerusakanController extends Controller
         return response()->json($barangs);
     }
 
-    // Unit/label dari barang tsb yang masih masuk akal untuk dilaporkan
-    // (yang sudah berstatus 'rusak' nggak perlu dilaporkan ulang), DAN
-    // yang beneran ada di ruangan yang dipilih guru — bukan semua unit
-    // barang itu di seluruh sekolah.
     public function labelsByBarang($barangId, $ruanganId)
     {
         $labels = BarangLabel::where('barang_id', $barangId)
@@ -97,10 +72,7 @@ class LaporanKerusakanController extends Controller
         return response()->json($labels);
     }
 
-    // ---------------------------------------------------------
-    // PETUGAS SARPRAS — Lihat, Edit, Update Status, Hapus
-    // ---------------------------------------------------------
-
+    // Petugas Sarpras
     public function index(Request $request)
     {
         $query = LaporanKerusakan::with(['barang', 'ruangan', 'barangLabel', 'pelapor', 'konfirmator']);
@@ -154,14 +126,6 @@ class LaporanKerusakanController extends Controller
     public function destroy($id)
     {
         $laporan = LaporanKerusakan::findOrFail($id);
-
-        // Laporan yang sudah pernah diproses petugas (statusnya bukan lagi
-        // 'menunggu') sudah ikut mengubah kondisi unit (barang_labels.kondisi)
-        // lewat syncKondisiUnit(). Kalau row-nya dihapus di titik ini, kondisi
-        // unit itu nyangkut permanen tanpa ada laporan yang menjelaskan
-        // kenapa — mirip alasan pengadaan 'selesai' tidak boleh dihapus.
-        // Kalau statusnya salah, ubah statusnya lagi lewat updateStatus/
-        // konfirmasi, jangan hapus laporannya.
         if ($laporan->status !== 'menunggu') {
             return back()->with('error',
                 'Laporan yang sudah diproses tidak dapat dihapus karena sudah ' .
@@ -202,17 +166,12 @@ class LaporanKerusakanController extends Controller
                 : $laporan->tanggal_selesai,
         ]);
 
-        // Status 'selesai' lewat rute ini (bukan lewat selesai() dengan foto
-        // bukti) tetap perlu sinkron kondisi supaya konsisten.
         $this->syncKondisiUnit($laporan, $this->kondisiUntukStatus($request->status));
 
         return back()->with('success', 'Status laporan berhasil diperbarui.');
     }
 
-    // ---------------------------------------------------------
-    // KONFIRMASI — Petugas & Wakil Kepala
-    // ---------------------------------------------------------
-
+    // Konfirmasi
     public function konfirmasi(Request $request, $id)
     {
         $request->validate([
@@ -233,19 +192,13 @@ class LaporanKerusakanController extends Controller
             'dikonfirmasi_at'  => now(),
         ]);
 
-        // Baru di sini kondisi unit betulan berubah — begitu petugas
-        // MENGESAHKAN laporan itu valid ('diproses'), bukan cuma karena
-        // guru bilang rusak. Kalau 'ditolak', unit dianggap tetap baik.
         $this->syncKondisiUnit($laporan, $this->kondisiUntukStatus($request->status));
 
         $label = $request->status === 'diproses' ? 'disetujui dan sedang diproses' : 'ditolak';
         return back()->with('success', "Laporan berhasil {$label}.");
     }
 
-    // ---------------------------------------------------------
-    // SELESAI — Upload Foto Bukti Perbaikan
-    // ---------------------------------------------------------
-
+    // Selesai
     public function selesai(Request $request, $id)
     {
         $request->validate([
@@ -271,19 +224,12 @@ class LaporanKerusakanController extends Controller
             'tanggal_selesai'  => now()->toDateString(),
         ]);
 
-        // Sudah diperbaiki -> unit balik ke kondisi baik, lalu kondisi induk
-        // barang ikut disinkronkan (bisa saja masih ada unit lain yang rusak).
         $this->syncKondisiUnit($laporan, 'baik');
 
         return back()->with('success', 'Laporan berhasil diselesaikan. Foto bukti perbaikan tersimpan.');
     }
 
-    // ---------------------------------------------------------
-    // EXPORT
-    // ---------------------------------------------------------
-
-    // ── EXPORT EXCEL ──────────────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\LaporanKerusakanExcelBuilder.
+    // Export Excel
     public function exportExcel(Request $request)
     {
         $laporans = LaporanKerusakan::with(['barang', 'ruangan', 'pelapor', 'konfirmator'])
@@ -306,9 +252,10 @@ class LaporanKerusakanController extends Controller
     public function exportPdf(Request $request)
     {
         $laporans     = LaporanKerusakan::with(['barang','ruangan','pelapor','konfirmator'])
+            ->when(auth()->user()->isPemohon(), fn($q) => $q->where('pelapor_id', auth()->id()))
             ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
             ->latest()->get();
-        $filterStatus = $request->status;
+            $filterStatus = $request->status;
 
         $pdf = app('dompdf.wrapper');
         $pdf->setOptions([
@@ -329,7 +276,6 @@ class LaporanKerusakanController extends Controller
     {
         $laporan = LaporanKerusakan::with(['barang','ruangan','barangLabel','pelapor','konfirmator'])->findOrFail($id);
 
-        // Cegah IDOR: guru hanya boleh mengunduh PDF laporan miliknya sendiri.
         if (auth()->user()->isPemohon() && $laporan->pelapor_id !== auth()->id()) {
             abort(403, 'Anda tidak berhak mengakses dokumen ini.');
         }
@@ -352,10 +298,7 @@ class LaporanKerusakanController extends Controller
         return $pdf->download('laporan-kerusakan-'.$laporan->kode_laporan.'.pdf');
     }
 
-    // ---------------------------------------------------------
-    // GURU
-    // ---------------------------------------------------------
-
+    // Guru
     public function indexGuru()
     {
         return view('laporan-kerusakan.index-guru', [
@@ -380,11 +323,6 @@ class LaporanKerusakanController extends Controller
             ? $this->uploadFoto($request->file('foto'), 'kerusakan')
             : null;
 
-        // Satu unit rusak = satu baris laporan, supaya tiap laporan selalu
-        // merujuk ke 1 unit yang jelas (tidak ada "jumlah rusak" yang
-        // ngambang tanpa tau unit mana saja yang dimaksud).
-        // Dibungkus transaction: kalau salah satu insert gagal di tengah
-        // jalan, semua yang sudah sempat masuk ikut dibatalkan.
         \Illuminate\Support\Facades\DB::transaction(function () use ($data, $fotoPath) {
             foreach ($data['barang_label_id'] as $labelId) {
                 LaporanKerusakan::create([
@@ -427,8 +365,6 @@ class LaporanKerusakanController extends Controller
         return view('laporan-kerusakan.edit-guru', [
             'laporan'  => $laporan,
             'ruangans' => Ruangan::orderBy('nama_ruangan')->get(),
-            // Preload pilihan yang sudah ada, biar form nggak kosong melompong
-            // pas dibuka ulang (guru nggak perlu pilih ulang ruangan dulu).
             'barangsAwal' => $laporan->ruangan_id
                 ? Barang::whereHas('pengadaan', fn($q) =>
                     $q->where('ruangan_id', $laporan->ruangan_id)->where('status', 'selesai')
@@ -450,9 +386,6 @@ class LaporanKerusakanController extends Controller
 
         $data = $this->validateLaporanGuru($request);
 
-        // Form edit selalu untuk 1 laporan yang sudah ada (1 unit), jadi
-        // walau validasi menerima array (dipakai bareng form create yang
-        // multi-pilih), di sini cuma unit pertama yang dipakai.
         $data['barang_label_id'] = $data['barang_label_id'][0];
         unset($data['jumlah_rusak']);
 
@@ -479,10 +412,7 @@ class LaporanKerusakanController extends Controller
             ->with('success', 'Laporan berhasil dihapus.');
     }
 
-    // ---------------------------------------------------------
-    // WAKIL KEPALA
-    // ---------------------------------------------------------
-
+    // Wakil Kepala
     public function indexWakil(Request $request)
     {
         $query = LaporanKerusakan::with(['barang','ruangan','pelapor','konfirmator']);
@@ -506,12 +436,7 @@ class LaporanKerusakanController extends Controller
         ]);
     }
 
-    // ---------------------------------------------------------
-    // PRIVATE
-    // ---------------------------------------------------------
-
-    // Dipakai form petugas (edit di menu admin) — barang_id masih jadi acuan
-    // utama, ruangan/label di form ini opsional (data lama belum tentu ada).
+    // Private
     private function validateLaporan(Request $request): array
     {
         return $request->validate([
@@ -524,14 +449,6 @@ class LaporanKerusakanController extends Controller
         ]);
     }
 
-    // Dipakai guru (store laporan sendiri) — ruangan & barang WAJIB diisi,
-    // dan unit label sekarang berupa ARRAY (guru bisa centang lebih dari
-    // satu unit sekaligus kalau memang beberapa unit rusak bersamaan).
-    // "Jumlah rusak" tidak lagi diinput manual — otomatis = banyaknya unit
-    // yang dicentang, supaya tidak ada angka yang ngambang tanpa rujukan
-    // unit yang jelas. Validasi juga memastikan barang itu benar pernah
-    // didistribusikan ke ruangan tsb, dan tiap label memang milik barang
-    // yang dipilih — ini yang menutup celah miskom-nya.
     private function validateLaporanGuru(Request $request): array
     {
         $data = $request->validate([

@@ -15,10 +15,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class PeminjamanController extends Controller
 {
-    // ---------------------------------------------------------
-    // PETUGAS & WAKIL KEPALA
-    // ---------------------------------------------------------
-
+    // Petugas & Wakil Kepala
     public function index(Request $request)
     {
         $query = PeminjamanBarang::with('peminjam', 'items.barang')->latest();
@@ -64,7 +61,7 @@ class PeminjamanController extends Controller
             return back()->with('error', 'Hanya peminjaman disetujui yang bisa diselesaikan.');
         }
 
-        // Menggunakan DB Transaction untuk keamanan manipulasi stok barang
+        // DB Transaction Stok
         DB::transaction(function () use ($request, $peminjaman) {
             if ($request->status === 'disetujui') {
                 foreach ($peminjaman->items as $item) {
@@ -106,8 +103,7 @@ class PeminjamanController extends Controller
             ->with('success', 'Data peminjaman berhasil dihapus.');
     }
 
-    // ── EXPORT EXCEL ──────────────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\PeminjamanExcelBuilder.
+    // Export Excel
     public function exportExcel(Request $request)
     {
         $query = PeminjamanBarang::with(['peminjam', 'items.barang', 'konfirmator']);
@@ -164,10 +160,7 @@ class PeminjamanController extends Controller
         return $pdf->download('peminjaman-' . date('Ymd') . '.pdf');
     }
 
-    // ---------------------------------------------------------
-    // GURU
-    // ---------------------------------------------------------
-
+    // Guru
     public function indexGuru()
     {
         $peminjamans = PeminjamanBarang::with('items.barang')
@@ -201,7 +194,7 @@ class PeminjamanController extends Controller
             'jumlah.*' => 'required|integer|min:1',
         ]);
 
-        // Cek ketersediaan stok terlebih dahulu
+        // Cek Stok
         foreach ($request->barang_ids as $i => $barang_id) {
             $barang = Barang::findOrFail($barang_id);
             if ($barang->jumlah < $request->jumlah[$i]) {
@@ -211,7 +204,7 @@ class PeminjamanController extends Controller
             }
         }
 
-        // Menggunakan DB Transaction untuk memastikan peminjaman dan item tersimpan bersamaan
+        // DB Transaction Item
         DB::transaction(function () use ($request) {
             $peminjaman = PeminjamanBarang::create([
                 'kode_peminjaman' => PeminjamanBarang::generateKode(),
@@ -267,7 +260,7 @@ class PeminjamanController extends Controller
         $peminjaman = PeminjamanBarang::with(['peminjam', 'items.barang', 'konfirmator'])
             ->findOrFail($id);
 
-        // Cegah IDOR: guru hanya boleh mengunduh PDF peminjaman miliknya sendiri.
+        // Cegah IDOR
         if (auth()->user()->isPemohon() && $peminjaman->peminjam_id !== auth()->id()) {
             abort(403, 'Anda tidak berhak mengakses dokumen ini.');
         }

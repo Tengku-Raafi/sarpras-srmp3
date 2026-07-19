@@ -22,7 +22,7 @@ class Barang extends Model
         'harga_satuan'  => 'decimal:2',
     ];
 
-    // ── Relasi ────────────────────────────────────────────────
+    // Relasi
 
     public function kategori()
     {
@@ -49,8 +49,7 @@ class Barang extends Model
         return $this->hasMany(BarangLabel::class)->orderBy('urutan');
     }
 
-    // ── Kondisi badge ─────────────────────────────────────────
-
+    // Kondisi Badge
     public function getKondisiBadgeAttribute(): string
     {
         return match ($this->kondisi) {
@@ -61,17 +60,13 @@ class Barang extends Model
         };
     }
 
-    // ── Generate kode ─────────────────────────────────────────
-
+    // Generate Kode
     public static function generateKode(): string
     {
         $tahun  = date('Y');
         $prefix = "BRG-{$tahun}-";
 
-        // Ambil SEMUA kode dengan prefix tahun ini, lalu cari angka terbesar
-        // secara numerik (bukan urutan teks) — supaya nggak salah kalau ada
-        // kode lama dengan jumlah digit beda (misal "BRG-2026-024" vs
-        // "BRG-2026-0081"), yang kalau dibandingkan sebagai teks bisa salah urut.
+        // Ambil Nomor Terbesar
         $maxNum = self::where('kode_barang', 'like', $prefix . '%')
             ->lockForUpdate()
             ->pluck('kode_barang')
@@ -83,12 +78,7 @@ class Barang extends Model
         return $prefix . str_pad($num, 4, '0', STR_PAD_LEFT);
     }
 
-    // ── Sinkron kondisi dari unit ─────────────────────────────
-    // Kondisi utama barang mengikuti kondisi TERBURUK di antara semua
-    // unitnya (rusak > perlu_perbaikan > baik), supaya kalau ada satu
-    // unit aja yang rusak, itu nggak "ketutupan" di daftar/laporan.
-    // Panggil ini setiap kali kondisi per-unit di-update.
-
+    // Sinkron Kondisi Dari Unit
     public function recalcKondisiFromLabels(): void
     {
         $kondisiUnit = $this->labels()->pluck('kondisi');

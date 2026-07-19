@@ -8,8 +8,7 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
-    // Halaman edit profil milik sendiri — bisa diakses semua role,
-    // beda dengan UserController@edit yang khusus admin untuk kelola user lain.
+    // Edit Profil Sendiri
     public function edit()
     {
         $user = auth()->user();
@@ -35,9 +34,7 @@ class ProfileController extends Controller
             'nik.unique'            => 'NIK sudah digunakan.',
         ]);
 
-        // Role sengaja tidak termasuk field yang divalidasi/diupdate di sini —
-        // profil sendiri tidak boleh mengubah role (proteksi sama seperti di UserController).
-
+        // Role Tidak Divalidasi
         if ($request->filled('password')) {
             $request->validate([
                 'password' => 'min:6|confirmed',

@@ -154,9 +154,7 @@ flatpickr('#tanggal_masuk', {
 });
 initDropdown('cd-kondisi-trigger',  'cd-kondisi-menu',  'cd-kondisi-display',  'cd-kondisi-val');
 
-// ── Label per unit ──────────────────────────────────────────
-// Prioritas nilai awal: old('label') kalau abis submit gagal validasi,
-// kalau nggak ada baru pakai label yang sudah tersimpan di database.
+// Label per unit
 const OLD_LABELS   = @json(old('label', []));
 const OLD_KONDISI  = @json(old('label_kondisi', []));
 const SAVED_LABELS  = @json($barang->labels->pluck('kode_label')->values());
@@ -165,8 +163,7 @@ const initialLabels  = OLD_LABELS.length ? OLD_LABELS : SAVED_LABELS;
 const initialKondisi = OLD_KONDISI.length ? OLD_KONDISI : SAVED_KONDISI;
 let labelValues = initialLabels.map((v, i) => ({ value: v, edited: true, kondisi: initialKondisi[i] || 'baik' }));
 
-// Mitra terkunci sejak barang dibuat — bukan lagi dari dropdown,
-// jadi diambil langsung dari data barang, bukan elemen display.
+// Mitra terkunci
 const MITRA_TETAP = @json($barang->kategori->nama_kategori ?? '');
 
 function currentMitraName() {
@@ -193,8 +190,6 @@ function renderLabelList() {
   const jumlah = Math.max(0, parseInt(document.getElementById('jumlah').value) || 0);
   const wrap   = document.getElementById('label-list');
 
-  // Simpan dulu nilai yang lagi ada di layar (termasuk pilihan kondisi dari
-  // custom dropdown) sebelum wrap.innerHTML dikosongkan ulang.
   wrap.querySelectorAll('.label-input').forEach(inp => {
     const idx = +inp.dataset.idx;
     if (labelValues[idx]) labelValues[idx].value = inp.value;
@@ -266,8 +261,6 @@ function renderLabelList() {
       `cd-unitkondisi-display-${idx}`,
       `cd-unitkondisi-val-${idx}`
     );
-    // initDropdown cuma nulis teks polos ke display span; timpa lagi biar
-    // titik warnanya tetap ada dan ikut berubah pas opsi lain dipilih.
     const trig = document.getElementById(`cd-unitkondisi-menu-${idx}`);
     trig?.querySelectorAll('.cd-option').forEach(opt => {
       opt.addEventListener('click', () => {
@@ -287,8 +280,6 @@ function renderLabelList() {
 
 document.getElementById('nama_barang').addEventListener('input', renderLabelList);
 document.getElementById('jumlah').addEventListener('input', renderLabelList);
-// Mitra sudah terkunci (readonly), jadi tidak perlu listener perubahan
-// kategori untuk render ulang label lagi.
 
 document.getElementById('btn-reset-label').addEventListener('click', () => {
   labelValues = [];

@@ -41,8 +41,7 @@
       box-shadow: 0 4px 20px rgba(0,0,0,0.2);
     }
 
-    /* Card form — lebar penuh dari sisa ruang setelah padding .auth-bg,
-       jadi selalu ada jarak kiri-kanan yang konsisten di semua ukuran layar */
+    /* Card form */
     .auth-card {
       border: none;
       border-radius: 20px;

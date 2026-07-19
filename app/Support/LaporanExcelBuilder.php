@@ -8,11 +8,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 
-/**
- * Logic pembuatan file Excel untuk Laporan Sarpras (rekap barang, dipakai
- * petugas_sarpras & wakil_kepala). Dipisah dari LaporanController biar
- * controllernya tetap tipis.
- */
 class LaporanExcelBuilder
 {
     public static function dataTable(Collection $barangs, ?Kategori $kategoriAktif): Spreadsheet

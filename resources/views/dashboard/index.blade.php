@@ -177,19 +177,19 @@
 const kondisiData = @json($kondisiChart);
 const ruanganData = @json($distribusiRuangan);
 
-// ── Helper: baca warna dari tema aktif (sinkron light/dark) ────
+// Helper: baca warna dari tema aktif (sinkron light/dark) 
 function themeColors() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark'
             || document.body.getAttribute('data-theme') === 'dark';
   return {
     grid:      dark ? 'rgba(148,163,184,.12)' : '#F5F6FA',
     tick:      dark ? '#94A3B8' : '#6B7280',
-    tooltipBg: '#C0392B',                 // selalu merah tema sistem
+    tooltipBg: '#C0392B',                 
     tooltipTxt:'#ffffff',
   };
 }
 
-// ── Konfigurasi tooltip seragam (informatif) ──────────────────
+// Konfigurasi tooltip seragam (informatif) 
 function tooltipConfig(total) {
   const c = themeColors();
   return {
@@ -216,7 +216,7 @@ function tooltipConfig(total) {
   };
 }
 
-// ── Counter animation kartu statistik ─────────────────────────
+// Counter animation kartu statistik 
 function animateCount(el, target, duration = 1200) {
   const start = performance.now();
   requestAnimationFrame(function tick(now) {
@@ -231,7 +231,7 @@ document.querySelectorAll('.stat-value').forEach(el => {
   if (!isNaN(target)) animateCount(el, target);
 });
 
-// ── Chart 1: Kondisi Barang ───────────────────────────────────
+// Chart 1: Kondisi Barang
 const totalKondisi = kondisiData.baik + kondisiData.perbaikan + kondisiData.rusak;
 const c1 = themeColors();
 new Chart(document.getElementById('chartKondisi'), {

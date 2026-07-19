@@ -62,9 +62,7 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        // Proteksi: petugas tidak bisa mengubah role dirinya sendiri.
-        // Kalau dibiarkan dan salah pilih role, akses admin langsung hilang
-        // dan tidak ada cara kembali tanpa akses database langsung.
+        // Proteksi Role Sendiri
         $editingSelf = ($user->id === auth()->id());
 
         $data = $request->validate([
@@ -84,7 +82,7 @@ class UserController extends Controller
             'nik.unique'           => 'NIK sudah digunakan.',
         ]);
 
-        // Paksa role tetap sama — tidak bisa diubah meski request dimanipulasi
+        // Paksa Role Tetap
         if ($editingSelf) {
             $data['role'] = $user->role;
         }

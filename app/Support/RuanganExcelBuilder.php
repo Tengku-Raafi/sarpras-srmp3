@@ -7,10 +7,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Color;
 
-/**
- * Logic pembuatan file Excel untuk modul Ruangan. Dipisah dari
- * RuanganController biar controllernya tetap tipis.
- */
 class RuanganExcelBuilder
 {
     /** Laporan data ruangan — dipakai oleh RuanganController::exportExcel(). */

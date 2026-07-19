@@ -16,16 +16,16 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
-        // Guru/Wali/Staff (pemohon) mendapat dashboard khusus berisi aktivitasnya sendiri.
+        // Dashboard Pemohon
         if ($user->isPemohon()) {
             return $this->dashboardGuru($user);
         }
 
-        // Petugas Sarpras, Wakil Kepala, Administrator: dashboard ringkasan global.
+        // Dashboard Admin
         return $this->dashboardAdmin();
     }
 
-    // ── Dashboard Petugas / Wakil (ringkasan global) ───────────
+    // Dashboard Petugas / Wakil
     private function dashboardAdmin()
     {
         $stats = [
@@ -72,12 +72,12 @@ class DashboardController extends Controller
         ));
     }
 
-    // ── Dashboard Guru / Wali Asrama (aktivitas pribadi) ───────
+    // Dashboard Guru / Wali Asrama
     private function dashboardGuru($user)
     {
         $uid = $user->id;
 
-        // Statistik milik guru sendiri
+        // Statistik Guru
         $stats = [
             'peminjaman_total'    => PeminjamanBarang::where('peminjam_id', $uid)->count(),
             'peminjaman_aktif'    => PeminjamanBarang::where('peminjam_id', $uid)
@@ -87,11 +87,11 @@ class DashboardController extends Controller
                                         ->whereIn('status', ['menunggu', 'diproses'])->count(),
         ];
 
-        // Daftar peminjaman terbaru milik guru
+        // Peminjaman Terbaru
         $peminjamanSaya = PeminjamanBarang::where('peminjam_id', $uid)
             ->latest()->take(6)->get();
 
-        // Daftar laporan kerusakan terbaru milik guru
+        // Laporan Terbaru
         $laporanSaya = LaporanKerusakan::with('barang')
             ->where('pelapor_id', $uid)
             ->latest()->take(6)->get();

@@ -47,7 +47,7 @@ class LaporanController extends Controller
         return view($view, compact('stats', 'barangs', 'kategoris'));
     }
 
-    // ── EXPORT PDF ────────────────────────────────────────────
+    // Export PDF
     public function exportPdf(Request $request)
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
@@ -65,8 +65,7 @@ class LaporanController extends Controller
         return $pdf->download("laporan-sarpras_{$slug}_" . date('Ymd') . '.pdf');
     }
 
-    // ── EXPORT EXCEL ──────────────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\LaporanExcelBuilder.
+    // Export Excel
     public function exportExcel(Request $request)
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;

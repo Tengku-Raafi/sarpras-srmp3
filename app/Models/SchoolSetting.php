@@ -37,13 +37,7 @@ class SchoolSetting extends Model
 
         return asset('img/Logo SRMP 3.png');
     }
-
-    /**
-     * Logo dalam bentuk base64 data-URI, khusus dipakai di PDF (dompdf).
-     * Fetch logo lewat HTTP (asset()/Storage::url()) sering gagal karena
-     * dompdf harus request ke server itu sendiri — embed base64 langsung
-     * dari file di disk jauh lebih reliable untuk PDF.
-     */
+    
     public function getLogoDataUriAttribute(): ?string
     {
         $path = null;

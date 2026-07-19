@@ -55,8 +55,7 @@ class KategoriController extends Controller
     {
         $kategori = Kategori::withCount('barangs')->findOrFail($id);
 
-        // Cegah hapus kategori yang masih dipakai barang.
-        // Tanpa ini, kategori_id pada barang akan jadi NULL secara senyap (nullOnDelete).
+        // Cegah Hapus Jika Dipakai
         if ($kategori->barangs_count > 0) {
             return back()->with('error',
                 "Kategori \"{$kategori->nama_kategori}\" tidak bisa dihapus karena masih dipakai oleh {$kategori->barangs_count} barang. " .

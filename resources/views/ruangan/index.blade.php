@@ -27,6 +27,7 @@
     </select>
 
     <div class="table-toolbar-right">
+      @if(auth()->user()->isAdmin())
       <a href="{{ route('ruangan.export.excel', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
          style="color:#16A34A;border-color:#BBF7D0">
         <i class="bi bi-file-earmark-excel"></i> Excel
@@ -35,6 +36,7 @@
          style="color:#C0392B;border-color:#FECACA">
         <i class="bi bi-file-earmark-pdf"></i> PDF
       </a>
+      @endif
       <div class="search-wrap">
         <i class="bi bi-search"></i>
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari ruangan...">

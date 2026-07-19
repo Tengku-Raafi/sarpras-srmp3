@@ -4,9 +4,6 @@
   .table-card:has(.table-cards) { overflow: visible; }
   .table-cards { min-width: 0 !important; }
 
-  /* Wrapper tabel: tetap kartu putih seperti semula, cuma dikasih
-     padding tipis di mobile supaya baris-kartu di dalamnya tidak
-     nempel ke pinggir */
   .table-card:has(.table-cards) {
     padding: 10px 10px 4px;
   }
@@ -91,10 +88,6 @@
   }
   .table-cards td[colspan]::before { content: none; }
 
-  /* Sel dengan konten kompleks (avatar + nama + badge, mis. kolom Nama
-     Lengkap di Kelola Pengguna) — label & isi ditumpuk vertikal, bukan
-     disejajarkan space-between, supaya avatar/nama/badge tidak mepet
-     atau meluber di layar sempit. */
   .table-cards td:has(> div[style*="display:flex"]) {
     flex-direction: column;
     align-items: flex-start;
@@ -108,9 +101,6 @@
   }
 }
 
-/* Tombol aksi di page-header (mis. "Tambah Pengguna", "QR Registrasi
-   Guru") jangan berdempetan/meluber di layar sempit — wrap & lebar
-   penuh per tombol. */
 @media (max-width: 560px) {
   .page-header .d-flex.gap-2 { flex-wrap: wrap; width: 100%; }
   .page-header .d-flex.gap-2 > a,
@@ -122,10 +112,6 @@
   .stat-grid[style*="repeat(3"] { grid-template-columns: repeat(2, 1fr) !important; }
 }
 
-/* ══ DASHBOARD CHART ══════════════════════════════════════════
-   Wrapper canvas: tinggi pasti, lebar ikut kartu.
-   PENTING: jangan tambahkan aturan `.chart-card canvas { height:auto }`
-   di mana pun — itu akan menimpa tinggi ini dan membuat chart gepeng. */
 .chart-card { overflow: hidden; }
 .chart-canvas-wrap { position: relative; width: 100%; height: 340px; }
 .chart-canvas-wrap canvas {
@@ -169,8 +155,6 @@
     justify-content: center;
   }
 
-  /* Di mobile: pakai versi ringkas (2 di awal … 2 di akhir) biar tidak
-     berantakan/melebar-lebar ketika jumlah halaman banyak */
   .pagination-btns-full { display: none; }
   .pagination-btns-compact { display: flex; }
 }
@@ -186,8 +170,6 @@
   }
 }
 
-/* ── Kalender (flatpickr): jangan mepet layar di HP, selalu ada jarak
-   kiri-kanan minimal, dan grid tanggal ikut menyesuaikan lebar ── */
 @media (max-width: 400px) {
   .flatpickr-calendar {
     width: calc(100vw - 32px) !important;

@@ -1,15 +1,3 @@
-/* ============================================================
-   SARPRAS SRMP3 — Components CSS
-   Flatpickr theme, Custom Dropdown, Foto Laporan
-   Dipanggil sekali dari layouts/app.blade.php
-   ============================================================ */
-
-/* ── FLATPICKR CDN LINK ─────────────────────────────────────
-   Di app.blade.php tambahkan:
-   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-   <link rel="stylesheet" href="{{ asset('css/components.css') }}">
-   ─────────────────────────────────────────────────────────── */
-
 /* ── FLATPICKR CUSTOM THEME ─────────────────────────────── */
 .flatpickr-calendar {
   font-family: 'Nunito', sans-serif !important;
@@ -364,7 +352,6 @@ span.flatpickr-weekday {
 [data-theme="dark"] .flatpickr-day.nextMonthDay { color: #475569 !important; }
 
 /* ── FOTO LAPORAN KERUSAKAN ──────────────────────────────── */
-
 .foto-laporan-wrap {
   max-width: 100%;
   overflow: hidden;

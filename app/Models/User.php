@@ -23,24 +23,23 @@ class User extends Authenticatable
         'password'          => 'hashed',
     ];
 
-    // role: petugas_sarpras | wakil_kepala | administrator | guru | wali | staff
+    // Role: petugas_sarpras, wakil_kepala, administrator, guru, wali, staff
     public const ADMIN_ROLES = ['petugas_sarpras', 'wakil_kepala', 'administrator'];
     public const PEMOHON_ROLES = ['guru', 'wali', 'staff'];
 
-    // Permission-nya identik satu sama lain.
+    // Cek Admin
     public function isAdmin(): bool
     {
         return in_array($this->role, self::ADMIN_ROLES, true);
     }
 
-    // Tingkat "pemohon": guru, wali, staff.
-    // Permission-nya identik satu sama lain (mengajukan peminjaman/laporan sendiri).
+    // Cek Pemohon
     public function isPemohon(): bool
     {
         return in_array($this->role, self::PEMOHON_ROLES, true);
     }
 
-    // Label jabatan yang enak dibaca di surat/laporan cetak (kolom "Jabatan").
+    // Label Jabatan
     public function getRoleLabelAttribute(): string
     {
         return match ($this->role) {

@@ -58,7 +58,7 @@
       .poster { box-shadow: none; }
     }
 
-    /* ══ POSTER ══════════════════════════════════════════ */
+    /* POSTER */
     .poster {
       width: 210mm;
       min-height: 297mm;
@@ -80,7 +80,7 @@
       }
     }
 
-    /* ── Dekorasi background ── */
+    /* Dekorasi background */
     .deco-dots {
       position: absolute; inset: 0;
       background-image: radial-gradient(rgba(255,255,255,.05) 1.5px, transparent 1.5px);

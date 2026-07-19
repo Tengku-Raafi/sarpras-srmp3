@@ -110,7 +110,7 @@ const BARANGS = [
   @endforeach
 ];
 
-const MENU_H = 320; // estimasi tinggi menu (header search + list)
+const MENU_H = 320; 
 
 function buildOptions() {
   return BARANGS.map(b =>
@@ -193,32 +193,29 @@ function buildRow() {
   const empt  = document.getElementById(`bempt-${id}`);
   const arrow = trig.querySelector('svg');
 
-  // FIX: popup sekarang punya lebar minimum & dijaga tetap di dalam layar,
-  // jadi di HP nama barang & info stok nggak numpuk lagi kayak sebelumnya
-  // (dulu lebar popup = lebar trigger, yang sempit karena kolom tabel).
   function reposition() {
     const r          = trig.getBoundingClientRect();
     const vw         = window.innerWidth;
     const spaceBelow = window.innerHeight - r.bottom - 8;
     const spaceAbove = r.top - 8;
-    const listH      = Math.min(240, Math.max(spaceBelow, spaceAbove) - 56); // 56 = header search
+    const listH      = Math.min(240, Math.max(spaceBelow, spaceAbove) - 56); 
 
     const minWidth = 280;
     const width    = Math.min(Math.max(r.width, minWidth), vw - 16);
     let left       = r.left;
-    if (left + width > vw - 8) left = vw - width - 8; // jangan kepotong di kanan
-    if (left < 8) left = 8;                            // jangan kepotong di kiri
+    if (left + width > vw - 8) left = vw - width - 8; 
+    if (left < 8) left = 8;                           
 
     popup.style.width = width + 'px';
     popup.style.left  = left + 'px';
     list.style.maxHeight = listH + 'px';
 
     if (spaceBelow >= Math.min(200, listH + 56)) {
-      // Cukup ruang di bawah → dropdown normal
+
       popup.style.top    = (r.bottom + 4) + 'px';
       popup.style.bottom = 'auto';
     } else {
-      // Kurang ruang di bawah → dropup (muncul ke atas)
+
       popup.style.bottom = (window.innerHeight - r.top + 4) + 'px';
       popup.style.top    = 'auto';
     }

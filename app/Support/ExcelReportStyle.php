@@ -35,10 +35,6 @@ class ExcelReportStyle
         $spreadsheet->getDefaultStyle()->getFont()->setName(self::FONT)->setSize(10.5);
     }
 
-    /**
-     * Blok header laporan: judul + info line + (opsional) bar ringkasan.
-     * Menempati row 1 s/d row spacer. Return nomor row buat header tabel.
-     */
     public static function reportHeader(Worksheet $sheet, int $totalCols, string $title, string $infoLine, ?string $summaryLine = null): int
     {
         $lastCol = self::colLetter($totalCols);

@@ -21,9 +21,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Paksa semua nama bulan/hari (format('F'), format('l'), dst),
-        // diffForHumans() ("2 jam yang lalu"), dan isoFormat() pakai
-        // Bahasa Indonesia di seluruh aplikasi — cukup diset sekali di
-        // sini, tidak perlu ubah tiap view satu-satu.
         Carbon::setLocale('id');
     }
 }

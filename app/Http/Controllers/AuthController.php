@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // ── LOGIN ─────────────────────────────────────────────────
+    // Login
     public function showLogin()
     {
         if (Auth::check()) {
@@ -27,7 +27,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
             $request->session()->regenerate();
-            // Popup notifikasi hanya tampil sekali, tepat setelah login (flash hilang di request berikutnya).
+            // Popup Sekali
             return redirect()->intended('/dashboard')->with('just_logged_in', true);
         }
 
@@ -42,7 +42,7 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-    // ── REGISTER GURU (via QR) ────────────────────────────────
+    // Register Guru
     public function showRegisterGuru()
     {
         if (Auth::check()) {
@@ -57,8 +57,6 @@ class AuthController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|ends_with:@srmp3.sch.id|unique:users,email',
             'password' => 'required|min:8|confirmed',
-            // NIP hanya dimiliki ASN/PNS, sedangkan staff non-PNS (mis. staff dapur)
-            // biasanya tidak punya. Jadi minimal salah satu (NIP atau NIK) wajib diisi.
             'nip'      => 'nullable|required_without:nik|string|max:50|unique:users,nip',
             'nik'      => 'nullable|required_without:nip|string|max:20|unique:users,nik',
             'no_hp'          => 'nullable|string|max:20',
@@ -95,10 +93,7 @@ class AuthController extends Controller
             ->with('success', 'Selamat datang, ' . $sapaan . ' ' . $user->name . '! Akun Anda berhasil dibuat.');
     }
 
-    // ── RESET PASSWORD ────────────────────────────────────────
-    // Verifikasi 2 faktor tanpa SMTP: email + (NIP atau NIK) harus cocok ke user yang sama.
-    // Salah satu dari NIP/NIK wajib & unik saat registrasi, jadi hanya pemilik akun
-    // (atau admin) yang tahu kombinasi email + identitasnya.
+    // Reset Password
 
     // Step 1 — Verifikasi email + NIP/NIK
     public function checkEmail(Request $request)
@@ -113,7 +108,7 @@ class AuthController extends Controller
             'identitas.required' => 'NIP atau NIK wajib diisi untuk verifikasi.',
         ]);
 
-        // Cari user yang email-nya cocok DAN (nip ATAU nik)-nya cocok sekaligus.
+        // Cari User
         $user = User::where('email', $request->email)
             ->where(function ($q) use ($request) {
                 $q->where('nip', $request->identitas)
@@ -121,8 +116,7 @@ class AuthController extends Controller
             })
             ->first();
 
-        // Pesan error sengaja disamakan (tidak bilang "email salah" atau "identitas salah")
-        // supaya penyerang tidak bisa menebak email mana yang terdaftar.
+        // Pesan Error Disamakan
         if (!$user) {
             return back()
                 ->withInput()
@@ -149,7 +143,7 @@ class AuthController extends Controller
             'password.confirmed'  => 'Konfirmasi password tidak cocok.',
         ]);
 
-        // Verifikasi ulang email + NIP/NIK di server (jangan percaya hidden field saja).
+        // Verifikasi Ulang
         $user = User::where('email', $request->email)
             ->where(function ($q) use ($request) {
                 $q->where('nip', $request->identitas)

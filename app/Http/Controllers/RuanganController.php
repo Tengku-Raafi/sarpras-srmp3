@@ -20,12 +20,12 @@ class RuanganController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('Ruangan.index', compact('ruangans'));
+        return view('ruangan.index', compact('ruangans'));
     }
 
     public function create()
     {
-        return view('Ruangan.create');
+        return view('ruangan.create');
     }
 
     public function store(Request $request)
@@ -54,13 +54,13 @@ class RuanganController extends Controller
             ->latest()
             ->get();
 
-        return view('Ruangan.show', compact('ruangan', 'distribusi'));
+        return view('ruangan.show', compact('ruangan', 'distribusi'));
     }
 
     public function edit($id)
     {
         $ruangan = Ruangan::findOrFail($id);
-        return view('Ruangan.edit', compact('ruangan'));
+        return view('ruangan.edit', compact('ruangan'));
     }
 
     public function update(Request $request, $id)
@@ -85,9 +85,7 @@ class RuanganController extends Controller
     {
         $ruangan = Ruangan::withCount('pengadaan')->findOrFail($id);
 
-        // Cegah hapus ruangan yang masih punya riwayat distribusi/pengadaan.
-        // Tanpa ini, ruangan_id pada pengadaan akan jadi NULL secara senyap (nullOnDelete),
-        // sehingga histori distribusi barang ke ruangan ini hilang.
+        // Cegah Hapus Jika Ada Riwayat
         if ($ruangan->pengadaan_count > 0) {
             return back()->with('error',
                 "Ruangan \"{$ruangan->nama_ruangan}\" tidak bisa dihapus karena memiliki {$ruangan->pengadaan_count} riwayat pengadaan/distribusi. ".
@@ -101,8 +99,7 @@ class RuanganController extends Controller
             ->with('success', 'Ruangan berhasil dihapus.');
     }
 
-    // ── EXPORT EXCEL ──────────────────────────────────────────
-    // Logic pembuatan spreadsheet ada di App\Support\RuanganExcelBuilder.
+    // Export Excel
     public function exportExcel(Request $request)
     {
         $ruangans = Ruangan::withCount('pengadaan')
@@ -125,7 +122,7 @@ class RuanganController extends Controller
         ]);
     }
 
-    // ── EXPORT PDF ────────────────────────────────────────────
+    // Export PDF
     public function exportPdf(Request $request)
     {
         $ruangans = Ruangan::withCount('pengadaan')
@@ -135,7 +132,7 @@ class RuanganController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('Ruangan.pdf', compact('ruangans'))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('ruangan.pdf', compact('ruangans'))
                   ->setPaper('a4', 'landscape');
 
         $slug = $request->filled('jenis') ? $request->jenis : 'semua';

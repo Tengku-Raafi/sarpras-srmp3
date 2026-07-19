@@ -16,9 +16,6 @@ class RoleMiddleware
         }
 
         // Route boleh pakai alias grup 'admin' atau 'pemohon' (bukan cuma nama role
-        // spesifik), supaya route yang permission-nya untuk seluruh tingkat admin
-        // (petugas_sarpras, wakil_kepala, administrator) atau seluruh tingkat pemohon
-        // (guru, wali, staff) tidak perlu menyebut satu-satu nama role-nya.
         $allowed = [];
         foreach ($roles as $r) {
             if ($r === 'admin') {

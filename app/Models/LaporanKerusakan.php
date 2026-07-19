@@ -30,8 +30,7 @@ class LaporanKerusakan extends Model
         'dikonfirmasi_at' => 'datetime',
     ];
 
-    // status: menunggu | diproses | selesai | ditolak | ditunda
-
+    // Status: menunggu, diproses, selesai, ditolak, ditunda
     public function barang()        { return $this->belongsTo(Barang::class, 'barang_id'); }
     public function ruangan()       { return $this->belongsTo(Ruangan::class, 'ruangan_id'); }
     public function barangLabel()   { return $this->belongsTo(BarangLabel::class, 'barang_label_id'); }

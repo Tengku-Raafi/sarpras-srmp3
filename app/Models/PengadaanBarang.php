@@ -25,8 +25,7 @@ class PengadaanBarang extends Model
         'harga_satuan'      => 'decimal:2',
     ];
 
-    // ── Relasi ────────────────────────────────────────────────
-
+    // Relasi
     public function kategori()
     {
         return $this->belongsTo(Kategori::class);
@@ -42,8 +41,7 @@ class PengadaanBarang extends Model
         return $this->belongsTo(Ruangan::class);
     }
 
-    // ── Status badge ──────────────────────────────────────────
-
+    // Status Badge
     public function getStatusBadgeAttribute(): string
     {
         return match($this->status) {
@@ -55,8 +53,7 @@ class PengadaanBarang extends Model
         };
     }
 
-    // ── Generate kode ─────────────────────────────────────────
-
+    // Generate Kode
     public static function generateKode(): string
     {
         $last = self::latest()->first();

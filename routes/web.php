@@ -46,7 +46,6 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/profile',  [ProfileController::class, 'update'])->name('profile.update');
 
     // ── RUANGAN ───────────────────────────────────────────────
-    // PENTING: static routes (create) harus SEBELUM wildcard ({id})
     Route::get('/ruangan', [RuanganController::class, 'index'])->name('ruangan.index');
 
     Route::middleware(['role:admin'])->group(function () {
@@ -59,11 +58,9 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/ruangan/{id}',   [RuanganController::class, 'destroy'])->name('ruangan.destroy');
     });
 
-    // show HARUS setelah /create supaya 'create' tidak dianggap {id}
     Route::get('/ruangan/{id}', [RuanganController::class, 'show'])->name('ruangan.show');
 
     // ── BARANG ────────────────────────────────────────────────
-    // PENTING: export & create SEBELUM wildcard ({id})
     Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
 
     Route::middleware(['role:admin'])->group(function () {
