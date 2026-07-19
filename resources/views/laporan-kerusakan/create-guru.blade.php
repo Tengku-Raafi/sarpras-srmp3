@@ -30,11 +30,11 @@
     <div class="col-md-6">
       <label class="form-label">Ruangan Kejadian <span class="text-danger">*</span></label>
       <div class="cd-wrap {{ $errors->has('ruangan_id') ? 'has-error' : '' }}" id="cd-ruangan">
-        <input type="hidden" name="ruangan_id" id="cd-ruangan-val" value="{{ old('ruangan_id') }}">
+        <input type="hidden" name="ruangan_id" id="cd-ruangan-val" value="{{ old('ruangan_id', $prefill['ruangan_id'] ?? '') }}">
         <div class="cd-trigger" id="cd-ruangan-trigger" tabindex="0" role="combobox" aria-expanded="false">
-          <span id="cd-ruangan-display" class="{{ old('ruangan_id') ? 'cd-selected' : 'cd-placeholder' }}">
-            @if(old('ruangan_id'))
-              {{ $ruangans->firstWhere('id', old('ruangan_id'))?->nama_ruangan ?? '-- Pilih Ruangan --' }}
+          <span id="cd-ruangan-display" class="{{ old('ruangan_id', $prefill['ruangan_id'] ?? '') ? 'cd-selected' : 'cd-placeholder' }}">
+            @if(old('ruangan_id', $prefill['ruangan_id'] ?? ''))
+              {{ $ruangans->firstWhere('id', old('ruangan_id', $prefill['ruangan_id'] ?? ''))?->nama_ruangan ?? '-- Pilih Ruangan --' }}
             @else
               -- Pilih Ruangan --
             @endif
@@ -44,7 +44,7 @@
         <div class="cd-menu" id="cd-ruangan-menu" role="listbox">
           <div class="cd-menu-header">Ruangan</div>
           @foreach($ruangans as $r)
-            <div class="cd-option {{ old('ruangan_id') == $r->id ? 'selected' : '' }}"
+            <div class="cd-option {{ old('ruangan_id', $prefill['ruangan_id'] ?? '') == $r->id ? 'selected' : '' }}"
                  data-val="{{ $r->id }}" data-label="{{ $r->nama_ruangan }}" role="option">
               <i class="bi bi-door-open" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
               <div>
@@ -121,6 +121,31 @@
 <style>
   #unit-checklist-wrap.has-error { border-color: #DC2626 !important; }
   .unit-check-row:hover { background: #F9FAFB; }
+
+  /* ===== Custom checkbox unit — pakai warna sistem, bukan biru bawaan browser ===== */
+  .unit-check-row { position: relative; }
+  .unit-native-cb {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    margin: 0; opacity: 0; cursor: pointer; z-index: 1;
+  }
+  .unit-checkbox {
+    width: 20px; height: 20px; border-radius: 6px;
+    border: 2px solid #D1D5DB; background: #fff; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .unit-checkbox i {
+    font-size: 13px; color: #fff; opacity: 0; transform: scale(.4);
+    transition: opacity .12s ease, transform .12s ease;
+  }
+  .unit-check-row:hover .unit-checkbox { border-color: var(--primary); }
+  .unit-native-cb:checked ~ .unit-checkbox {
+    background: var(--primary); border-color: var(--primary);
+  }
+  .unit-native-cb:checked ~ .unit-checkbox i { opacity: 1; transform: scale(1); }
+  .unit-native-cb:focus-visible ~ .unit-checkbox {
+    outline: 2px solid var(--primary); outline-offset: 2px;
+  }
 </style>
 <script src="{{ asset('js/custom-dropdown.js') }}"></script>
 <script>
@@ -183,7 +208,8 @@ function renderChecklist(items, emptyMessage) {
 
   checklistWrap.innerHTML = items.map(l => `
     <label style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer" class="unit-check-row">
-      <input type="checkbox" name="barang_label_id[]" value="${l.id}" style="width:16px;height:16px;flex-shrink:0">
+      <input type="checkbox" class="unit-native-cb" name="barang_label_id[]" value="${l.id}">
+      <span class="unit-checkbox"><i class="bi bi-check-lg"></i></span>
       <span class="cd-dot" style="background:${KONDISI_DOTS[l.kondisi] || '#9CA3AF'};flex-shrink:0"></span>
       <span style="flex:1;font-size:13px">
         <strong>Unit ${l.urutan}</strong>
@@ -249,16 +275,28 @@ document.getElementById('form-lk-guru').addEventListener('submit', e => {
 });
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const oldRuangan = '{{ old('ruangan_id') }}';
-  const oldBarang  = '{{ old('barang_id') }}';
-  const oldLabels  = @json(old('barang_label_id', []));
+  const oldRuangan = '{{ old('ruangan_id', $prefill['ruangan_id'] ?? '') }}';
+  const oldBarang  = '{{ old('barang_id', $prefill['barang_id'] ?? '') }}';
+  const oldLabels  = @json(old('barang_label_id', !empty($prefill['label_id']) ? [$prefill['label_id']] : []));
   if (!oldRuangan) return;
 
   await loadBarangByRuangan(oldRuangan);
+
   if (oldBarang) {
+    // Pilih opsi barang secara langsung (bukan lewat .click()) supaya nggak
+    // kejebak race dengan listener klik menu (yang juga manggil
+    // loadLabelsByBarang lewat setTimeout) — urutan load unit jadi pasti.
     const sel = barangMenu.querySelector(`.cd-option[data-val="${oldBarang}"]`);
-    if (sel) sel.click();
-    await loadLabelsByBarang(oldBarang);
+    if (sel) {
+      barangMenu.querySelectorAll('.cd-option').forEach(o => o.classList.remove('selected'));
+      sel.classList.add('selected');
+      barangDisp.textContent = sel.dataset.label;
+      barangDisp.className   = 'cd-selected';
+    }
+    barangVal.value = oldBarang;
+
+    await loadLabelsByBarang(oldBarang, oldRuangan);
+
     oldLabels.forEach(id => {
       const cb = checklistWrap.querySelector(`input[value="${id}"]`);
       if (cb) cb.checked = true;

@@ -236,7 +236,10 @@ class PengadaanController extends Controller
                     }
 
                     BarangLabel::whereIn('id', $labelNganggur->pluck('id'))
-                        ->update(['ruangan_id' => $pengadaan->ruangan_id]);
+                        ->update([
+                            'ruangan_id'   => $pengadaan->ruangan_id,
+                            'pengadaan_id' => $pengadaan->id,
+                        ]);
                 }
 
                 // Dibatalkan
@@ -248,16 +251,9 @@ class PengadaanController extends Controller
                         $barang->increment('jumlah', $pengadaan->jumlah);
                     }
 
-                    // Lepas Label
-                    $labelIdUntukDilepas = BarangLabel::where('barang_id', $pengadaan->barang_id)
-                        ->where('ruangan_id', $pengadaan->ruangan_id)
-                        ->orderByDesc('urutan')
-                        ->limit($pengadaan->jumlah)
+                    BarangLabel::where('pengadaan_id', $pengadaan->id)
                         ->lockForUpdate()
-                        ->pluck('id');
-
-                    BarangLabel::whereIn('id', $labelIdUntukDilepas)
-                        ->update(['ruangan_id' => null]);
+                        ->update(['ruangan_id' => null, 'pengadaan_id' => null]);
                 }
 
                 $pengadaan->update(['status' => $request->status]);
@@ -302,6 +298,34 @@ class PengadaanController extends Controller
         }, 'pengadaan_'.date('Ymd').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    // Cetak Label
+    public function printLabel($id)
+    {
+        $pengadaan = PengadaanBarang::with('ruangan')->findOrFail($id);
+
+        if (!in_array($pengadaan->status, ['diproses', 'selesai'])) {
+            return back()->with('error',
+                'Label cuma bisa dicetak setelah pengadaan diterima, biar nama ruangannya kebaca.');
+        }
+
+        $labels = BarangLabel::with('barang')
+            ->where('pengadaan_id', $pengadaan->id)
+            ->orderBy('urutan')
+            ->get();
+
+        if ($labels->isEmpty()) {
+            return back()->with('error',
+                'Belum ada label yang tercatat untuk pengadaan ini.');
+        }
+
+        $pdf = app('dompdf.wrapper')
+            ->loadView('pengadaan.label', compact('pengadaan', 'labels'))
+            ->setPaper('a4', 'portrait');
+
+        $namaFile = 'label_' . str()->slug($pengadaan->kode_pengadaan) . '.pdf';
+        return $pdf->download($namaFile);
     }
 
     // Export PDF

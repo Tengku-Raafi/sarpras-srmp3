@@ -13,13 +13,15 @@ use App\Http\Controllers\{
     KategoriController,
     UserController,
     SchoolSettingController,
-    ProfileController
+    ProfileController,
+    LabelController
 };
 use Illuminate\Support\Facades\Route;
 
 // ── PUBLIC ────────────────────────────────────────────────────
 Route::get('/', fn() => redirect()->route('login'));
 Route::get('/errors/419-timeout', fn() => response(view('errors.419'), 419));
+Route::get('/l/{id}', [LabelController::class, 'show'])->name('label.show');
 Route::post('/logout',[AuthController::class, 'logout'])->name('logout');
 
 // Guest only — redirect ke dashboard kalau sudah login
@@ -122,6 +124,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/pengadaan/export/pdf',   [PengadaanController::class, 'exportPdf'])->name('pengadaan.pdf');
         Route::resource('pengadaan', PengadaanController::class);
         Route::patch('/pengadaan/{id}/status', [PengadaanController::class, 'updateStatus'])->name('pengadaan.status');
+        Route::get('/pengadaan/{id}/cetak-label', [PengadaanController::class, 'printLabel'])->name('pengadaan.print-label');
 
         // Laporan rekap
         Route::get('/laporan',              [LaporanController::class, 'index'])->name('laporan.index');

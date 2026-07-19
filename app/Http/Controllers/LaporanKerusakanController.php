@@ -308,10 +308,17 @@ class LaporanKerusakanController extends Controller
         ]);
     }
 
-    public function createGuru()
+    public function createGuru(Request $request)
     {
+        $prefill = [
+            'ruangan_id' => $request->query('ruangan_id'),
+            'barang_id'  => $request->query('barang_id'),
+            'label_id'   => $request->query('label_id'),
+        ];
+
         return view('laporan-kerusakan.create-guru', [
             'ruangans' => Ruangan::orderBy('nama_ruangan')->get(),
+            'prefill'  => $prefill,
         ]);
     }
 
