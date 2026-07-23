@@ -15,11 +15,6 @@ class LaporanController extends Controller
         return $this->buildView($request, 'laporan.index');
     }
 
-    public function indexWakil(Request $request)
-    {
-        return $this->buildView($request, 'laporan.index-wakil');
-    }
-
     private function buildView(Request $request, string $view)
     {
         $baseQuery = Barang::query();

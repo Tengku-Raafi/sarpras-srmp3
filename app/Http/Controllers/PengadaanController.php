@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\BarangLabel;
+use App\Models\Gudang;
 use App\Models\Kategori;
 use App\Models\PengadaanBarang;
 use App\Models\Ruangan;
@@ -16,7 +17,7 @@ class PengadaanController extends Controller
 {
     public function index(Request $request)
     {
-        $query = PengadaanBarang::with('kategori', 'barang', 'ruangan')
+        $query = PengadaanBarang::with('kategori', 'barang', 'ruangan', 'gudangAsal')
             ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
 
         if ($request->filled('status')) {
@@ -41,7 +42,8 @@ class PengadaanController extends Controller
     {
         $kategoris = Kategori::orderBy('nama_kategori')->get();
         $ruangans  = Ruangan::orderBy('nama_ruangan')->get();
-        return view('pengadaan.create', compact('kategoris', 'ruangans'));
+        $gudangs   = Gudang::orderBy('nama_gudang')->get();
+        return view('pengadaan.create', compact('kategoris', 'ruangans', 'gudangs'));
     }
 
     public function store(Request $request)
@@ -50,6 +52,7 @@ class PengadaanController extends Controller
             'kategori_id'       => 'required|exists:kategoris,id',
             'barang_id'         => 'required|exists:barangs,id',
             'ruangan_id'        => 'required|exists:ruangans,id',
+            'gudang_asal_id'    => 'required|exists:gudangs,id',
             'jumlah'            => 'required|integer|min:1',
             'tanggal_pengadaan' => 'required|date',
             'keterangan'        => 'nullable|string',
@@ -63,12 +66,26 @@ class PengadaanController extends Controller
             ]);
         }
 
+        $stokNganggurDiGudang = BarangLabel::where('barang_id', $barang->id)
+            ->where('gudang_id', $request->gudang_asal_id)
+            ->whereNull('ruangan_id')
+            ->count();
+
+        if ($stokNganggurDiGudang < $request->jumlah) {
+            $namaGudang = Gudang::find($request->gudang_asal_id)?->nama_gudang ?? 'gudang ini';
+            return back()->withInput()->withErrors([
+                'gudang_asal_id' => "Stok {$barang->nama_barang} di {$namaGudang} tidak cukup. " .
+                    "Tersedia di gudang tsb: {$stokNganggurDiGudang}, dibutuhkan: {$request->jumlah}."
+            ]);
+        }
+
         PengadaanBarang::create([
             'kode_pengadaan'    => PengadaanBarang::generateKode(),
             'barang_id'         => $request->barang_id,
             'nama_barang'       => $barang->nama_barang,
             'kategori_id'       => $request->kategori_id,
             'ruangan_id'        => $request->ruangan_id,
+            'gudang_asal_id'    => $request->gudang_asal_id,
             'jumlah'            => $request->jumlah,
             'tanggal_pengadaan' => $request->tanggal_pengadaan,
             'keterangan'        => $request->keterangan,
@@ -81,7 +98,7 @@ class PengadaanController extends Controller
 
     public function show($id)
     {
-        $pengadaan = PengadaanBarang::with('kategori', 'barang', 'ruangan')->findOrFail($id);
+        $pengadaan = PengadaanBarang::with('kategori', 'barang', 'ruangan', 'gudangAsal')->findOrFail($id);
         return view('pengadaan.show', compact('pengadaan'));
     }
 
@@ -96,11 +113,12 @@ class PengadaanController extends Controller
 
         $kategoris = Kategori::orderBy('nama_kategori')->get();
         $ruangans  = Ruangan::orderBy('nama_ruangan')->get();
+        $gudangs   = Gudang::orderBy('nama_gudang')->get();
         $barangs   = $pengadaan->kategori_id
             ? Barang::where('kategori_id', $pengadaan->kategori_id)->where('jumlah', '>', 0)->get()
             : collect();
 
-        return view('pengadaan.edit', compact('pengadaan', 'kategoris', 'barangs', 'ruangans'));
+        return view('pengadaan.edit', compact('pengadaan', 'kategoris', 'barangs', 'ruangans', 'gudangs'));
     }
 
     public function update(Request $request, $id)
@@ -116,6 +134,7 @@ class PengadaanController extends Controller
             'kategori_id'       => 'required|exists:kategoris,id',
             'barang_id'         => 'required|exists:barangs,id',
             'ruangan_id'        => 'required|exists:ruangans,id',
+            'gudang_asal_id'    => 'required|exists:gudangs,id',
             'jumlah'            => 'required|integer|min:1',
             'tanggal_pengadaan' => 'required|date',
             'keterangan'        => 'nullable|string',
@@ -129,11 +148,25 @@ class PengadaanController extends Controller
             ]);
         }
 
+        $stokNganggurDiGudang = BarangLabel::where('barang_id', $barang->id)
+            ->where('gudang_id', $request->gudang_asal_id)
+            ->whereNull('ruangan_id')
+            ->count();
+
+        if ($stokNganggurDiGudang < $request->jumlah) {
+            $namaGudang = Gudang::find($request->gudang_asal_id)?->nama_gudang ?? 'gudang ini';
+            return back()->withInput()->withErrors([
+                'gudang_asal_id' => "Stok {$barang->nama_barang} di {$namaGudang} tidak cukup. " .
+                    "Tersedia di gudang tsb: {$stokNganggurDiGudang}, dibutuhkan: {$request->jumlah}."
+            ]);
+        }
+
         $pengadaan->update([
             'barang_id'         => $request->barang_id,
             'nama_barang'       => $barang->nama_barang,
             'kategori_id'       => $request->kategori_id,
             'ruangan_id'        => $request->ruangan_id,
+            'gudang_asal_id'    => $request->gudang_asal_id,
             'jumlah'            => $request->jumlah,
             'tanggal_pengadaan' => $request->tanggal_pengadaan,
             'keterangan'        => $request->keterangan,
@@ -184,7 +217,7 @@ class PengadaanController extends Controller
     // Update Status
     public function updateStatus(Request $request, $id)
     {
-        $pengadaan = PengadaanBarang::with('barang')->findOrFail($id);
+        $pengadaan = PengadaanBarang::with('barang', 'gudangAsal')->findOrFail($id);
 
         $request->validate([
             'status' => 'required|in:diproses,selesai,dibatalkan',
@@ -219,8 +252,9 @@ class PengadaanController extends Controller
                     }
                     $barang->decrement('jumlah', $pengadaan->jumlah);
 
-                    // Tandai Label Nganggur
+                    // Tandai Label Nganggur — HARUS dari gudang asal yang dipilih
                     $labelNganggur = BarangLabel::where('barang_id', $barang->id)
+                        ->where('gudang_id', $pengadaan->gudang_asal_id)
                         ->whereNull('ruangan_id')
                         ->orderBy('urutan')
                         ->lockForUpdate()
@@ -228,9 +262,10 @@ class PengadaanController extends Controller
                         ->get();
 
                     if ($labelNganggur->count() < $pengadaan->jumlah) {
+                        $namaGudang = $pengadaan->gudangAsal->nama_gudang ?? 'gudang asal';
                         throw new \RuntimeException(
-                            "Label/unit {$barang->nama_barang} yang belum ditempatkan tidak cukup. " .
-                            "Tersedia: {$labelNganggur->count()}, dibutuhkan: {$pengadaan->jumlah}. " .
+                            "Label/unit {$barang->nama_barang} di {$namaGudang} tidak cukup. " .
+                            "Tersedia di gudang tsb: {$labelNganggur->count()}, dibutuhkan: {$pengadaan->jumlah}. " .
                             "Cek data label barang ini di menu Barang."
                         );
                     }
@@ -274,22 +309,37 @@ class PengadaanController extends Controller
         return back()->with('success', $pesan);
     }
 
-    // Barang By Kategori
-    public function barangByKategori($kategori_id)
+    // Barang By Kategori & Gudang
+    public function barangByKategori($kategori_id, $gudang_id)
     {
         $barangs = Barang::where('kategori_id', $kategori_id)
             ->where('jumlah', '>', 0)
             ->orderBy('nama_barang')
-            ->get(['id', 'nama_barang', 'kode_barang', 'jumlah']);
+            ->get(['id', 'nama_barang', 'kode_barang']);
 
-        return response()->json($barangs);
+        // Stok riil yang dipakai adalah unit BELUM ditempatkan (ruangan_id null)
+        // DI GUDANG yang dipilih — bukan jumlah total barang.
+        $result = $barangs->map(function ($b) use ($gudang_id) {
+            $stokDiGudang = BarangLabel::where('barang_id', $b->id)
+                ->where('gudang_id', $gudang_id)
+                ->whereNull('ruangan_id')
+                ->count();
+
+            return [
+                'id'          => $b->id,
+                'nama_barang' => $b->nama_barang,
+                'kode_barang' => $b->kode_barang,
+                'jumlah'      => $stokDiGudang,
+            ];
+        })->filter(fn($b) => $b['jumlah'] > 0)->values();
+
+        return response()->json($result);
     }
 
     // Export Excel
     public function exportExcel()
     {
-        $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan')->latest()->get();
-
+        $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan', 'gudangAsal')->latest()->get();
         $spreadsheet = PengadaanExcelBuilder::dataTable($pengadaans);
         $writer      = new Xlsx($spreadsheet);
 
@@ -331,7 +381,7 @@ class PengadaanController extends Controller
     // Export PDF
     public function exportPdf()
     {
-        $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan')->latest()->get();
+        $pengadaans = PengadaanBarang::with('kategori', 'barang', 'ruangan', 'gudangAsal')->latest()->get();
 
         $pdf = app('dompdf.wrapper')
             ->loadView('pengadaan.pdf', compact('pengadaans'))

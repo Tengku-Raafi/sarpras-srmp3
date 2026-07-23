@@ -12,6 +12,7 @@ class PengadaanBarang extends Model
         'nama_barang',
         'kategori_id',
         'ruangan_id',
+        'gudang_asal_id',
         'jumlah',
         'sumber_dana',
         'tanggal_pengadaan',
@@ -39,6 +40,11 @@ class PengadaanBarang extends Model
     public function ruangan()
     {
         return $this->belongsTo(Ruangan::class);
+    }
+
+    public function gudangAsal()
+    {
+        return $this->belongsTo(Gudang::class, 'gudang_asal_id');
     }
 
     // Status Badge

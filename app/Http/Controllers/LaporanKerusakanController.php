@@ -419,30 +419,6 @@ class LaporanKerusakanController extends Controller
             ->with('success', 'Laporan berhasil dihapus.');
     }
 
-    // Wakil Kepala
-    public function indexWakil(Request $request)
-    {
-        $query = LaporanKerusakan::with(['barang','ruangan','pelapor','konfirmator']);
-
-        if ($request->filled('status'))  $query->where('status', $request->status);
-        if ($request->filled('search')) {
-            $query->whereHas('barang', fn($q) =>
-                $q->where('nama_barang','like','%'.$request->search.'%')
-            );
-        }
-
-        return view('laporan-kerusakan.index-wakil', [
-            'laporans' => $query->latest()->paginate(10)->withQueryString()
-        ]);
-    }
-
-    public function showWakil($id)
-    {
-        return view('laporan-kerusakan.show-wakil', [
-            'laporan' => LaporanKerusakan::with(['barang','ruangan','barangLabel','pelapor','konfirmator'])->findOrFail($id)
-        ]);
-    }
-
     // Private
     private function validateLaporan(Request $request): array
     {

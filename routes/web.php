@@ -13,6 +13,7 @@ use App\Http\Controllers\{
     KategoriController,
     UserController,
     SchoolSettingController,
+    GudangController,
     ProfileController,
     LabelController
 };
@@ -108,6 +109,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/school-setting', [SchoolSettingController::class, 'edit'])->name('school-setting.edit');
         Route::put('/school-setting', [SchoolSettingController::class, 'update'])->name('school-setting.update');
 
+        // Kelola Gudang — bagian dari School Setting, bukan menu terpisah
+        Route::get('/gudang/{id}',        [GudangController::class, 'show'])->name('gudang.show');
+        Route::post('/gudang',            [GudangController::class, 'store'])->name('gudang.store');
+        Route::put('/gudang/{id}',        [GudangController::class, 'update'])->name('gudang.update');
+        Route::delete('/gudang/{id}',     [GudangController::class, 'destroy'])->name('gudang.destroy');
+
         // Laporan Kerusakan — static SEBELUM wildcard
         Route::get('/laporan-kerusakan/export/excel',      [LaporanKerusakanController::class, 'exportExcel'])->name('laporan-kerusakan.excel');
         Route::get('/laporan-kerusakan/{id}',              [LaporanKerusakanController::class, 'show'])->name('laporan-kerusakan.show');
@@ -119,7 +126,7 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/laporan-kerusakan/{id}/selesai',    [LaporanKerusakanController::class, 'selesai'])->name('laporan-kerusakan.selesai');
 
         // Pengadaan — static SEBELUM resource wildcard
-        Route::get('/pengadaan/barang-by-kategori/{kategori_id}', [PengadaanController::class, 'barangByKategori'])->name('pengadaan.barangByKategori');
+        Route::get('/pengadaan/barang-by-kategori/{kategori_id}/{gudang_id}', [PengadaanController::class, 'barangByKategori'])->name('pengadaan.barangByKategori');
         Route::get('/pengadaan/export/excel', [PengadaanController::class, 'exportExcel'])->name('pengadaan.excel');
         Route::get('/pengadaan/export/pdf',   [PengadaanController::class, 'exportPdf'])->name('pengadaan.pdf');
         Route::resource('pengadaan', PengadaanController::class);
@@ -150,21 +157,6 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/peminjaman-barang',        [PeminjamanController::class, 'storeGuru'])->name('peminjaman-barang.store');
         Route::get('/peminjaman-barang/{id}',    [PeminjamanController::class, 'showGuru'])->name('peminjaman-barang.show');
         Route::delete('/peminjaman-barang/{id}', [PeminjamanController::class, 'destroyGuru'])->name('peminjaman-barang.destroy');
-    });
-
-    // ── ADMIN ─────────────────────────────────────────────────
-    Route::middleware(['role:admin'])->group(function () {
-        Route::get('/konfirmasi-laporan',                [LaporanKerusakanController::class, 'indexWakil'])->name('konfirmasi-laporan.index');
-        Route::get('/konfirmasi-laporan/{id}',           [LaporanKerusakanController::class, 'showWakil'])->name('konfirmasi-laporan.show');
-        Route::patch('/konfirmasi-laporan/{id}',         [LaporanKerusakanController::class, 'konfirmasi'])->name('konfirmasi-laporan.konfirmasi');
-        Route::patch('/konfirmasi-laporan/{id}/selesai', [LaporanKerusakanController::class, 'selesai'])->name('konfirmasi-laporan.selesai');
-    });
-
-    // ── ADMIN (dulu khusus wakil kepala, sekarang disamakan) ───
-    Route::middleware(['role:admin'])->group(function () {
-        Route::get('/laporan-sarpras',              [LaporanController::class, 'indexWakil'])->name('laporan-sarpras.index');
-        Route::get('/laporan-sarpras/export-pdf',   [LaporanController::class, 'exportPdf'])->name('laporan-sarpras.pdf');
-        Route::get('/laporan-sarpras/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan-sarpras.excel');
     });
 
     // ── ADMIN ─────────────────────────────────────────────────

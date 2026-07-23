@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barang;
+use App\Models\Gudang;
 use App\Models\Kategori;
 use App\Support\BarangExcelBuilder;
 use Illuminate\Http\Request;
@@ -44,15 +45,23 @@ class BarangController extends Controller
     {
         $kategoris     = Kategori::orderBy('nama_kategori')->get();
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
+        $gudangs       = Gudang::orderBy('nama_gudang')->get();
 
-        return view('barang.create', compact('kategoris', 'kategoriAktif'));
+        return view('barang.create', compact('kategoris', 'kategoriAktif', 'gudangs'));
     }
 
     public function store(Request $request)
     {
+        // Kosongkan gudang_id kalau tidak dipilih, karena gudang bersifat opsional
+        // (tidak semua barang dari mitra wajib disimpan ke gudang dulu).
+        $request->merge([
+            'gudang_id' => $request->filled('gudang_id') ? $request->gudang_id : null,
+        ]);
+
         $data = $request->validate([
             'nama_barang'   => 'required|string|max:255',
             'kategori_id'   => 'required|exists:kategoris,id',
+            'gudang_id'     => 'nullable|exists:gudangs,id',
             'jumlah'        => 'required|integer|min:1',
             'kondisi'       => 'required|in:baik,perlu_perbaikan,rusak',
             'tanggal_masuk' => 'required|date',
@@ -64,10 +73,11 @@ class BarangController extends Controller
             'label.size' => 'Jumlah label harus sama dengan jumlah barang (:size unit).',
         ]);
 
-        $labels = $data['label'];
-        unset($data['label']);
+        $labels   = $data['label'];
+        $gudangId = $data['gudang_id'];
+        unset($data['label'], $data['gudang_id']);
 
-        $barang = DB::transaction(function () use ($data, $labels) {
+        $barang = DB::transaction(function () use ($data, $labels, $gudangId) {
             $data['kode_barang'] = Barang::generateKode();
             $barang = Barang::create($data);
 
@@ -76,6 +86,7 @@ class BarangController extends Controller
                     'urutan'     => $i + 1,
                     'kode_label' => $kodeLabel,
                     'kondisi'    => $data['kondisi'],
+                    'gudang_id'  => $gudangId,
                 ]);
             }
 

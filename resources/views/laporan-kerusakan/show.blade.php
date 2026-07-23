@@ -7,15 +7,9 @@
     <h1 class="page-title">Detail Laporan Kerusakan</h1>
     <p class="page-subtitle">{{ $laporan->kode_laporan }}</p>
   </div>
-  @if(auth()->user()->isAdmin())
-    <a href="{{ route('konfirmasi-laporan.index') }}" class="btn-outline-custom">
-      <i class="bi bi-arrow-left"></i> Kembali
-    </a>
-  @else
-    <a href="{{ route('laporan-kerusakan.index') }}" class="btn-outline-custom">
-      <i class="bi bi-arrow-left"></i> Kembali
-    </a>
-  @endif
+  <a href="{{ route('laporan-kerusakan.index') }}" class="btn-outline-custom">
+    <i class="bi bi-arrow-left"></i> Kembali
+  </a>
 </div>
 
 <div class="row g-4 anim anim-2">
@@ -126,7 +120,7 @@
         <div class="form-section-title">
           <i class="bi bi-check2-circle me-2" style="color:var(--primary)"></i>Konfirmasi Laporan
         </div>
-        <form method="POST" action="{{ route('konfirmasi-laporan.konfirmasi', $laporan->id) }}"
+        <form method="POST" action="{{ route('laporan-kerusakan.konfirmasi', $laporan->id) }}"
               id="formKonfirmasi">
           @csrf @method('PATCH')
           <input type="hidden" name="status" id="inputStatus" value="">

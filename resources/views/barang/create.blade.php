@@ -70,6 +70,42 @@
       @endif
     </div>
 
+    {{-- Gudang --}}
+    <div class="col-md-4">
+      <label class="form-label">Disimpan di Gudang</label>
+      <div class="cd-wrap {{ $errors->has('gudang_id') ? 'has-error' : '' }}" id="cd-gudang">
+        <input type="hidden" name="gudang_id" id="cd-gudang-val" value="{{ old('gudang_id') }}">
+        <div class="cd-trigger" id="cd-gudang-trigger" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-gudang-display" class="{{ old('gudang_id') ? 'cd-selected' : 'cd-placeholder' }}">
+            @if(old('gudang_id'))
+              {{ $gudangs->firstWhere('id', old('gudang_id'))?->nama_gudang ?? '-- Tidak Disimpan di Gudang --' }}
+            @else
+              -- Tidak Disimpan di Gudang --
+            @endif
+          </span>
+          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+        </div>
+        <div class="cd-menu" id="cd-gudang-menu" role="listbox">
+          <div class="cd-menu-header">Gudang (Opsional)</div>
+          <div class="cd-option {{ !old('gudang_id') ? 'selected' : '' }}"
+               data-val="" data-label="-- Tidak Disimpan di Gudang --" role="option">
+            <i class="bi bi-slash-circle" style="color:#9CA3AF;font-size:15px;opacity:.7"></i>
+            <span>Tidak Disimpan di Gudang</span>
+            <span class="cd-check">✓</span>
+          </div>
+          @foreach($gudangs as $g)
+            <div class="cd-option {{ old('gudang_id') == $g->id ? 'selected' : '' }}"
+                 data-val="{{ $g->id }}" data-label="{{ $g->nama_gudang }}" role="option">
+              <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+              <span>{{ $g->nama_gudang }}</span>
+              <span class="cd-check">✓</span>
+            </div>
+          @endforeach
+        </div>
+      </div>
+      @error('gudang_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+    </div>
+
     {{-- Jumlah --}}
     <div class="col-md-4">
       <label class="form-label">Jumlah <span class="text-danger">*</span></label>
@@ -187,6 +223,7 @@ const fpMasuk = flatpickr('#tanggal_masuk', {
 });
 
 initDropdown('cd-mitra-trigger', 'cd-mitra-menu', 'cd-mitra-display', 'cd-mitra-val');
+initDropdown('cd-gudang-trigger', 'cd-gudang-menu', 'cd-gudang-display', 'cd-gudang-val');
 initDropdown('cd-kondisi-trigger', 'cd-kondisi-menu', 'cd-kondisi-display', 'cd-kondisi-val');
 validateDropdownsOnSubmit('form-barang', ['cd-mitra-val', 'cd-kondisi-val']);
 

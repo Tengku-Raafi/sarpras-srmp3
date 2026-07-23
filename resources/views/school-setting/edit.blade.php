@@ -137,8 +137,118 @@
   </div>
 </div>
 
+{{-- Kelola Gudang — data transit stok, jarang berubah, cukup section kecil --}}
+<div class="row g-4 mt-1">
+  <div class="col-12 anim anim-4">
+    <div class="form-section-title mb-2">
+      <i class="bi bi-building me-2" style="color:var(--primary)"></i>Kelola Gudang
+    </div>
+    <p class="text-muted small mb-3">Gudang dipakai sebagai titik transit stok barang sebelum didistribusikan ke ruangan.</p>
+
+    <div class="table-card mb-3">
+      <table class="table-cards" style="font-size:13.5px">
+        <thead>
+          <tr>
+            <th>Nama Gudang</th>
+            <th>Keterangan</th>
+            <th style="width:110px">Barang</th>
+            <th style="width:170px">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse($gudangs as $g)
+            <tr id="gudang-row-{{ $g->id }}">
+              <td data-label="Nama Gudang">
+                <span class="gudang-display-{{ $g->id }}">{{ $g->nama_gudang }}</span>
+                <form method="POST" action="{{ route('gudang.update', $g->id) }}" id="gudang-form-{{ $g->id }}"
+                      class="gudang-edit-form-{{ $g->id }}" style="display:none">
+                  @csrf @method('PUT')
+                  <input type="text" name="nama_gudang" class="form-control form-control-sm mb-1" value="{{ $g->nama_gudang }}" required>
+                </form>
+              </td>
+              <td data-label="Keterangan">
+                <span class="gudang-ket-display-{{ $g->id }}">{{ $g->keterangan ?: '-' }}</span>
+                <input type="text" name="keterangan" form="gudang-form-{{ $g->id }}"
+                       class="form-control form-control-sm gudang-edit-ket-{{ $g->id }}" style="display:none"
+                       value="{{ $g->keterangan }}" placeholder="Keterangan (opsional)">
+              </td>
+              <td data-label="Barang">{{ $g->labels_count }} unit</td>
+              <td class="td-aksi" data-label="Aksi">
+                <div class="action-btns">
+                  <a href="{{ route('gudang.show', $g->id) }}" class="btn-icon btn-view" title="Detail">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <button type="button" class="btn-icon btn-edit" id="gudang-edit-{{ $g->id }}"
+                          onclick="toggleEditGudang({{ $g->id }})" title="Edit">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn-icon btn-edit" id="gudang-save-{{ $g->id }}"
+                          style="display:none" onclick="document.querySelector('.gudang-edit-form-{{ $g->id }}').submit()"
+                          title="Simpan">
+                    <i class="bi bi-check-lg"></i>
+                  </button>
+                  <form method="POST" action="{{ route('gudang.destroy', $g->id) }}" style="display:inline">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="btn-icon btn-delete"
+                            data-confirm="Yakin hapus gudang {{ $g->nama_gudang }}?"
+                            data-confirm-type="danger"
+                            data-confirm-title="Hapus Gudang"
+                            data-confirm-ok="Ya, Hapus"
+                            title="Hapus">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          @empty
+            <tr><td colspan="4" class="text-center text-muted">Belum ada gudang. Tambahkan di bawah.</td></tr>
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+
+    <div class="form-card" style="padding:18px">
+      <form method="POST" action="{{ route('gudang.store') }}" class="row g-2 align-items-end">
+        @csrf
+        <div class="col-md-4">
+          <label class="form-label small mb-1">Tambah Gudang Baru</label>
+          <input type="text" name="nama_gudang" class="form-control form-control-sm" placeholder="Contoh: Gudang Kantin" required>
+          @error('nama_gudang')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+        </div>
+        <div class="col-md-5">
+          <input type="text" name="keterangan" class="form-control form-control-sm" placeholder="Keterangan (opsional)">
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn-primary-custom btn-sm w-100">
+            <i class="bi bi-plus-lg"></i> Tambah
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 @push('scripts')
 <script>
+function toggleEditGudang(id) {
+  const display    = document.querySelector(`.gudang-display-${id}`);
+  const editForm   = document.querySelector(`.gudang-edit-form-${id}`);
+  const ketDisplay = document.querySelector(`.gudang-ket-display-${id}`);
+  const ketInput   = document.querySelector(`.gudang-edit-ket-${id}`);
+  const saveBtn    = document.getElementById(`gudang-save-${id}`);
+  const editBtn    = document.getElementById(`gudang-edit-${id}`);
+
+  const isEditing = editForm.style.display !== 'none';
+
+  display.style.display    = isEditing ? '' : 'none';
+  editForm.style.display    = isEditing ? 'none' : '';
+  ketDisplay.style.display = isEditing ? '' : 'none';
+  ketInput.style.display   = isEditing ? 'none' : '';
+  saveBtn.style.display     = isEditing ? 'none' : '';
+  editBtn.style.display     = isEditing ? '' : 'none';
+}
+
 function previewLogo(input) {
   if (input.files && input.files[0]) {
     const reader = new FileReader();

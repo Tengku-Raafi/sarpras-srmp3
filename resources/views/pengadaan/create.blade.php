@@ -52,13 +52,43 @@
       @error('kategori_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
+    {{-- Gudang Asal --}}
+    <div class="col-md-4">
+      <label class="form-label">Gudang Asal <span class="text-danger">*</span></label>
+      <div class="cd-wrap {{ $errors->has('gudang_asal_id') ? 'has-error' : '' }}" id="cd-gudang">
+        <input type="hidden" name="gudang_asal_id" id="cd-gudang-val" value="{{ old('gudang_asal_id') }}">
+        <div class="cd-trigger" id="cd-gudang-trigger" tabindex="0" role="combobox" aria-expanded="false">
+          <span id="cd-gudang-display" class="{{ old('gudang_asal_id') ? 'cd-selected' : 'cd-placeholder' }}">
+            @if(old('gudang_asal_id'))
+              {{ $gudangs->firstWhere('id', old('gudang_asal_id'))?->nama_gudang ?? '-- Pilih Gudang --' }}
+            @else
+              -- Pilih Gudang --
+            @endif
+          </span>
+          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+        </div>
+        <div class="cd-menu" id="cd-gudang-menu" role="listbox">
+          <div class="cd-menu-header">Gudang Asal</div>
+          @foreach($gudangs as $g)
+            <div class="cd-option {{ old('gudang_asal_id') == $g->id ? 'selected' : '' }}"
+                 data-val="{{ $g->id }}" data-label="{{ $g->nama_gudang }}" role="option">
+              <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+              <span>{{ $g->nama_gudang }}</span>
+              <span class="cd-check">✓</span>
+            </div>
+          @endforeach
+        </div>
+      </div>
+      @error('gudang_asal_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+    </div>
+
     {{-- Barang — custom dropdown popup dengan search --}}
     <div class="col-md-8">
       <label class="form-label">Nama Barang <span class="text-danger">*</span></label>
       <input type="hidden" name="barang_id" id="barang-val">
       <div class="cd-trigger" id="barang-trig" tabindex="0"
            style="cursor:pointer;user-select:none;color:rgba(100,100,100,.4)">
-        <span id="barang-disp" style="font-size:13.5px;font-weight:600">-- Pilih mitra dulu --</span>
+        <span id="barang-disp" style="font-size:13.5px;font-weight:600">-- Pilih mitra & gudang dulu --</span>
         <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
       </div>
       <div id="stokInfo" style="font-size:12px;color:var(--text-muted);margin-top:4px"></div>
@@ -155,7 +185,11 @@ flatpickr('#tanggal_pengadaan', {
 
 // Ruangan pakai initDropdown biasa
 initDropdown('cd-ruangan-trigger', 'cd-ruangan-menu', 'cd-ruangan-display', 'cd-ruangan-val');
-validateDropdownsOnSubmit('form-pengadaan', ['cd-mitra-val', 'cd-ruangan-val']);
+validateDropdownsOnSubmit('form-pengadaan', ['cd-mitra-val', 'cd-gudang-val', 'cd-ruangan-val']);
+
+// ── Dropdown Mitra & Gudang share loadBarang() — butuh keduanya terisi ──
+function currentKategoriId() { return document.getElementById('cd-mitra-val').value; }
+function currentGudangId()   { return document.getElementById('cd-gudang-val').value; }
 
 // ── Dropdown Mitra — init manual karena ada side effect loadBarang ──
 (function() {
@@ -220,7 +254,7 @@ validateDropdownsOnSubmit('form-pengadaan', ['cd-mitra-val', 'cd-ruangan-val']);
       val.value        = opt.dataset.val;
       trig.closest('.cd-wrap')?.classList.remove('has-error');
       closeMitra();
-      loadBarang(opt.dataset.val);
+      loadBarang(currentKategoriId(), currentGudangId());
     });
   });
 
@@ -229,6 +263,79 @@ validateDropdownsOnSubmit('form-pengadaan', ['cd-mitra-val', 'cd-ruangan-val']);
   }, { passive: true });
 
   trig._closeMenu = closeMitra;
+})();
+
+// ── Dropdown Gudang — init manual, sama seperti Mitra, juga trigger loadBarang ──
+(function() {
+  const trig  = document.getElementById('cd-gudang-trigger');
+  const menuEl = document.getElementById('cd-gudang-menu');
+  const disp  = document.getElementById('cd-gudang-display');
+  const val   = document.getElementById('cd-gudang-val');
+  if (!trig || !menuEl) return;
+
+  menuEl.style.position  = 'fixed';
+  menuEl.style.zIndex    = '99999';
+  menuEl.style.display   = 'none';
+  menuEl.style.opacity   = '1';
+  menuEl.style.transform = 'none';
+  menuEl.style.pointerEvents = 'all';
+  document.body.appendChild(menuEl);
+
+  const arrow = trig.querySelector('.cd-arrow');
+
+  function reposition() {
+    const r          = trig.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - r.bottom - 8;
+    const spaceAbove = r.top - 8;
+    menuEl.style.width = r.width + 'px';
+    menuEl.style.left  = r.left + 'px';
+    if (spaceBelow >= Math.min(200, spaceAbove)) {
+      menuEl.style.top    = (r.bottom + 4) + 'px';
+      menuEl.style.bottom = 'auto';
+    } else {
+      menuEl.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+      menuEl.style.top    = 'auto';
+    }
+  }
+
+  function openGudang() {
+    closeAllDropdowns();
+    reposition();
+    menuEl.style.display = 'block';
+    trig.classList.add('open');
+    if (arrow) arrow.style.transform = 'rotate(180deg)';
+  }
+
+  function closeGudang() {
+    menuEl.style.display = 'none';
+    trig.classList.remove('open');
+    if (arrow) arrow.style.transform = '';
+  }
+
+  trig.addEventListener('click', e => {
+    e.stopPropagation();
+    menuEl.style.display === 'block' ? closeGudang() : openGudang();
+  });
+
+  menuEl.querySelectorAll('.cd-option').forEach(opt => {
+    opt.addEventListener('click', e => {
+      e.stopPropagation();
+      menuEl.querySelectorAll('.cd-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      disp.textContent = opt.dataset.label;
+      disp.className   = 'cd-selected';
+      val.value        = opt.dataset.val;
+      trig.closest('.cd-wrap')?.classList.remove('has-error');
+      closeGudang();
+      loadBarang(currentKategoriId(), currentGudangId());
+    });
+  });
+
+  window.addEventListener('scroll', () => {
+    if (menuEl.style.display === 'block') reposition();
+  }, { passive: true });
+
+  trig._closeMenu = closeGudang;
 })();
 
 // ── Dropdown Barang — popup fixed dengan search ──────────────
@@ -337,7 +444,7 @@ document.addEventListener('click', e => {
   }
 });
 
-async function loadBarang(kategoriId) {
+async function loadBarang(kategoriId, gudangId) {
   barangVal.value = '';
   barangDisp.textContent = 'Memuat...';
   barangDisp.style.color = 'rgba(100,100,100,.4)';
@@ -346,18 +453,18 @@ async function loadBarang(kategoriId) {
   document.getElementById('jumlah').removeAttribute('max');
   barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Memuat...</div>';
 
-  if (!kategoriId) {
-    barangDisp.textContent = '-- Pilih mitra dulu --';
-    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Pilih mitra dulu</div>';
+  if (!kategoriId || !gudangId) {
+    barangDisp.textContent = '-- Pilih mitra & gudang dulu --';
+    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Pilih mitra & gudang dulu</div>';
     return;
   }
 
-  const res  = await fetch(`/pengadaan/barang-by-kategori/${kategoriId}`);
+  const res  = await fetch(`/pengadaan/barang-by-kategori/${kategoriId}/${gudangId}`);
   const data = await res.json();
 
   if (data.length === 0) {
     barangDisp.textContent = '-- Tidak ada barang --';
-    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF"><i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Tidak ada barang tersedia</div>';
+    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF"><i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Tidak ada stok nganggur untuk kombinasi mitra & gudang ini</div>';
     return;
   }
 
@@ -400,7 +507,8 @@ async function loadBarang(kategoriId) {
 
 document.addEventListener('DOMContentLoaded', () => {
   const oldKategori = '{{ old('kategori_id') }}';
-  if (oldKategori) loadBarang(oldKategori);
+  const oldGudang   = '{{ old('gudang_asal_id') }}';
+  if (oldKategori && oldGudang) loadBarang(oldKategori, oldGudang);
 });
 </script>
 @endpush
