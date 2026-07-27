@@ -178,7 +178,19 @@ class BarangController extends Controller
 
     public function destroy($id)
     {
-        $barang     = Barang::findOrFail($id);
+        $barang = Barang::findOrFail($id);
+
+        $pengadaanAktif = $barang->pengadaan()
+            ->whereIn('status', ['diajukan', 'diproses'])
+            ->count();
+
+        if ($pengadaanAktif > 0) {
+            return back()->with('error',
+                "Barang '{$barang->nama_barang}' tidak dapat dihapus karena masih memiliki " .
+                "{$pengadaanAktif} pengadaan aktif (diajukan/diproses). " .
+                "Selesaikan atau batalkan pengadaan tersebut terlebih dahulu.");
+        }
+
         $kategoriId = $barang->kategori_id;
         $barang->delete();
 

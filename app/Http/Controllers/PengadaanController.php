@@ -50,7 +50,7 @@ class PengadaanController extends Controller
     {
         // Kosongkan gudang_asal_id kalau tidak dipilih ("Tanpa Gudang"), karena
         // tidak semua barang wajib disimpan di gudang dulu sebelum diajukan
-        // pengadaan Ã¢â‚¬â€ unit yang gudang_id-nya null tetap harus bisa diproses.
+        // pengadaan — unit yang gudang_id-nya null tetap harus bisa diproses.
         $request->merge([
             'gudang_asal_id' => $request->filled('gudang_asal_id') ? $request->gudang_asal_id : null,
         ]);
@@ -139,7 +139,7 @@ class PengadaanController extends Controller
                 ->with('error', 'Pengadaan yang sudah diproses tidak dapat diedit.');
         }
 
-        // Kosongkan gudang_asal_id kalau tidak dipilih ("Tanpa Gudang") Ã¢â‚¬â€ sama
+        // Kosongkan gudang_asal_id kalau tidak dipilih ("Tanpa Gudang") — sama
         // seperti store(), supaya barang tanpa gudang tetap bisa diedit.
         $request->merge([
             'gudang_asal_id' => $request->filled('gudang_asal_id') ? $request->gudang_asal_id : null,
@@ -253,6 +253,13 @@ class PengadaanController extends Controller
 
         $statusSebelum = $pengadaan->status;
 
+        // Barang sudah dihapus (barang_id null karena nullOnDelete) tidak boleh diproses/disetujui
+        if ($request->status === 'diproses' && !$pengadaan->barang_id) {
+            return back()->with('error',
+                'Barang terkait pengadaan ini sudah dihapus dari sistem. ' .
+                'Pengadaan tidak dapat diproses dan sebaiknya dibatalkan.');
+        }
+
         try {
             DB::transaction(function () use ($request, $pengadaan, $statusSebelum) {
                 // Diterima
@@ -269,7 +276,7 @@ class PengadaanController extends Controller
                     }
                     $barang->decrement('jumlah', $pengadaan->jumlah);
 
-                    // Tandai Label Nganggur Ã¢â‚¬â€ HARUS dari gudang asal yang dipilih
+                    // Tandai Label Nganggur — HARUS dari gudang asal yang dipilih
                     $labelNganggur = BarangLabel::where('barang_id', $barang->id)
                         ->where('gudang_id', $pengadaan->gudang_asal_id)
                         ->whereNull('ruangan_id')
@@ -341,7 +348,7 @@ class PengadaanController extends Controller
             ->get(['id', 'nama_barang', 'kode_barang']);
 
         // Stok riil yang dipakai adalah unit BELUM ditempatkan (ruangan_id null)
-        // DI GUDANG yang dipilih (atau tanpa gudang) Ã¢â‚¬â€ bukan jumlah total barang.
+        // DI GUDANG yang dipilih (atau tanpa gudang) — bukan jumlah total barang.
         $result = $barangs->map(function ($b) use ($gudangId) {
             $stokDiGudang = BarangLabel::where('barang_id', $b->id)
                 ->where('gudang_id', $gudangId)
