@@ -83,7 +83,7 @@
   </div>
 
   {{-- Distribusi per Ruangan --}}
-  <div class="chart-card">
+  <div class="chart-card chart-card--scroll">
     <div class="chart-head">
       <div class="chart-title mb-0">Distribusi per Ruangan</div>
       <select class="filter-select" id="filterRuangan" style="font-size:12px">
@@ -93,7 +93,9 @@
         @endforeach
       </select>
     </div>
-    <div class="chart-canvas-wrap"><canvas id="chartRuangan"></canvas></div>
+    <div class="chart-canvas-wrap chart-canvas-wrap--scroll" id="chartRuanganWrap">
+      <canvas id="chartRuangan"></canvas>
+    </div>
   </div>
 </div>
 
@@ -275,6 +277,17 @@ function buildRuanganChart(data) {
   if (chartRuangan) chartRuangan.destroy();
   const total = data.reduce((s, r) => s + r.jumlah, 0);
   const c = themeColors();
+
+  // Tinggi menyesuaikan jumlah ruangan (min 340px, +32px per ruangan setelah 8 pertama)
+  // supaya label & bar tetap proporsional walau datanya banyak, lalu di-scroll dalam wrapper.
+  const wrap = document.getElementById('chartRuanganWrap');
+  const rowHeight = 32;
+  const minVisible = 8;
+  const dynamicHeight = data.length > minVisible
+    ? (data.length * rowHeight) + 40
+    : 340;
+  wrap.style.height = Math.max(dynamicHeight, 340) + 'px';
+
   chartRuangan = new Chart(document.getElementById('chartRuangan'), {
     type: 'bar',
     data: {
@@ -286,10 +299,11 @@ function buildRuanganChart(data) {
         hoverBackgroundColor: '#C0392B',
         borderRadius: 10,
         borderSkipped: false,
-        maxBarThickness: 64,
+        maxBarThickness: 24,
       }]
     },
     options: {
+      indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
@@ -297,14 +311,14 @@ function buildRuanganChart(data) {
         tooltip: tooltipConfig(total),
       },
       scales: {
-        y: {
+        x: {
           beginAtZero: true,
           grid: { color: c.grid },
           ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick }
         },
-        x: {
+        y: {
           grid: { display: false },
-          ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick, maxRotation: 30 }
+          ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick }
         }
       },
       animation: { duration: 500, easing: 'easeOutQuart' }

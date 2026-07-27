@@ -94,43 +94,45 @@
           </span>
         </span>
       </div>
-      <table class="table-cards">
-        <thead>
-          <tr>
-            <th>Kode</th>
-            <th>Nama Barang</th>
-            <th>Mitra</th>
-            <th>Jumlah</th>
-            <th>Tanggal</th>
-            <th>Keterangan</th>
-          </tr>
-        </thead>
-        <tbody>
-          @forelse($distribusi as $d)
+      <div style="max-height:340px;overflow-y:auto">
+        <table class="table-cards">
+          <thead>
             <tr>
-              <td data-label="Kode">
-                <a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
-                  {{ $d->kode_pengadaan }}
-                </a>
-              </td>
-              <td style="font-weight:700" data-label="Nama Barang">{{ $d->nama_barang }}</td>
-              <td data-label="Mitra">{{ $d->kategori->nama_kategori ?? '-' }}</td>
-              <td data-label="Jumlah">{{ number_format($d->jumlah) }} Unit</td>
-              <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</td>
-              <td style="color:var(--text-muted);font-size:13px" data-label="Keterangan">
-                {{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}
-              </td>
+              <th>Kode</th>
+              <th>Nama Barang</th>
+              <th>Mitra</th>
+              <th>Jumlah</th>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
             </tr>
-          @empty
-            <tr>
-              <td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">
-                <i class="bi bi-arrow-down-circle" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
-                Belum ada distribusi barang ke ruangan ini.
-              </td>
-            </tr>
-          @endforelse
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @forelse($distribusi as $d)
+              <tr>
+                <td data-label="Kode">
+                  <a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
+                    {{ $d->kode_pengadaan }}
+                  </a>
+                </td>
+                <td style="font-weight:700" data-label="Nama Barang">{{ $d->nama_barang }}</td>
+                <td data-label="Mitra">{{ $d->kategori->nama_kategori ?? '-' }}</td>
+                <td data-label="Jumlah">{{ number_format($d->jumlah) }} Unit</td>
+                <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</td>
+                <td style="color:var(--text-muted);font-size:13px" data-label="Keterangan">
+                  {{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}
+                </td>
+              </tr>
+            @empty
+              <tr>
+                <td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">
+                  <i class="bi bi-arrow-down-circle" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
+                  Belum ada distribusi barang ke ruangan ini.
+                </td>
+              </tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
