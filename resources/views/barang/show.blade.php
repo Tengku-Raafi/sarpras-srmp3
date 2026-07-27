@@ -161,11 +161,7 @@
           <div class="row g-2">
             @foreach($barang->labels as $label)
               <div class="col-md-6">
-                <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#F9FAFB;border:1px solid var(--border);border-radius:8px;min-width:0">
-                  <span style="flex-shrink:0;width:9px;height:9px;border-radius:50%;background:{{ $dotColor($label->kondisi) }}"></span>
-                  <span style="flex-shrink:0;width:46px;font-size:11px;font-weight:700;color:#6B7280">Unit {{ $label->urutan }}</span>
-                  <span style="font-size:12.5px;font-weight:600;color:#374151;word-break:break-all;min-width:0;overflow-wrap:anywhere">{{ $label->kode_label }}</span>
-                </div>
+                @include('barang.partials.label-unit-card', ['label' => $label, 'dotColor' => $dotColor])
               </div>
             @endforeach
           </div>
@@ -173,11 +169,7 @@
           <div class="row g-2">
             @foreach($barang->labels->take(2) as $label)
               <div class="col-md-6">
-                <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#F9FAFB;border:1px solid var(--border);border-radius:8px;min-width:0">
-                  <span style="flex-shrink:0;width:9px;height:9px;border-radius:50%;background:{{ $dotColor($label->kondisi) }}"></span>
-                  <span style="flex-shrink:0;width:46px;font-size:11px;font-weight:700;color:#6B7280">Unit {{ $label->urutan }}</span>
-                  <span style="font-size:12.5px;font-weight:600;color:#374151;word-break:break-all;min-width:0;overflow-wrap:anywhere">{{ $label->kode_label }}</span>
-                </div>
+                @include('barang.partials.label-unit-card', ['label' => $label, 'dotColor' => $dotColor])
               </div>
             @endforeach
           </div>
@@ -189,11 +181,7 @@
           <div class="row g-2">
             @foreach($barang->labels->slice(-2) as $label)
               <div class="col-md-6">
-                <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#F9FAFB;border:1px solid var(--border);border-radius:8px;min-width:0">
-                  <span style="flex-shrink:0;width:9px;height:9px;border-radius:50%;background:{{ $dotColor($label->kondisi) }}"></span>
-                  <span style="flex-shrink:0;width:46px;font-size:11px;font-weight:700;color:#6B7280">Unit {{ $label->urutan }}</span>
-                  <span style="font-size:12.5px;font-weight:600;color:#374151;word-break:break-all;min-width:0;overflow-wrap:anywhere">{{ $label->kode_label }}</span>
-                </div>
+                @include('barang.partials.label-unit-card', ['label' => $label, 'dotColor' => $dotColor])
               </div>
             @endforeach
           </div>

@@ -55,21 +55,32 @@
       @error('kategori_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
-    {{-- Gudang Asal --}}
+    {{-- Gudang Asal (opsional — barang yang tidak disimpan di gudang manapun tetap bisa diajukan) --}}
     <div class="col-md-4">
-      <label class="form-label">Gudang Asal <span class="text-danger">*</span></label>
+      @php $curGudangId = old('gudang_asal_id', $pengadaan->gudang_asal_id); @endphp
+      <label class="form-label">Gudang Asal</label>
       <div class="cd-wrap {{ $errors->has('gudang_asal_id') ? 'has-error' : '' }}" id="cd-gudang">
-        <input type="hidden" name="gudang_asal_id" id="cd-gudang-val" value="{{ old('gudang_asal_id', $pengadaan->gudang_asal_id) }}">
+        <input type="hidden" name="gudang_asal_id" id="cd-gudang-val" value="{{ $curGudangId }}">
         <div class="cd-trigger" id="cd-gudang-trigger" tabindex="0" role="combobox" aria-expanded="false">
           <span id="cd-gudang-display" class="cd-selected">
-            {{ $gudangs->firstWhere('id', old('gudang_asal_id', $pengadaan->gudang_asal_id))?->nama_gudang ?? '-- Pilih Gudang --' }}
+            @if($curGudangId)
+              {{ $gudangs->firstWhere('id', $curGudangId)?->nama_gudang ?? '-- Pilih Gudang --' }}
+            @else
+              Tanpa Gudang (Stok Langsung)
+            @endif
           </span>
           <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
         </div>
         <div class="cd-menu" id="cd-gudang-menu" role="listbox">
-          <div class="cd-menu-header">Gudang Asal</div>
+          <div class="cd-menu-header">Gudang Asal (Opsional)</div>
+          <div class="cd-option {{ !$curGudangId ? 'selected' : '' }}"
+               data-val="" data-label="Tanpa Gudang (Stok Langsung)" role="option">
+            <i class="bi bi-slash-circle" style="color:#9CA3AF;font-size:15px;opacity:.7"></i>
+            <span>Tanpa Gudang (Stok Langsung)</span>
+            <span class="cd-check">✓</span>
+          </div>
           @foreach($gudangs as $g)
-            <div class="cd-option {{ old('gudang_asal_id', $pengadaan->gudang_asal_id) == $g->id ? 'selected' : '' }}"
+            <div class="cd-option {{ $curGudangId == $g->id ? 'selected' : '' }}"
                  data-val="{{ $g->id }}" data-label="{{ $g->nama_gudang }}" role="option">
               <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
               <span>{{ $g->nama_gudang }}</span>
@@ -233,8 +244,9 @@ async function loadBarang(kategoriId, gudangId, selectedId = null) {
   const stokInfo = document.getElementById('stokInfo');
   select.innerHTML = '<option value="">Memuat...</option>';
   stokInfo.textContent = '';
-  if (!kategoriId || !gudangId) { select.innerHTML = '<option value="">-- Pilih mitra & gudang dulu --</option>'; return; }
-  const res  = await fetch(`/pengadaan/barang-by-kategori/${kategoriId}/${gudangId}`);
+  if (!kategoriId) { select.innerHTML = '<option value="">-- Pilih mitra dulu --</option>'; return; }
+  const gudangParam = gudangId || 'none';
+  const res  = await fetch(`/pengadaan/barang-by-kategori/${kategoriId}/${gudangParam}`);
   const data = await res.json();
   if (data.length === 0) { select.innerHTML = '<option value="">Tidak ada stok nganggur untuk kombinasi ini</option>'; return; }
   select.innerHTML = '<option value="">-- Pilih Barang --</option>' +
@@ -255,7 +267,7 @@ function setStok(select) {
 document.addEventListener('DOMContentLoaded', () => {
   const kategoriId = document.getElementById('cd-mitra-val').value;
   const gudangId   = document.getElementById('cd-gudang-val').value;
-  if (kategoriId && gudangId) loadBarang(kategoriId, gudangId);
+  if (kategoriId) loadBarang(kategoriId, gudangId);
   else {
     const barangSelect = document.getElementById('barang_id');
     if (barangSelect.value) setStok(barangSelect);

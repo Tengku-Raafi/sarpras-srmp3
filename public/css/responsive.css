@@ -191,6 +191,13 @@
   }
 }
 
+/* ── Label per Unit (barang/edit): kondisi & gudang turun jadi 1 kolom di HP ── */
+@media (max-width: 560px) {
+  .label-unit-bottom { grid-template-columns: 1fr; }
+  .label-unit-top { flex-wrap: wrap; }
+  .label-unit-top .label-input { flex: 1 1 100%; min-width: 0; }
+}
+
 /* ── Banner status pengadaan: tombol Terima/Tolak tidak meluber ── */
 @media (max-width: 768px) {
   .pengadaan-status-banner { flex-wrap: wrap; }

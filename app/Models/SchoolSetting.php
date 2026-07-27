@@ -16,7 +16,7 @@ class SchoolSetting extends Model
         'telepon',
     ];
 
-    // Ambil setting — selalu row pertama
+    // Ambil setting Ã¢â‚¬â€ selalu row pertama
     public static function get(): self
     {
         return self::firstOrCreate([], [

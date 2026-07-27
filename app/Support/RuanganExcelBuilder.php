@@ -9,7 +9,7 @@ use PhpOffice\PhpSpreadsheet\Style\Color;
 
 class RuanganExcelBuilder
 {
-    /** Laporan data ruangan — dipakai oleh RuanganController::exportExcel(). */
+    /** Laporan data ruangan Ã¢â‚¬â€ dipakai oleh RuanganController::exportExcel(). */
     public static function dataTable(Collection $ruangans, ?string $jenisAktif): Spreadsheet
     {
         $spreadsheet = new Spreadsheet();
@@ -36,7 +36,7 @@ class RuanganExcelBuilder
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
             count($headers),
-            'LAPORAN DATA RUANGAN — SRMP 3 PEKANBARU',
+            'LAPORAN DATA RUANGAN Ã¢â‚¬â€ SRMP 3 PEKANBARU',
             $infoLine,
             $summaryLine
         );

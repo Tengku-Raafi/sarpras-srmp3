@@ -125,9 +125,10 @@
   </div>
   <p class="page-subtitle" style="margin:0 0 12px">
     Kalau jumlah barang ditambah, label unit baru otomatis dibuat mengikuti pola.
-    Kalau dikurangi, label unit paling akhir akan dihapus. Kondisi tiap unit bisa
-    diatur sendiri-sendiri di sebelah kanan — kondisi utama barang di atas akan
-    otomatis mengikuti kondisi terburuk dari semua unitnya.
+    Kalau dikurangi, label unit paling akhir akan dihapus. Kondisi dan gudang
+    tiap unit bisa diatur sendiri-sendiri di bawah label — kondisi utama barang
+    di atas akan otomatis mengikuti kondisi terburuk dari semua unitnya. Unit
+    tanpa gudang tetap bisa diajukan pengadaan seperti biasa.
   </p>
   @error('label')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
   <div id="label-list" style="max-height:50vh;overflow-y:auto;padding-right:6px"></div>
@@ -157,11 +158,25 @@ initDropdown('cd-kondisi-trigger',  'cd-kondisi-menu',  'cd-kondisi-display',  '
 // Label per unit
 const OLD_LABELS   = @json(old('label', []));
 const OLD_KONDISI  = @json(old('label_kondisi', []));
+const OLD_GUDANG   = @json(old('gudang_label', []));
 const SAVED_LABELS  = @json($barang->labels->pluck('kode_label')->values());
 const SAVED_KONDISI = @json($barang->labels->pluck('kondisi')->values());
+const SAVED_GUDANG  = @json($barang->labels->pluck('gudang_id')->values());
+const GUDANGS = @json($gudangs->map(fn($g) => ['id' => (string) $g->id, 'nama' => $g->nama_gudang])->values());
 const initialLabels  = OLD_LABELS.length ? OLD_LABELS : SAVED_LABELS;
 const initialKondisi = OLD_KONDISI.length ? OLD_KONDISI : SAVED_KONDISI;
-let labelValues = initialLabels.map((v, i) => ({ value: v, edited: true, kondisi: initialKondisi[i] || 'baik' }));
+const initialGudang  = OLD_GUDANG.length ? OLD_GUDANG : SAVED_GUDANG;
+let labelValues = initialLabels.map((v, i) => ({
+  value: v, edited: true,
+  kondisi: initialKondisi[i] || 'baik',
+  gudang: initialGudang[i] ? String(initialGudang[i]) : '',
+}));
+
+function gudangNama(id) {
+  if (!id) return 'Tanpa Gudang';
+  const g = GUDANGS.find(x => x.id === String(id));
+  return g ? g.nama : 'Tanpa Gudang';
+}
 
 // Mitra terkunci
 const MITRA_TETAP = @json($barang->kategori->nama_kategori ?? '');
@@ -198,6 +213,10 @@ function renderLabelList() {
     const idx = +inp.id.replace('cd-unitkondisi-val-', '');
     if (labelValues[idx]) labelValues[idx].kondisi = inp.value;
   });
+  wrap.querySelectorAll('[id^="cd-unitgudang-val-"]').forEach(inp => {
+    const idx = +inp.id.replace('cd-unitgudang-val-', '');
+    if (labelValues[idx]) labelValues[idx].gudang = inp.value;
+  });
 
   wrap.innerHTML = '';
 
@@ -206,39 +225,71 @@ function renderLabelList() {
     const current = labelValues[idx];
     const val     = (current && current.edited) ? current.value : defaultLabel(i);
     const kondisi = current ? current.kondisi : 'baik';
-    labelValues[idx] = { value: val, edited: current ? current.edited : false, kondisi };
+    const gudang  = current ? (current.gudang || '') : '';
+    labelValues[idx] = { value: val, edited: current ? current.edited : false, kondisi, gudang };
 
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:8px';
+    row.className = 'label-unit-row';
     row.innerHTML = `
-      <span style="flex-shrink:0;width:52px;font-size:12px;font-weight:700;color:#6B7280">Unit ${i}</span>
-      <input type="text" name="label[]" class="form-control label-input" data-idx="${idx}"
-             value="${val.replace(/"/g, '&quot;')}" required style="flex:1;min-width:0">
-      <div class="cd-wrap" style="flex:0 0 190px">
-        <input type="hidden" name="label_kondisi[]" id="cd-unitkondisi-val-${idx}" value="${kondisi}">
-        <div class="cd-trigger" id="cd-unitkondisi-trigger-${idx}" tabindex="0" role="combobox" aria-expanded="false">
-          <span id="cd-unitkondisi-display-${idx}" class="cd-selected" style="display:flex;align-items:center;gap:6px">
-            <span style="width:8px;height:8px;border-radius:50%;background:${KONDISI_DOTS[kondisi]};flex-shrink:0"></span>
-            ${KONDISI_LABELS[kondisi]}
-          </span>
-          <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+      <div class="label-unit-top">
+        <span class="label-unit-badge">Unit ${i}</span>
+        <input type="text" name="label[]" class="form-control label-input" data-idx="${idx}"
+               value="${val.replace(/"/g, '&quot;')}" required style="flex:1;min-width:0">
+      </div>
+      <div class="label-unit-bottom">
+        <div class="cd-wrap">
+          <span class="label-unit-field-label">Kondisi</span>
+          <input type="hidden" name="label_kondisi[]" id="cd-unitkondisi-val-${idx}" value="${kondisi}">
+          <div class="cd-trigger" id="cd-unitkondisi-trigger-${idx}" tabindex="0" role="combobox" aria-expanded="false">
+            <span id="cd-unitkondisi-display-${idx}" class="cd-selected" style="display:flex;align-items:center;gap:6px">
+              <span style="width:8px;height:8px;border-radius:50%;background:${KONDISI_DOTS[kondisi]};flex-shrink:0"></span>
+              ${KONDISI_LABELS[kondisi]}
+            </span>
+            <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
+          </div>
+          <div class="cd-menu" id="cd-unitkondisi-menu-${idx}" role="listbox">
+            <div class="cd-menu-header">Kondisi Unit</div>
+            <div class="cd-option ${kondisi === 'baik' ? 'selected' : ''}" data-val="baik" data-label="Baik" role="option">
+              <span class="cd-dot" style="background:#16A34A"></span>
+              <span>Baik</span>
+              <span class="cd-check">✓</span>
+            </div>
+            <div class="cd-option ${kondisi === 'perlu_perbaikan' ? 'selected' : ''}" data-val="perlu_perbaikan" data-label="Perlu Perbaikan" role="option">
+              <span class="cd-dot" style="background:#D97706"></span>
+              <span>Perlu Perbaikan</span>
+              <span class="cd-check">✓</span>
+            </div>
+            <div class="cd-option ${kondisi === 'rusak' ? 'selected' : ''}" data-val="rusak" data-label="Rusak" role="option">
+              <span class="cd-dot" style="background:#DC2626"></span>
+              <span>Rusak</span>
+              <span class="cd-check">✓</span>
+            </div>
+          </div>
         </div>
-        <div class="cd-menu" id="cd-unitkondisi-menu-${idx}" role="listbox">
-          <div class="cd-menu-header">Kondisi Unit</div>
-          <div class="cd-option ${kondisi === 'baik' ? 'selected' : ''}" data-val="baik" data-label="Baik" role="option">
-            <span class="cd-dot" style="background:#16A34A"></span>
-            <span>Baik</span>
-            <span class="cd-check">✓</span>
+        <div class="cd-wrap">
+          <span class="label-unit-field-label">Gudang</span>
+          <input type="hidden" name="gudang_label[]" id="cd-unitgudang-val-${idx}" value="${gudang}">
+          <div class="cd-trigger" id="cd-unitgudang-trigger-${idx}" tabindex="0" role="combobox" aria-expanded="false">
+            <span id="cd-unitgudang-display-${idx}" class="${gudang ? 'cd-selected' : 'cd-placeholder'}" style="display:flex;align-items:center;gap:6px">
+              <i class="bi bi-building" style="font-size:12px;opacity:.6"></i>
+              ${gudangNama(gudang)}
+            </span>
+            <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
           </div>
-          <div class="cd-option ${kondisi === 'perlu_perbaikan' ? 'selected' : ''}" data-val="perlu_perbaikan" data-label="Perlu Perbaikan" role="option">
-            <span class="cd-dot" style="background:#D97706"></span>
-            <span>Perlu Perbaikan</span>
-            <span class="cd-check">✓</span>
-          </div>
-          <div class="cd-option ${kondisi === 'rusak' ? 'selected' : ''}" data-val="rusak" data-label="Rusak" role="option">
-            <span class="cd-dot" style="background:#DC2626"></span>
-            <span>Rusak</span>
-            <span class="cd-check">✓</span>
+          <div class="cd-menu" id="cd-unitgudang-menu-${idx}" role="listbox">
+            <div class="cd-menu-header">Gudang Unit</div>
+            <div class="cd-option ${!gudang ? 'selected' : ''}" data-val="" data-label="Tanpa Gudang" role="option">
+              <i class="bi bi-slash-circle" style="color:#9CA3AF;font-size:14px;opacity:.7"></i>
+              <span>Tanpa Gudang</span>
+              <span class="cd-check">✓</span>
+            </div>
+            ${GUDANGS.map(g => `
+              <div class="cd-option ${gudang === g.id ? 'selected' : ''}" data-val="${g.id}" data-label="${g.nama}" role="option">
+                <i class="bi bi-building" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+                <span>${g.nama}</span>
+                <span class="cd-check">✓</span>
+              </div>
+            `).join('')}
           </div>
         </div>
       </div>
@@ -269,6 +320,28 @@ function renderLabelList() {
         const disp = document.getElementById(`cd-unitkondisi-display-${idx}`);
         if (disp) {
           disp.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${KONDISI_DOTS[val]};flex-shrink:0"></span>${KONDISI_LABELS[val]}`;
+          disp.style.display = 'flex';
+          disp.style.alignItems = 'center';
+          disp.style.gap = '6px';
+        }
+      });
+    });
+
+    initDropdown(
+      `cd-unitgudang-trigger-${idx}`,
+      `cd-unitgudang-menu-${idx}`,
+      `cd-unitgudang-display-${idx}`,
+      `cd-unitgudang-val-${idx}`
+    );
+    const trigGudang = document.getElementById(`cd-unitgudang-menu-${idx}`);
+    trigGudang?.querySelectorAll('.cd-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const val = opt.dataset.val;
+        labelValues[idx] = { ...labelValues[idx], gudang: val };
+        const disp = document.getElementById(`cd-unitgudang-display-${idx}`);
+        if (disp) {
+          disp.innerHTML = `<i class="bi bi-building" style="font-size:12px;opacity:.6"></i>${gudangNama(val)}`;
+          disp.className = val ? 'cd-selected' : 'cd-placeholder';
           disp.style.display = 'flex';
           disp.style.alignItems = 'center';
           disp.style.gap = '6px';

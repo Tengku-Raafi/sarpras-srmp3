@@ -48,11 +48,18 @@ class PengadaanController extends Controller
 
     public function store(Request $request)
     {
+        // Kosongkan gudang_asal_id kalau tidak dipilih ("Tanpa Gudang"), karena
+        // tidak semua barang wajib disimpan di gudang dulu sebelum diajukan
+        // pengadaan Ã¢â‚¬â€ unit yang gudang_id-nya null tetap harus bisa diproses.
+        $request->merge([
+            'gudang_asal_id' => $request->filled('gudang_asal_id') ? $request->gudang_asal_id : null,
+        ]);
+
         $request->validate([
             'kategori_id'       => 'required|exists:kategoris,id',
             'barang_id'         => 'required|exists:barangs,id',
             'ruangan_id'        => 'required|exists:ruangans,id',
-            'gudang_asal_id'    => 'required|exists:gudangs,id',
+            'gudang_asal_id'    => 'nullable|exists:gudangs,id',
             'jumlah'            => 'required|integer|min:1',
             'tanggal_pengadaan' => 'required|date',
             'keterangan'        => 'nullable|string',
@@ -72,7 +79,9 @@ class PengadaanController extends Controller
             ->count();
 
         if ($stokNganggurDiGudang < $request->jumlah) {
-            $namaGudang = Gudang::find($request->gudang_asal_id)?->nama_gudang ?? 'gudang ini';
+            $namaGudang = $request->gudang_asal_id
+                ? (Gudang::find($request->gudang_asal_id)?->nama_gudang ?? 'gudang ini')
+                : 'Tanpa Gudang (Stok Langsung)';
             return back()->withInput()->withErrors([
                 'gudang_asal_id' => "Stok {$barang->nama_barang} di {$namaGudang} tidak cukup. " .
                     "Tersedia di gudang tsb: {$stokNganggurDiGudang}, dibutuhkan: {$request->jumlah}."
@@ -130,11 +139,17 @@ class PengadaanController extends Controller
                 ->with('error', 'Pengadaan yang sudah diproses tidak dapat diedit.');
         }
 
+        // Kosongkan gudang_asal_id kalau tidak dipilih ("Tanpa Gudang") Ã¢â‚¬â€ sama
+        // seperti store(), supaya barang tanpa gudang tetap bisa diedit.
+        $request->merge([
+            'gudang_asal_id' => $request->filled('gudang_asal_id') ? $request->gudang_asal_id : null,
+        ]);
+
         $request->validate([
             'kategori_id'       => 'required|exists:kategoris,id',
             'barang_id'         => 'required|exists:barangs,id',
             'ruangan_id'        => 'required|exists:ruangans,id',
-            'gudang_asal_id'    => 'required|exists:gudangs,id',
+            'gudang_asal_id'    => 'nullable|exists:gudangs,id',
             'jumlah'            => 'required|integer|min:1',
             'tanggal_pengadaan' => 'required|date',
             'keterangan'        => 'nullable|string',
@@ -154,7 +169,9 @@ class PengadaanController extends Controller
             ->count();
 
         if ($stokNganggurDiGudang < $request->jumlah) {
-            $namaGudang = Gudang::find($request->gudang_asal_id)?->nama_gudang ?? 'gudang ini';
+            $namaGudang = $request->gudang_asal_id
+                ? (Gudang::find($request->gudang_asal_id)?->nama_gudang ?? 'gudang ini')
+                : 'Tanpa Gudang (Stok Langsung)';
             return back()->withInput()->withErrors([
                 'gudang_asal_id' => "Stok {$barang->nama_barang} di {$namaGudang} tidak cukup. " .
                     "Tersedia di gudang tsb: {$stokNganggurDiGudang}, dibutuhkan: {$request->jumlah}."
@@ -252,7 +269,7 @@ class PengadaanController extends Controller
                     }
                     $barang->decrement('jumlah', $pengadaan->jumlah);
 
-                    // Tandai Label Nganggur — HARUS dari gudang asal yang dipilih
+                    // Tandai Label Nganggur Ã¢â‚¬â€ HARUS dari gudang asal yang dipilih
                     $labelNganggur = BarangLabel::where('barang_id', $barang->id)
                         ->where('gudang_id', $pengadaan->gudang_asal_id)
                         ->whereNull('ruangan_id')
@@ -262,7 +279,9 @@ class PengadaanController extends Controller
                         ->get();
 
                     if ($labelNganggur->count() < $pengadaan->jumlah) {
-                        $namaGudang = $pengadaan->gudangAsal->nama_gudang ?? 'gudang asal';
+                        $namaGudang = $pengadaan->gudang_asal_id
+                            ? ($pengadaan->gudangAsal->nama_gudang ?? 'gudang asal')
+                            : 'Tanpa Gudang (Stok Langsung)';
                         throw new \RuntimeException(
                             "Label/unit {$barang->nama_barang} di {$namaGudang} tidak cukup. " .
                             "Tersedia di gudang tsb: {$labelNganggur->count()}, dibutuhkan: {$pengadaan->jumlah}. " .
@@ -312,16 +331,20 @@ class PengadaanController extends Controller
     // Barang By Kategori & Gudang
     public function barangByKategori($kategori_id, $gudang_id)
     {
+        // 'none' = filter khusus "Tanpa Gudang" (unit yang gudang_id-nya null).
+        // Dipakai karena parameter route tidak bisa kosong.
+        $gudangId = ($gudang_id === 'none' || $gudang_id === '0') ? null : $gudang_id;
+
         $barangs = Barang::where('kategori_id', $kategori_id)
             ->where('jumlah', '>', 0)
             ->orderBy('nama_barang')
             ->get(['id', 'nama_barang', 'kode_barang']);
 
         // Stok riil yang dipakai adalah unit BELUM ditempatkan (ruangan_id null)
-        // DI GUDANG yang dipilih — bukan jumlah total barang.
-        $result = $barangs->map(function ($b) use ($gudang_id) {
+        // DI GUDANG yang dipilih (atau tanpa gudang) Ã¢â‚¬â€ bukan jumlah total barang.
+        $result = $barangs->map(function ($b) use ($gudangId) {
             $stokDiGudang = BarangLabel::where('barang_id', $b->id)
-                ->where('gudang_id', $gudang_id)
+                ->where('gudang_id', $gudangId)
                 ->whereNull('ruangan_id')
                 ->count();
 

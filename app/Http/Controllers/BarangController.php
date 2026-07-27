@@ -52,8 +52,6 @@ class BarangController extends Controller
 
     public function store(Request $request)
     {
-        // Kosongkan gudang_id kalau tidak dipilih, karena gudang bersifat opsional
-        // (tidak semua barang dari mitra wajib disimpan ke gudang dulu).
         $request->merge([
             'gudang_id' => $request->filled('gudang_id') ? $request->gudang_id : null,
         ]);
@@ -102,7 +100,7 @@ class BarangController extends Controller
     {
         $barang = Barang::with([
             'kategori',
-            'labels',
+            'labels.gudang',
             'laporanKerusakan' => fn($q) => $q->with(['ruangan', 'barangLabel'])->latest(),
             'pengadaan' => fn($q) => $q->with('ruangan')->where('status', 'selesai')->latest(),
         ])->findOrFail($id);
@@ -114,12 +112,19 @@ class BarangController extends Controller
     {
         $barang    = Barang::with('labels')->findOrFail($id);
         $kategoris = Kategori::orderBy('nama_kategori')->get();
-        return view('barang.edit', compact('barang', 'kategoris'));
+        $gudangs   = Gudang::orderBy('nama_gudang')->get();
+        return view('barang.edit', compact('barang', 'kategoris', 'gudangs'));
     }
 
     public function update(Request $request, $id)
     {
         $barang = Barang::findOrFail($id);
+
+        $request->merge([
+            'gudang_label' => collect($request->input('gudang_label', []))
+                ->map(fn($v) => $v === '' ? null : $v)
+                ->all(),
+        ]);
 
         $data = $request->validate([
             'nama_barang'      => 'required|string|max:255',
@@ -132,23 +137,31 @@ class BarangController extends Controller
             'label.*'          => 'required|string|max:191',
             'label_kondisi'    => 'required|array|size:' . (int) $request->input('jumlah', 1),
             'label_kondisi.*'  => 'required|in:baik,perlu_perbaikan,rusak',
+            'gudang_label'     => 'nullable|array|size:' . (int) $request->input('jumlah', 1),
+            'gudang_label.*'   => 'nullable|exists:gudangs,id',
         ], [
             'label.size'          => 'Jumlah label harus sama dengan jumlah barang (:size unit).',
             'label_kondisi.size'  => 'Jumlah kondisi unit harus sama dengan jumlah barang (:size unit).',
+            'gudang_label.size'   => 'Jumlah gudang unit harus sama dengan jumlah barang (:size unit).',
         ]);
 
         $labels       = $data['label'];
         $labelKondisi = $data['label_kondisi'];
-        unset($data['label'], $data['label_kondisi']);
+        $labelGudang  = $data['gudang_label'] ?? [];
+        unset($data['label'], $data['label_kondisi'], $data['gudang_label']);
 
-        DB::transaction(function () use ($barang, $data, $labels, $labelKondisi) {
+        DB::transaction(function () use ($barang, $data, $labels, $labelKondisi, $labelGudang) {
             $barang->update($data);
 
             // Sinkronkan Label
             foreach ($labels as $i => $kodeLabel) {
                 $barang->labels()->updateOrCreate(
                     ['urutan' => $i + 1],
-                    ['kode_label' => $kodeLabel, 'kondisi' => $labelKondisi[$i]]
+                    [
+                        'kode_label' => $kodeLabel,
+                        'kondisi'    => $labelKondisi[$i],
+                        'gudang_id'  => $labelGudang[$i] ?? null,
+                    ]
                 );
             }
             // Hapus Sisa Label

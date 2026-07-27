@@ -314,6 +314,47 @@ span.flatpickr-weekday {
 /* form-card harus overflow visible supaya dropdown tidak terpotong */
 .form-card { overflow: visible; }
 
+/* ── LABEL PER UNIT — kartu per unit (label + kondisi + gudang) ──
+   Dipakai di barang/edit (dan bisa dipakai ulang di barang/create). Dibuat
+   dalam bentuk kartu bertumpuk supaya di layar sempit tiap kolom bisa
+   turun ke bawah tanpa memaksa lebar tetap seperti sebelumnya. */
+.label-unit-row {
+  border: 1.5px solid var(--border, #EAECF0);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: #FBFBFC;
+}
+.label-unit-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.label-unit-badge {
+  flex-shrink: 0;
+  width: 56px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6B7280;
+}
+.label-unit-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.label-unit-field-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #9CA3AF;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 4px;
+  display: block;
+}
+[data-theme="dark"] .label-unit-row { background: #162032; border-color: #2D3748; }
+[data-theme="dark"] .label-unit-badge { color: #9CA3AF; }
+
 /* ── DARK MODE — Custom Dropdown ─────────────────────────── */
 [data-theme="dark"] .cd-trigger {
   background: #0F172A;
@@ -402,3 +443,55 @@ span.flatpickr-weekday {
 /* ── Notif popup animations ──────────────────────────────── */
 @keyframes slideUpIn    { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
 @keyframes slideDownOut { from{opacity:1;transform:translateY(0)}    to{opacity:0;transform:translateY(40px)} }
+
+/* ── Label per Unit — barang/show: kartu unit dibuat 2 baris ──
+   Baris atas (dot + Unit N + badge Gudang) terpisah dari baris kode label,
+   supaya kode label yang panjang & tanpa spasi selalu dapat lebar penuh
+   untuk wrap dan tidak dipepetkan sampai wrap per-huruf oleh badge gudang. */
+.label-unit-view-card {
+  padding: 10px 12px;
+  background: #F9FAFB;
+  border: 1px solid var(--border, #EAECF0);
+  border-radius: 8px;
+  min-width: 0;
+  height: 100%;
+}
+.label-unit-view-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-bottom: 6px;
+}
+.label-unit-view-dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.label-unit-view-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6B7280;
+}
+.label-unit-view-gudang {
+  margin-left: auto;
+  font-size: 10.5px !important;
+  padding: 3px 8px !important;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.label-unit-view-code {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #374151;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+[data-theme="dark"] .label-unit-view-card { background: #162032; border-color: #2D3748; }
+[data-theme="dark"] .label-unit-view-badge { color: #9CA3AF; }
+[data-theme="dark"] .label-unit-view-code { color: #E5E7EB; }

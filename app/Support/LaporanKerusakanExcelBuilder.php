@@ -33,7 +33,7 @@ class LaporanKerusakanExcelBuilder
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
             count($headers),
-            'LAPORAN KERUSAKAN BARANG SARANA DAN PRASARANA — SRMP 3 PEKANBARU',
+            'LAPORAN KERUSAKAN BARANG SARANA DAN PRASARANA Ã¢â‚¬â€ SRMP 3 PEKANBARU',
             $infoLine,
             $summaryLine
         );
