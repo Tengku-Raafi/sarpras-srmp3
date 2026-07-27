@@ -122,10 +122,8 @@
 }
 
 /* Chart dengan jumlah kategori dinamis (mis. distribusi per ruangan):
-   card induk dibatasi tingginya, wrapper canvas boleh lebih tinggi dan discroll,
-   supaya banyaknya ruangan tidak membuat layout dashboard melorot ke bawah. */
-.chart-card:has(.chart-canvas-wrap--scroll),
-.chart-card--scroll { max-height: 420px; }
+   wrapper canvas tetap fixed tinggi (rapi, tidak melar), sedang canvas
+   di dalamnya boleh lebih tinggi dan discroll vertikal saat ruangan banyak. */
 .chart-canvas-wrap--scroll {
   overflow-y: auto;
   overflow-x: hidden;
@@ -137,8 +135,6 @@
 
 @media (max-width: 768px) {
   .chart-canvas-wrap { height: 260px; }
-  .chart-card:has(.chart-canvas-wrap--scroll),
-  .chart-card--scroll { max-height: 340px; }
   /* Toolbar chart (judul + filter) menumpuk rapi */
   .chart-head { flex-direction: column; align-items: stretch; }
   .chart-head .filter-select { width: 100%; }

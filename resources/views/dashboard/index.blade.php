@@ -83,7 +83,7 @@
   </div>
 
   {{-- Distribusi per Ruangan --}}
-  <div class="chart-card chart-card--scroll">
+  <div class="chart-card">
     <div class="chart-head">
       <div class="chart-title mb-0">Distribusi per Ruangan</div>
       <select class="filter-select" id="filterRuangan" style="font-size:12px">
@@ -278,17 +278,23 @@ function buildRuanganChart(data) {
   const total = data.reduce((s, r) => s + r.jumlah, 0);
   const c = themeColors();
 
-  // Tinggi menyesuaikan jumlah ruangan (min 340px, +32px per ruangan setelah 8 pertama)
-  // supaya label & bar tetap proporsional walau datanya banyak, lalu di-scroll dalam wrapper.
+  // Wrapper tetap fixed height (rapi, tidak melar). Canvas di dalamnya yang
+  // tingginya menyesuaikan jumlah ruangan (agar bar tidak gepeng), lalu
+  // wrapper men-scroll canvas tsb secara vertikal jika lebih tinggi dari area.
   const wrap = document.getElementById('chartRuanganWrap');
-  const rowHeight = 32;
+  const canvas = document.getElementById('chartRuangan');
+  const rowHeight = 34;
   const minVisible = 8;
-  const dynamicHeight = data.length > minVisible
-    ? (data.length * rowHeight) + 40
-    : 340;
-  wrap.style.height = Math.max(dynamicHeight, 340) + 'px';
+  const wrapHeight = 340;
+  const canvasHeight = data.length > minVisible
+    ? (data.length * rowHeight)
+    : wrapHeight;
 
-  chartRuangan = new Chart(document.getElementById('chartRuangan'), {
+  wrap.style.height = wrapHeight + 'px';
+  canvas.style.height = canvasHeight + 'px';
+  canvas.style.minHeight = '100%';
+
+  chartRuangan = new Chart(canvas, {
     type: 'bar',
     data: {
       labels: data.map(r => r.nama),
