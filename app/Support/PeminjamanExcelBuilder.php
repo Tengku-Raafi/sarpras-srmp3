@@ -32,7 +32,7 @@ class PeminjamanExcelBuilder
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
             count($headers),
-            'LAPORAN DATA PEMINJAMAN BARANG Ã¢â‚¬â€ SRMP 3 PEKANBARU',
+            'LAPORAN DATA PEMINJAMAN BARANG — SRMP 3 PEKANBARU',
             $infoLine,
             $summaryLine
         );

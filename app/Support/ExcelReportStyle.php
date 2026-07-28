@@ -17,7 +17,7 @@ class ExcelReportStyle
     public const BORDER      = 'EAECF0';
     public const FONT        = 'Times New Roman';
 
-    /** Warna badge status generik Ã¢â‚¬â€ dipetakan per kondisi/status di controller masing-masing. */
+    /** Warna badge status generik — dipetakan per kondisi/status di controller masing-masing. */
     public static function badgeColor(string $key): array
     {
         return match ($key) {
@@ -29,7 +29,7 @@ class ExcelReportStyle
         };
     }
 
-    /** Set font default di seluruh sheet Ã¢â‚¬â€ panggil sekali setelah bikin Spreadsheet. */
+    /** Set font default di seluruh sheet — panggil sekali setelah bikin Spreadsheet. */
     public static function baseFont(Spreadsheet $spreadsheet): void
     {
         $spreadsheet->getDefaultStyle()->getFont()->setName(self::FONT)->setSize(10.5);

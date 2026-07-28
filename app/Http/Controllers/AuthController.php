@@ -95,7 +95,7 @@ class AuthController extends Controller
 
     // Reset Password
 
-    // Step 1 Ã¢â‚¬â€ Verifikasi email + NIP/NIK
+    // Step 1 — Verifikasi email + NIP/NIK
     public function checkEmail(Request $request)
     {
         $request->validate([
@@ -129,7 +129,7 @@ class AuthController extends Controller
             ->with('verified_identitas', $request->identitas);
     }
 
-    // Step 2 Ã¢â‚¬â€ Reset password (hanya jika sudah lolos verifikasi step 1)
+    // Step 2 — Reset password (hanya jika sudah lolos verifikasi step 1)
     public function resetDirect(Request $request)
     {
         $request->validate([

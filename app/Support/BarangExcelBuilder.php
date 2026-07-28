@@ -14,7 +14,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 
 class BarangExcelBuilder
 {
-    /** Laporan data barang Ã¢â‚¬â€ dipakai oleh BarangController::exportExcel(). */
+    /** Laporan data barang — dipakai oleh BarangController::exportExcel(). */
     public static function dataTable(Collection $barangs, ?Kategori $kategoriAktif): Spreadsheet
     {
         $spreadsheet = new Spreadsheet();
@@ -38,7 +38,7 @@ class BarangExcelBuilder
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
             count($headers),
-            'LAPORAN DATA BARANG SARANA DAN PRASARANA Ã¢â‚¬â€ SRMP 3 PEKANBARU',
+            'LAPORAN DATA BARANG SARANA DAN PRASARANA — SRMP 3 PEKANBARU',
             $infoLine,
             $summaryLine
         );

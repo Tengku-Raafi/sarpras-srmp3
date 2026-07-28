@@ -31,7 +31,7 @@ class PengadaanExcelBuilder
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
             count($headers),
-            'LAPORAN PENGADAAN BARANG Ã¢â‚¬â€ SRMP 3 PEKANBARU',
+            'LAPORAN PENGADAAN BARANG — SRMP 3 PEKANBARU',
             $infoLine,
             $summaryLine
         );
