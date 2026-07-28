@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\PengadaanBarang;
 use App\Models\Ruangan;
+use App\Support\RuanganDbrExcelBuilder;
 use App\Support\RuanganExcelBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class RuanganController extends Controller
@@ -39,6 +42,8 @@ class RuanganController extends Controller
         ]);
 
         Ruangan::create($data);
+
+        ActivityLog::catat('created', 'Ruangan', "Menambahkan ruangan '{$data['nama_ruangan']}' ({$data['kode_ruangan']})");
 
         return redirect()->route('ruangan.index')
             ->with('success', 'Ruangan berhasil ditambahkan.');
@@ -77,6 +82,8 @@ class RuanganController extends Controller
 
         $ruangan->update($data);
 
+        ActivityLog::catat('updated', 'Ruangan', "Mengubah data ruangan '{$ruangan->nama_ruangan}'");
+
         return redirect()->route('ruangan.show', $ruangan->id)
             ->with('success', 'Ruangan berhasil diperbarui.');
     }
@@ -93,7 +100,10 @@ class RuanganController extends Controller
             );
         }
 
+        $namaRuangan = $ruangan->nama_ruangan;
         $ruangan->delete();
+
+        ActivityLog::catat('deleted', 'Ruangan', "Menghapus ruangan '{$namaRuangan}'");
 
         return redirect()->route('ruangan.index')
             ->with('success', 'Ruangan berhasil dihapus.');
@@ -114,6 +124,75 @@ class RuanganController extends Controller
 
         $slug     = $request->filled('jenis') ? $request->jenis : 'semua';
         $namaFile = "ruangan_{$slug}_" . date('Ymd') . '.xlsx';
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $namaFile, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    // Export DBR (Daftar Barang Ruangan) per ruangan
+    public function exportDbr($id)
+    {
+        $ruangan = Ruangan::findOrFail($id);
+
+        $distribusi = PengadaanBarang::with(['barang', 'kategori'])
+            ->where('ruangan_id', $id)
+            ->where('status', 'selesai')
+            ->latest()
+            ->get();
+
+        $spreadsheet = RuanganDbrExcelBuilder::build($ruangan, $distribusi);
+        $writer      = new Xlsx($spreadsheet);
+
+        $slug     = Str::slug($ruangan->nama_ruangan);
+        $namaFile = "dbr_{$slug}_" . date('Ymd') . '.xlsx';
+
+        ActivityLog::catat('exported', 'Ruangan', "Mengekspor DBR ruangan '{$ruangan->nama_ruangan}' ke Excel");
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, $namaFile, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    // Export DBR (Daftar Barang Ruangan) SEMUA ruangan sekaligus — 1 file, tiap ruangan jadi 1 sheet
+    public function exportDbrAll(Request $request)
+    {
+        $ruangans = Ruangan::query()
+            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
+            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
+                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+            ->orderBy('nama_ruangan')
+            ->get();
+
+        if ($ruangans->isEmpty()) {
+            return back()->with('error', 'Tidak ada data ruangan untuk diekspor.');
+        }
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
+        $spreadsheet->removeSheetByIndex(0); // sheet kosong bawaan, tiap ruangan bikin sheet sendiri
+
+        foreach ($ruangans as $ruangan) {
+            $distribusi = PengadaanBarang::with(['barang', 'kategori'])
+                ->where('ruangan_id', $ruangan->id)
+                ->where('status', 'selesai')
+                ->latest()
+                ->get();
+
+            RuanganDbrExcelBuilder::addSheet($spreadsheet, $ruangan, $distribusi);
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        $writer   = new Xlsx($spreadsheet);
+        $slug     = $request->filled('jenis') ? $request->jenis : 'semua';
+        $namaFile = "dbr_{$slug}_" . date('Ymd') . '.xlsx';
+
+        ActivityLog::catat('exported', 'Ruangan', "Mengekspor DBR seluruh ruangan ({$ruangans->count()} ruangan) ke Excel");
 
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');

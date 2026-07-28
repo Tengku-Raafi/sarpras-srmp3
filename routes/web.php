@@ -15,7 +15,8 @@ use App\Http\Controllers\{
     SchoolSettingController,
     GudangController,
     ProfileController,
-    LabelController
+    LabelController,
+    ActivityLogController
 };
 use Illuminate\Support\Facades\Route;
 
@@ -52,8 +53,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/ruangan', [RuanganController::class, 'index'])->name('ruangan.index');
 
     Route::middleware(['role:admin'])->group(function () {
-        Route::get('/ruangan/export/excel', [RuanganController::class, 'exportExcel'])->name('ruangan.export.excel');
-        Route::get('/ruangan/export/pdf',   [RuanganController::class, 'exportPdf'])->name('ruangan.export.pdf');
+        Route::get('/ruangan/export/excel',    [RuanganController::class, 'exportExcel'])->name('ruangan.export.excel');
+        Route::get('/ruangan/export/pdf',      [RuanganController::class, 'exportPdf'])->name('ruangan.export.pdf');
+        Route::get('/ruangan/export/dbr-all',  [RuanganController::class, 'exportDbrAll'])->name('ruangan.export.dbr.all');
         Route::get('/ruangan/create',    [RuanganController::class, 'create'])->name('ruangan.create');
         Route::post('/ruangan',          [RuanganController::class, 'store'])->name('ruangan.store');
         Route::get('/ruangan/{id}/edit', [RuanganController::class, 'edit'])->name('ruangan.edit');
@@ -61,6 +63,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/ruangan/{id}',   [RuanganController::class, 'destroy'])->name('ruangan.destroy');
     });
 
+    Route::get('/ruangan/{id}/export/dbr', [RuanganController::class, 'exportDbr'])->name('ruangan.export.dbr');
     Route::get('/ruangan/{id}', [RuanganController::class, 'show'])->name('ruangan.show');
 
     // ── BARANG ────────────────────────────────────────────────
@@ -137,6 +140,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/laporan',              [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('/laporan/export-pdf',   [LaporanController::class, 'exportPdf'])->name('laporan.pdf');
         Route::get('/laporan/export-excel', [LaporanController::class, 'exportExcel'])->name('laporan.excel');
+
+        // Riwayat Aktivitas
+        Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
     });
 
     // ── PEMOHON (guru / wali / staff) ───────────────────────

@@ -41,7 +41,7 @@ class DashboardController extends Controller
             'rusak'     => Barang::where('kondisi', 'rusak')->count(),
         ];
 
-        $distribusiRuangan = PengadaanBarang::with('ruangan')
+        $distribusiRuanganAll = PengadaanBarang::with('ruangan')
             ->where('status', 'selesai')
             ->whereNotNull('ruangan_id')
             ->get()
@@ -50,15 +50,19 @@ class DashboardController extends Controller
                 'nama'   => $items->first()->ruangan->nama_ruangan ?? '-',
                 'jumlah' => $items->sum('jumlah'),
             ])
+            ->sortByDesc('jumlah')
             ->values()
             ->toArray();
 
-        if (empty($distribusiRuangan)) {
-            $distribusiRuangan = Ruangan::all()
+        if (empty($distribusiRuanganAll)) {
+            $distribusiRuanganAll = Ruangan::all()
                 ->map(fn($r) => ['nama' => $r->nama_ruangan, 'jumlah' => 0])
                 ->values()
                 ->toArray();
         }
+
+        // Default tampilan chart: 5 ruangan dengan barang terbanyak
+        $distribusiRuangan = array_slice($distribusiRuanganAll, 0, 5);
 
         $laporanTerbaru = LaporanKerusakan::with('barang')
             ->latest()->take(6)->get();
@@ -68,7 +72,7 @@ class DashboardController extends Controller
             ->latest()->take(6)->get();
 
         return view('dashboard.index', compact(
-            'stats', 'kondisiChart', 'distribusiRuangan', 'laporanTerbaru', 'peminjamanAktif'
+            'stats', 'kondisiChart', 'distribusiRuangan', 'distribusiRuanganAll', 'laporanTerbaru', 'peminjamanAktif'
         ));
     }
 

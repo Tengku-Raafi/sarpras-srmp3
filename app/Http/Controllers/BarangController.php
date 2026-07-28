@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Barang;
 use App\Models\Gudang;
 use App\Models\Kategori;
@@ -91,6 +92,8 @@ class BarangController extends Controller
             return $barang;
         });
 
+        ActivityLog::catat('created', 'Barang', "Menambahkan barang '{$barang->nama_barang}' ({$data['jumlah']} unit)");
+
         return redirect()
             ->route('barang.index', ['kategori' => $data['kategori_id']])
             ->with('success', 'Barang berhasil ditambahkan.');
@@ -171,6 +174,8 @@ class BarangController extends Controller
             $barang->recalcKondisiFromLabels();
         });
 
+        ActivityLog::catat('updated', 'Barang', "Mengubah data barang '{$barang->nama_barang}'");
+
         return redirect()
             ->route('barang.show', $barang->id)
             ->with('success', 'Barang berhasil diperbarui.');
@@ -192,7 +197,10 @@ class BarangController extends Controller
         }
 
         $kategoriId = $barang->kategori_id;
+        $namaBarang = $barang->nama_barang;
         $barang->delete();
+
+        ActivityLog::catat('deleted', 'Barang', "Menghapus barang '{$namaBarang}'");
 
         return redirect()
             ->route('barang.index', ['kategori' => $kategoriId])

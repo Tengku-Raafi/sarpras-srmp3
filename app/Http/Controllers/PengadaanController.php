@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Barang;
 use App\Models\BarangLabel;
 use App\Models\Gudang;
@@ -88,7 +89,7 @@ class PengadaanController extends Controller
             ]);
         }
 
-        PengadaanBarang::create([
+        $pengadaan = PengadaanBarang::create([
             'kode_pengadaan'    => PengadaanBarang::generateKode(),
             'barang_id'         => $request->barang_id,
             'nama_barang'       => $barang->nama_barang,
@@ -100,6 +101,9 @@ class PengadaanController extends Controller
             'keterangan'        => $request->keterangan,
             'status'            => 'diajukan',
         ]);
+
+        ActivityLog::catat('created', 'Pengadaan',
+            "Mengajukan pengadaan '{$pengadaan->kode_pengadaan}' - {$barang->nama_barang} ({$request->jumlah} unit)");
 
         return redirect()->route('pengadaan.index')
             ->with('success', 'Pengadaan berhasil diajukan.');
@@ -189,6 +193,8 @@ class PengadaanController extends Controller
             'keterangan'        => $request->keterangan,
         ]);
 
+        ActivityLog::catat('updated', 'Pengadaan', "Mengubah data pengadaan '{$pengadaan->kode_pengadaan}'");
+
         return redirect()->route('pengadaan.show', $pengadaan->id)
             ->with('success', 'Pengadaan berhasil diperbarui.');
     }
@@ -208,6 +214,10 @@ class PengadaanController extends Controller
 
         // Kembalikan Stok
         if ($pengadaan->status === 'diproses' && $pengadaan->barang_id) {
+            $kodePengadaan = $pengadaan->kode_pengadaan;
+            $namaBarang    = $pengadaan->barang->nama_barang ?? 'barang';
+            $jumlah        = $pengadaan->jumlah;
+
             DB::transaction(function () use ($pengadaan) {
                 $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                 if ($barang) {
@@ -216,16 +226,22 @@ class PengadaanController extends Controller
                 $pengadaan->delete();
             });
 
+            ActivityLog::catat('deleted', 'Pengadaan',
+                "Menghapus pengadaan '{$kodePengadaan}', stok {$namaBarang} dikembalikan {$jumlah} unit");
+
             return redirect()->route('pengadaan.index')
                 ->with('success',
                     'Pengadaan dihapus. Stok ' .
-                    ($pengadaan->barang->nama_barang ?? 'barang') .
-                    ' telah dikembalikan sebanyak ' . $pengadaan->jumlah . ' unit.'
+                    $namaBarang .
+                    ' telah dikembalikan sebanyak ' . $jumlah . ' unit.'
                 );
         }
 
         // Hapus Langsung
+        $kodePengadaan = $pengadaan->kode_pengadaan;
         $pengadaan->delete();
+
+        ActivityLog::catat('deleted', 'Pengadaan', "Menghapus pengadaan '{$kodePengadaan}'");
 
         return redirect()->route('pengadaan.index')
             ->with('success', 'Pengadaan berhasil dihapus.');
@@ -331,6 +347,9 @@ class PengadaanController extends Controller
                             : 'Pengadaan dibatalkan.',
             default      => 'Status berhasil diperbarui.',
         };
+
+        ActivityLog::catat('updated', 'Pengadaan',
+            "Mengubah status pengadaan '{$pengadaan->kode_pengadaan}' dari '{$statusSebelum}' ke '{$request->status}'");
 
         return back()->with('success', $pesan);
     }

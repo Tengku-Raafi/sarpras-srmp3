@@ -418,6 +418,11 @@ function showNotifPopup(count, msg) {
     <button class="btn-theme-toggle" id="btnTheme" type="button" title="Ganti tema">
       <i class="bi bi-moon-fill" id="themeIcon"></i>
     </button>
+    @if(auth()->user()->isAdmin())
+      <a href="{{ route('activity-log.index') }}" class="btn-theme-toggle" title="Riwayat Aktivitas">
+        <i class="bi bi-clock-history"></i>
+      </a>
+    @endif
     <button class="topbar-bell-btn" id="bellBtn" type="button">
       <i class="bi bi-bell"></i>
       @if($notifList->count() > 0)

@@ -36,6 +36,10 @@
          style="color:#C0392B;border-color:#FECACA">
         <i class="bi bi-file-earmark-pdf"></i> PDF
       </a>
+      <a href="{{ route('ruangan.export.dbr.all', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
+         style="color:#2563EB;border-color:#BFDBFE" title="Export DBR semua ruangan (1 file, tiap ruangan 1 sheet)">
+        <i class="bi bi-file-earmark-spreadsheet"></i> DBR Semua
+      </a>
       @endif
       <div class="search-wrap">
         <i class="bi bi-search"></i>

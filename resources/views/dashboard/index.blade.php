@@ -87,15 +87,14 @@
     <div class="chart-head">
       <div class="chart-title mb-0">Distribusi per Ruangan</div>
       <select class="filter-select" id="filterRuangan" style="font-size:12px">
+        <option value="top5">Top 5 Terbanyak</option>
         <option value="all">Semua Ruangan</option>
-        @foreach($distribusiRuangan as $r)
+        @foreach($distribusiRuanganAll as $r)
           <option value="{{ $r['nama'] }}">{{ $r['nama'] }}</option>
         @endforeach
       </select>
     </div>
-    <div class="chart-canvas-wrap chart-canvas-wrap--scroll" id="chartRuanganWrap">
-      <canvas id="chartRuangan"></canvas>
-    </div>
+    <div class="chart-canvas-wrap" id="chartRuanganWrap"><canvas id="chartRuangan"></canvas></div>
   </div>
 </div>
 
@@ -177,7 +176,8 @@
 @push('scripts')
 <script>
 const kondisiData = @json($kondisiChart);
-const ruanganData = @json($distribusiRuangan);
+const ruanganTop5 = @json($distribusiRuangan);
+const ruanganAll  = @json($distribusiRuanganAll);
 
 // Helper: baca warna dari tema aktif (sinkron light/dark) 
 function themeColors() {
@@ -260,7 +260,12 @@ new Chart(document.getElementById('chartKondisi'), {
       y: {
         beginAtZero: true,
         grid: { color: c1.grid },
-        ticks: { font: { family: 'Nunito', weight: '600' }, color: c1.tick, stepSize: 1 }
+        ticks: {
+          font: { family: 'Nunito', weight: '600' },
+          color: c1.tick,
+          precision: 0,     // pastikan tick tetap bilangan bulat
+          maxTicksLimit: 6  // biar jumlah garis tetap rapi walau datanya makin besar
+        }
       },
       x: {
         grid: { display: false },
@@ -271,28 +276,34 @@ new Chart(document.getElementById('chartKondisi'), {
   }
 });
 
-// ── Chart 2: Distribusi Ruangan ───────────────────────────────
+// ── Chart 2: Distribusi Ruangan (default: top 5 terbanyak, bisa difilter) ──
+// Bentuk & gaya disamakan dengan chart Kondisi Barang (bar vertikal,
+// rounded, maxBarThickness), hanya warnanya abu-abu solid.
 let chartRuangan;
 function buildRuanganChart(data) {
   if (chartRuangan) chartRuangan.destroy();
   const total = data.reduce((s, r) => s + r.jumlah, 0);
-  const c = themeColors();
+  const c2 = themeColors();
 
-  // Wrapper tetap fixed height (rapi, tidak melar). Canvas di dalamnya yang
-  // tingginya menyesuaikan jumlah ruangan (agar bar tidak gepeng), lalu
-  // wrapper men-scroll canvas tsb secara vertikal jika lebih tinggi dari area.
   const wrap = document.getElementById('chartRuanganWrap');
   const canvas = document.getElementById('chartRuangan');
-  const rowHeight = 34;
-  const minVisible = 8;
-  const wrapHeight = 340;
-  const canvasHeight = data.length > minVisible
-    ? (data.length * rowHeight)
-    : wrapHeight;
+  const barSlot = 90;       // lebar minimum per bar agar tetap enak dilihat
+  const maxVisible = 6;     // di atas ini, canvas melebar & wrapper di-scroll horizontal
 
-  wrap.style.height = wrapHeight + 'px';
-  canvas.style.height = canvasHeight + 'px';
-  canvas.style.minHeight = '100%';
+  if (data.length > maxVisible) {
+    wrap.style.overflowX = 'auto';
+    wrap.style.overflowY = 'hidden';
+    canvas.style.position = 'static';
+    canvas.style.height = '100%';
+    canvas.style.width = Math.max(data.length * barSlot, wrap.clientWidth) + 'px';
+  } else {
+    wrap.style.overflowX = 'hidden';
+    wrap.style.overflowY = 'hidden';
+    canvas.style.position = 'absolute';
+    canvas.style.inset = '0';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+  }
 
   chartRuangan = new Chart(canvas, {
     type: 'bar',
@@ -302,14 +313,13 @@ function buildRuanganChart(data) {
         label: 'Jumlah Barang',
         data: data.map(r => r.jumlah),
         backgroundColor: '#B0BEC5',
-        hoverBackgroundColor: '#C0392B',
+        hoverBackgroundColor: '#90A4AE',
         borderRadius: 10,
         borderSkipped: false,
-        maxBarThickness: 24,
+        maxBarThickness: 80,
       }]
     },
     options: {
-      indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
@@ -317,25 +327,38 @@ function buildRuanganChart(data) {
         tooltip: tooltipConfig(total),
       },
       scales: {
-        x: {
-          beginAtZero: true,
-          grid: { color: c.grid },
-          ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick }
-        },
         y: {
+          beginAtZero: true,
+          grid: { color: c2.grid },
+          ticks: {
+            font: { family: 'Nunito', weight: '600' },
+            color: c2.tick,
+            precision: 0,
+            maxTicksLimit: 6
+          }
+        },
+        x: {
           grid: { display: false },
-          ticks: { font: { family: 'Nunito', weight: '600' }, color: c.tick }
+          ticks: { font: { family: 'Nunito', weight: '700' }, color: c2.tick }
         }
       },
-      animation: { duration: 500, easing: 'easeOutQuart' }
+      animation: { duration: 800, easing: 'easeOutQuart' }
     }
   });
 }
-buildRuanganChart(ruanganData);
+
+// Tampilan awal: top 5 ruangan dengan barang terbanyak
+buildRuanganChart(ruanganTop5);
 
 document.getElementById('filterRuangan').addEventListener('change', function() {
   const val = this.value;
-  buildRuanganChart(val === 'all' ? ruanganData : ruanganData.filter(r => r.nama === val));
+  if (val === 'top5') {
+    buildRuanganChart(ruanganTop5);
+  } else if (val === 'all') {
+    buildRuanganChart(ruanganAll);
+  } else {
+    buildRuanganChart(ruanganAll.filter(r => r.nama === val));
+  }
 });
 </script>
 @endpush

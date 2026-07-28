@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -46,7 +47,9 @@ class UserController extends Controller
         ]);
 
         $data['password'] = Hash::make($data['password']);
-        User::create($data);
+        $user = User::create($data);
+
+        ActivityLog::catat('created', 'Pengguna', "Menambahkan akun '{$user->name}' ({$user->role})");
 
         return redirect()->route('users.index')
             ->with('success', 'Akun pengguna berhasil ditambahkan.');
@@ -96,6 +99,8 @@ class UserController extends Controller
 
         $user->update($data);
 
+        ActivityLog::catat('updated', 'Pengguna', "Mengubah data akun '{$user->name}'");
+
         return redirect()->route('users.index')
             ->with('success', 'Data pengguna berhasil diperbarui.');
     }
@@ -106,7 +111,11 @@ class UserController extends Controller
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Tidak bisa menghapus akun sendiri.');
         }
+        $namaUser = $user->name;
         $user->delete();
+
+        ActivityLog::catat('deleted', 'Pengguna', "Menghapus akun '{$namaUser}'");
+
         return redirect()->route('users.index')
             ->with('success', 'Akun pengguna berhasil dihapus.');
     }
