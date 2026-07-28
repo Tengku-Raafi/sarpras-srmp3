@@ -239,7 +239,7 @@ class RuanganDbrExcelBuilder
             $sheet->setCellValue("E{$row}", $d->barang?->kode_barang ?? '-');
             $sheet->setCellValue("F{$row}", $d->tanggal_pengadaan ? $d->tanggal_pengadaan->format('Y') : '-');
             $sheet->setCellValue("G{$row}", $d->jumlah);
-            $sheet->setCellValue("H{$row}", $d->sumber_dana ?: '-');
+            $sheet->setCellValue("H{$row}", $d->kategori?->nama_kategori ?: '-');
             $sheet->setCellValue("I{$row}", self::labelKondisi($d->barang?->kondisi));
 
             $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
