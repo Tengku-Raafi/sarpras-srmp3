@@ -15,15 +15,26 @@ class GudangController extends Controller
         $gudang = Gudang::findOrFail($id);
 
         $barangs = Barang::whereHas('labels', fn($q) => $q->where('gudang_id', $id))
-            ->with(['labels' => fn($q) => $q->where('gudang_id', $id)->orderBy('urutan')])
+            ->with(['labels' => fn($q) => $q->where('gudang_id', $id)->orderBy('urutan')->with('ruangan')])
             ->orderBy('nama_barang')
-            ->paginate(20);
+            ->paginate(10);
 
         // Ringkas per barang: jumlah unit, rentang label, status, dan kondisi
         // terburuk dari unit-unit yang tersimpan di gudang ini.
         $ringkasan = $barangs->getCollection()->map(function ($barang) {
             $labels        = $barang->labels;
             $masihDiGudang = $labels->whereNull('ruangan_id')->count();
+
+            // Rincian ruangan tujuan: barang yang sudah keluar dari gudang ini,
+            // dikelompokkan per ruangan, buat ditampilkan di popup detail.
+            $tujuanRuangan = $labels->whereNotNull('ruangan_id')
+                ->groupBy('ruangan_id')
+                ->map(fn($grup) => (object) [
+                    'nama_ruangan' => $grup->first()->ruangan?->nama_ruangan ?? 'Ruangan tidak diketahui',
+                    'jumlah'       => $grup->count(),
+                ])
+                ->sortBy('nama_ruangan')
+                ->values();
 
             return (object) [
                 'barang'          => $barang,
@@ -33,6 +44,7 @@ class GudangController extends Controller
                 'masih_di_gudang' => $masihDiGudang,
                 'sudah_keluar'    => $labels->count() - $masihDiGudang,
                 'kondisi_badge'   => $this->kondisiTerburukBadge($labels),
+                'tujuan_ruangan'  => $tujuanRuangan,
             ];
         });
 

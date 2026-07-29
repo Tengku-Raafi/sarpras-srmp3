@@ -31,8 +31,8 @@
       </tr>
     </thead>
     <tbody>
-      @forelse($ringkasan as $r)
-        <tr>
+      @forelse($ringkasan as $i => $r)
+        <tr @if($r->sudah_keluar > 0) role="button" data-bs-toggle="modal" data-bs-target="#tujuanModal{{ $i }}" style="cursor:pointer" title="Klik untuk lihat ruangan tujuan" @endif>
           <td data-label="Barang">{{ $r->barang->nama_barang }}</td>
           <td data-label="Kondisi">{!! $r->kondisi_badge !!}</td>
           <td data-label="Jumlah">{{ $r->jumlah }} unit</td>
@@ -62,5 +62,42 @@
 
   {{ $ringkasan->links('partials.pagination') }}
 </div>
+
+{{-- Popup rincian ruangan tujuan, satu per baris barang yang sudah ada unit keluar --}}
+@foreach($ringkasan as $i => $r)
+  @if($r->sudah_keluar > 0)
+    <div class="modal fade" id="tujuanModal{{ $i }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="bi bi-signpost-split me-2" style="color:var(--primary)"></i>
+              Ruangan Tujuan &mdash; {{ $r->barang->nama_barang }}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-muted" style="font-size:13px">
+              Dari {{ $r->jumlah }} unit di gudang ini, {{ $r->sudah_keluar }} unit sudah didistribusikan ke ruangan berikut:
+            </p>
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr><th>Ruangan</th><th class="text-end">Jumlah Unit</th></tr>
+              </thead>
+              <tbody>
+                @foreach($r->tujuan_ruangan as $t)
+                  <tr>
+                    <td>{{ $t->nama_ruangan }}</td>
+                    <td class="text-end">{{ $t->jumlah }} unit</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  @endif
+@endforeach
 
 @endsection
