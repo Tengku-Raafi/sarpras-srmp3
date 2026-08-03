@@ -19,8 +19,23 @@ class PreventBackHistory
             return $response;
         }
 
-        return $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
-                        ->header('Pragma', 'no-cache')
-                        ->header('Expires', '0');
+        // Header no-cache HANYA dipasang di halaman form (create/edit) —
+        // itu titik yang perlu dicegah muncul lagi lewat tombol Back setelah
+        // submit. Halaman lain (index/show/dashboard) dan semua asset statis
+        // (CSS/JS/gambar) TETAP boleh di-cache browser, supaya perpindahan
+        // menu terasa cepat alih-alih selalu memuat ulang dari nol.
+        $path = $request->path();
+        $isFormPage = str_ends_with($path, '/create')
+            || str_ends_with($path, '/edit')
+            || str_contains($path, '/create/')
+            || preg_match('#/\d+/edit$#', $path);
+
+        if ($isFormPage) {
+            $response->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                     ->header('Pragma', 'no-cache')
+                     ->header('Expires', '0');
+        }
+
+        return $response;
     }
 }
