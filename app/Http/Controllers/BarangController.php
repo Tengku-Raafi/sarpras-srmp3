@@ -153,26 +153,61 @@ class BarangController extends Controller
         $labelGudang  = $data['gudang_label'] ?? [];
         unset($data['label'], $data['label_kondisi'], $data['gudang_label']);
 
-        DB::transaction(function () use ($barang, $data, $labels, $labelKondisi, $labelGudang) {
-            $barang->update($data);
+        try {
+            DB::transaction(function () use ($barang, $data, $labels, $labelKondisi, $labelGudang) {
+                $barang->update($data);
 
-            // Sinkronkan Label
-            foreach ($labels as $i => $kodeLabel) {
-                $barang->labels()->updateOrCreate(
-                    ['urutan' => $i + 1],
-                    [
-                        'kode_label' => $kodeLabel,
-                        'kondisi'    => $labelKondisi[$i],
-                        'gudang_id'  => $labelGudang[$i] ?? null,
-                    ]
-                );
-            }
-            // Hapus Sisa Label
-            $barang->labels()->where('urutan', '>', count($labels))->delete();
+                // Sinkronkan Label
+                foreach ($labels as $i => $kodeLabel) {
+                    $labelLama = $barang->labels()->where('urutan', $i + 1)->first();
 
-            // Update Kondisi
-            $barang->recalcKondisiFromLabels();
-        });
+                    // Unit yang sudah didistribusikan (ruangan_id terisi, artinya
+                    // sudah "dipegang" oleh pengadaan) tidak boleh gudang_id-nya
+                    // ditimpa dari form edit ini — form hanya boleh atur gudang
+                    // untuk unit yang masih nganggur (belum didistribusi).
+                    $sudahDidistribusi = $labelLama && $labelLama->ruangan_id !== null;
+
+                    $barang->labels()->updateOrCreate(
+                        ['urutan' => $i + 1],
+                        [
+                            'kode_label' => $kodeLabel,
+                            'kondisi'    => $labelKondisi[$i],
+                            'gudang_id'  => $sudahDidistribusi
+                                ? $labelLama->gudang_id
+                                : ($labelGudang[$i] ?? null),
+                        ]
+                    );
+                }
+
+                // Cegah hapus unit yang sudah terpakai pengadaan (ruangan_id
+                // atau pengadaan_id terisi) — hard delete di sini akan merusak
+                // histori distribusi/pengadaan yang masih menunjuk ke label ini.
+                $labelTerpakaiTapiMauDihapus = $barang->labels()
+                    ->where('urutan', '>', count($labels))
+                    ->where(function ($q) {
+                        $q->whereNotNull('ruangan_id')->orWhereNotNull('pengadaan_id');
+                    })
+                    ->count();
+
+                if ($labelTerpakaiTapiMauDihapus > 0) {
+                    throw new \RuntimeException(
+                        "Tidak bisa mengurangi jumlah unit: {$labelTerpakaiTapiMauDihapus} unit " .
+                        "'{$barang->nama_barang}' sudah didistribusikan lewat pengadaan dan tidak boleh dihapus. " .
+                        "Batalkan pengadaan terkait dulu jika ingin mengurangi jumlah."
+                    );
+                }
+
+                $barang->labels()
+                    ->where('urutan', '>', count($labels))
+                    ->whereNull('ruangan_id')
+                    ->whereNull('pengadaan_id')
+                    ->delete();
+
+                $barang->recalcKondisiFromLabels();
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->withErrors(['jumlah' => $e->getMessage()]);
+        }
 
         ActivityLog::catat('updated', 'Barang', "Mengubah data barang '{$barang->nama_barang}'");
 

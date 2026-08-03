@@ -383,20 +383,30 @@ function positionBarang() {
   }
 }
 
+function closeBarang() {
+  barangPopup.style.display = 'none';
+  barangTrig.classList.remove('open');
+  barangArrow.style.transform = '';
+}
+
+function openBarang() {
+  closeAllDropdowns();
+  positionBarang();
+  barangPopup.style.display = 'block';
+  barangTrig.classList.add('open');
+  barangArrow.style.transform = 'rotate(180deg)';
+  setTimeout(() => barangSrch.focus(), 40);
+}
+
+// Daftarkan closeBarang ke _closeMenu supaya closeAllDropdowns() di
+// custom-dropdown.js bisa ikut menutup popup Barang ini juga — tanpa ini,
+// closeAllDropdowns() cuma lepas class 'open' dari trigger tapi popup-nya
+// (barangPopup) tetap display:block, jadi kelihatan "nyangkut" kebuka.
+barangTrig._closeMenu = closeBarang;
+
 barangTrig.addEventListener('click', e => {
   e.stopPropagation();
-  if (barangPopup.style.display === 'block') {
-    barangPopup.style.display = 'none';
-    barangTrig.classList.remove('open');
-    barangArrow.style.transform = '';
-  } else {
-    closeAllDropdowns();
-    positionBarang();
-    barangPopup.style.display = 'block';
-    barangTrig.classList.add('open');
-    barangArrow.style.transform = 'rotate(180deg)';
-    setTimeout(() => barangSrch.focus(), 40);
-  }
+  barangPopup.style.display === 'block' ? closeBarang() : openBarang();
 });
 
 barangSrch.addEventListener('click', e => e.stopPropagation());
@@ -433,9 +443,7 @@ barangList.addEventListener('click', e => {
     `<i class="bi bi-box-seam me-1"></i>Stok tersedia: <strong>${opt.dataset.stok}</strong>`;
   barangSrch.value = '';
   barangList.querySelectorAll('.b-opt').forEach(o => o.style.display = '');
-  barangPopup.style.display = 'none';
-  barangTrig.classList.remove('open');
-  barangArrow.style.transform = '';
+  closeBarang();
 });
 
 window.addEventListener('scroll', () => {
@@ -444,9 +452,7 @@ window.addEventListener('scroll', () => {
 
 document.addEventListener('click', e => {
   if (!e.target.closest('#barang-trig') && !barangPopup.contains(e.target)) {
-    barangPopup.style.display = 'none';
-    barangTrig.classList.remove('open');
-    barangArrow.style.transform = '';
+    closeBarang();
   }
 });
 
