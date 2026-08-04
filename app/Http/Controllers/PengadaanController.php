@@ -19,7 +19,7 @@ class PengadaanController extends Controller
     public function index(Request $request)
     {
         $query = PengadaanBarang::with('kategori', 'barang', 'ruangan', 'gudangAsal')
-            ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
+            ->orderBy('tanggal_pengadaan', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);

@@ -24,7 +24,7 @@ class BarangController extends Controller
                 // Unit yang sudah keluar/didistribusikan ke ruangan lewat pengadaan.
                 'labels as unit_keluar' => fn($q) => $q->whereNotNull('ruangan_id'),
             ])
-            ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
+            ->orderBy('tanggal_masuk', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
 
         $kategoriAktif = null;
         if ($request->filled('kategori')) {
