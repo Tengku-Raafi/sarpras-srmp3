@@ -26,14 +26,25 @@ class LaporanController extends Controller
             );
         }
 
+        // Total unit dihitung dari SELURUH label/unit barang (termasuk yang
+        // sudah didistribusikan lewat pengadaan) — bukan cuma `jumlah` yang
+        // cuma nyimpen sisa stok nganggur. Dipecah per kondisi label (bukan
+        // kondisi barang) biar totalnya konsisten: total = baik + perlu + rusak.
+        $counts = (clone $baseQuery)->withCount([
+            'labels as total_unit',
+            'labels as unit_baik'  => fn($q) => $q->where('kondisi', 'baik'),
+            'labels as unit_perlu' => fn($q) => $q->where('kondisi', 'perlu_perbaikan'),
+            'labels as unit_rusak' => fn($q) => $q->where('kondisi', 'rusak'),
+        ])->get();
+
         $stats = [
-            'total_barang'    => (clone $baseQuery)->sum('jumlah'),
-            'barang_baik'     => (clone $baseQuery)->where('kondisi', 'baik')->sum('jumlah'),
-            'perlu_perbaikan' => (clone $baseQuery)->where('kondisi', 'perlu_perbaikan')->sum('jumlah'),
-            'barang_rusak'    => (clone $baseQuery)->where('kondisi', 'rusak')->sum('jumlah'),
+            'total_barang'    => $counts->sum('total_unit'),
+            'barang_baik'     => $counts->sum('unit_baik'),
+            'perlu_perbaikan' => $counts->sum('unit_perlu'),
+            'barang_rusak'    => $counts->sum('unit_rusak'),
         ];
 
-        $tableQuery = (clone $baseQuery)->with('kategori');
+        $tableQuery = (clone $baseQuery)->with('kategori')->withCount('labels as total_unit');
         if ($request->filled('kondisi')) $tableQuery->where('kondisi', $request->kondisi);
 
         $barangs   = $tableQuery->latest()->paginate(10)->withQueryString();
@@ -47,7 +58,7 @@ class LaporanController extends Controller
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
 
-        $query = Barang::with('kategori');
+        $query = Barang::with('kategori')->withCount('labels as total_unit');
         if ($request->filled('kategori')) $query->where('kategori_id', $request->kategori);
         if ($request->filled('kondisi'))  $query->where('kondisi', $request->kondisi);
         $barangs = $query->latest()->get();
@@ -65,7 +76,7 @@ class LaporanController extends Controller
     {
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
 
-        $query = Barang::with('kategori');
+        $query = Barang::with('kategori')->withCount('labels as total_unit');
         if ($request->filled('kategori')) $query->where('kategori_id', $request->kategori);
         if ($request->filled('kondisi'))  $query->where('kondisi', $request->kondisi);
         $barangs = $query->latest()->get();

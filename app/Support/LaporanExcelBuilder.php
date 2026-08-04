@@ -18,7 +18,7 @@ class LaporanExcelBuilder
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Laporan Sarpras');
 
-        $totalUnit  = $barangs->sum('jumlah');
+        $totalUnit  = $barangs->sum(fn($b) => $b->total_unit ?? $b->jumlah);
         $totalBaik  = $barangs->where('kondisi', 'baik')->count();
         $totalPerlu = $barangs->where('kondisi', 'perlu_perbaikan')->count();
         $totalRusak = $barangs->where('kondisi', 'rusak')->count();
@@ -55,7 +55,7 @@ class LaporanExcelBuilder
             $sheet->setCellValue("B$row", $b->kode_barang);
             $sheet->setCellValue("C$row", $b->nama_barang);
             $sheet->setCellValue("D$row", $b->kategori->nama_kategori ?? '-');
-            $sheet->setCellValue("F$row", $b->jumlah);
+            $sheet->setCellValue("F$row", $b->total_unit ?? $b->jumlah);
             $sheet->setCellValue("H$row", $b->tanggal_masuk?->format('d/m/Y') ?? '-');
 
             if ($b->harga_satuan) {

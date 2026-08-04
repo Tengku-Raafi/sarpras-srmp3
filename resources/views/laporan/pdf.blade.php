@@ -8,7 +8,7 @@
 
 @php
   $mitraLabel = $kategoriAktif ? 'Mitra: ' . $kategoriAktif->nama_kategori : 'Semua Mitra Penyalur';
-  $totalUnit  = $barangs->sum('jumlah');
+  $totalUnit  = $barangs->sum(fn($b) => $b->total_unit ?? $b->jumlah);
   $totalBaik  = $barangs->where('kondisi','baik')->count();
   $totalPerlu = $barangs->where('kondisi','perlu_perbaikan')->count();
   $totalRusak = $barangs->where('kondisi','rusak')->count();
@@ -53,7 +53,7 @@
             <span class="badge badge-merah">Rusak</span>
           @endif
         </td>
-        <td style="text-align:right">{{ number_format($b->jumlah) }} unit</td>
+        <td style="text-align:right">{{ number_format($b->total_unit ?? $b->jumlah) }} unit</td>
         <td style="text-align:right">{{ $b->harga_satuan ? 'Rp '.number_format($b->harga_satuan,0,',','.') : '-' }}</td>
         <td style="text-align:center">{{ $b->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
       </tr>
