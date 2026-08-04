@@ -179,6 +179,13 @@ class BarangController extends Controller
 
         try {
             DB::transaction(function () use ($barang, $data, $labels, $labelKondisi, $labelGudang) {
+                // `jumlah` dari form cuma dipakai buat nentuin jumlah baris
+                // label yang disinkronkan (lihat validasi size di atas) — bukan
+                // buat langsung nimpa stok. Stok riil (`barang.jumlah`) dihitung
+                // ulang di bawah dari unit yang beneran masih nganggur, supaya
+                // gak ketimpa angka yang mentahnya dari form (yang termasuk unit
+                // yang udah didistribusikan ke ruangan).
+                unset($data['jumlah']);
                 $barang->update($data);
 
                 // Sinkronkan Label
@@ -226,6 +233,12 @@ class BarangController extends Controller
                     ->whereNull('ruangan_id')
                     ->whereNull('pengadaan_id')
                     ->delete();
+
+                // Stok riil = unit yang masih nganggur (belum ke ruangan manapun).
+                // Dihitung ulang, bukan diambil dari input form.
+                $barang->update([
+                    'jumlah' => $barang->labels()->whereNull('ruangan_id')->count(),
+                ]);
 
                 $barang->recalcKondisiFromLabels();
             });

@@ -41,11 +41,11 @@
     </div>
 
     <div class="col-md-3">
-      <label class="form-label">Jumlah <span class="text-danger">*</span></label>
+      <label class="form-label">Jumlah Unit <span class="text-danger">*</span></label>
       <input type="number" name="jumlah" id="jumlah" class="form-control"
-             value="{{ old('jumlah', $barang->jumlah) }}" min="1" max="{{ $barang->labels->count() }}" required>
+             value="{{ old('jumlah', $barang->labels->count()) }}" min="1" max="{{ $barang->labels->count() }}" required>
       <div id="jumlahHint" style="font-size:12px;color:var(--text-muted);margin-top:4px">
-        Maks. {{ $barang->labels->count() }} unit (jumlah unit tercatat saat ini) — tidak bisa ditambah lewat form edit.
+        Maks. {{ $barang->labels->count() }} unit (termasuk yang sudah didistribusikan ke ruangan) — tidak bisa ditambah lewat form edit.
       </div>
       @error('jumlah')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
