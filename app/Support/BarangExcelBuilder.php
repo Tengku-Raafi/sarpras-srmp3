@@ -25,7 +25,7 @@ class BarangExcelBuilder
 
         $totalUnit  = $barangs->sum(fn($b) => $b->total_unit ?? $b->jumlah);
         $totalKeluar = $barangs->sum('unit_keluar');
-        $totalStok  = $barangs->sum('jumlah');
+        $totalStok  = $barangs->sum(fn($b) => ($b->total_unit ?? $b->jumlah) - ($b->unit_keluar ?? 0));
         $totalBaik  = $barangs->where('kondisi', 'baik')->count();
         $totalPerlu = $barangs->where('kondisi', 'perlu_perbaikan')->count();
         $totalRusak = $barangs->where('kondisi', 'rusak')->count();
@@ -65,7 +65,7 @@ class BarangExcelBuilder
             $sheet->setCellValue("D$row", $b->kategori->nama_kategori ?? '-');
             $sheet->setCellValue("F$row", $b->total_unit ?? $b->jumlah);
             $sheet->setCellValue("G$row", $b->unit_keluar ?? 0);
-            $sheet->setCellValue("H$row", $b->jumlah);
+            $sheet->setCellValue("H$row", ($b->total_unit ?? $b->jumlah) - ($b->unit_keluar ?? 0));
             $sheet->setCellValue("J$row", $b->tanggal_masuk?->format('d/m/Y') ?? '-');
 
             if ($b->harga_satuan) {

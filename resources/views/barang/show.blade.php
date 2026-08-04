@@ -49,7 +49,7 @@
       </div>
       <div class="detail-row">
         <span class="detail-label">Stok Tersedia</span>
-        <span class="detail-value" style="font-weight:800;font-size:15px;color:#27AE60">{{ number_format($barang->jumlah) }} Unit</span>
+        <span class="detail-value" style="font-weight:800;font-size:15px;color:#27AE60">{{ number_format($barang->labels->whereNull('ruangan_id')->count()) }} Unit</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Kondisi</span>

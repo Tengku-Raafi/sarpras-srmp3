@@ -81,7 +81,7 @@
           <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
           <td data-label="Total Unit" style="text-align:right;font-weight:700">{{ number_format($b->total_unit) }} Unit</td>
           <td data-label="Keluar" style="text-align:right">{{ number_format($b->unit_keluar) }} Unit</td>
-          <td data-label="Stok" style="text-align:right;font-weight:700;color:#27AE60">{{ number_format($b->jumlah) }} Unit</td>
+          <td data-label="Stok" style="text-align:right;font-weight:700;color:#27AE60">{{ number_format($b->total_unit - $b->unit_keluar) }} Unit</td>
           <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('barang.show', $b->id) }}" class="btn-icon btn-view" title="Detail">
