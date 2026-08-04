@@ -23,7 +23,9 @@ class BarangExcelBuilder
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Data Barang');
 
-        $totalUnit  = $barangs->sum('jumlah');
+        $totalUnit  = $barangs->sum(fn($b) => $b->total_unit ?? $b->jumlah);
+        $totalKeluar = $barangs->sum('unit_keluar');
+        $totalStok  = $barangs->sum('jumlah');
         $totalBaik  = $barangs->where('kondisi', 'baik')->count();
         $totalPerlu = $barangs->where('kondisi', 'perlu_perbaikan')->count();
         $totalRusak = $barangs->where('kondisi', 'rusak')->count();
@@ -31,9 +33,10 @@ class BarangExcelBuilder
         $mitraLabel  = $kategoriAktif ? 'Mitra: ' . $kategoriAktif->nama_kategori : 'Semua Mitra Penyalur';
         $infoLine    = $mitraLabel . '     |     Tanggal Export: ' . date('d/m/Y H:i') . ' WIB';
         $summaryLine = "Total: {$barangs->count()} item  |  Total Unit: " . number_format($totalUnit) .
+            "  |  Keluar: " . number_format($totalKeluar) . "  |  Stok: " . number_format($totalStok) .
             "  |  Baik: {$totalBaik}  |  Perlu Perbaikan: {$totalPerlu}  |  Rusak: {$totalRusak}";
 
-        $headers = ['No', 'Kode Barang', 'Nama Barang', 'Mitra/Kategori', 'Kondisi', 'Jumlah', 'Harga Satuan', 'Tanggal Masuk'];
+        $headers = ['No', 'Kode Barang', 'Nama Barang', 'Mitra/Kategori', 'Kondisi', 'Total Unit', 'Keluar', 'Stok', 'Harga Satuan', 'Tanggal Masuk'];
 
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
@@ -44,7 +47,7 @@ class BarangExcelBuilder
         );
         ExcelReportStyle::tableHeader($sheet, $headerRow, $headers);
 
-        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
         foreach ($barangs as $i => $b) {
             $row = $headerRow + 1 + $i;
@@ -60,14 +63,16 @@ class BarangExcelBuilder
             $sheet->setCellValue("B$row", $b->kode_barang);
             $sheet->setCellValue("C$row", $b->nama_barang);
             $sheet->setCellValue("D$row", $b->kategori->nama_kategori ?? '-');
-            $sheet->setCellValue("F$row", $b->jumlah);
-            $sheet->setCellValue("H$row", $b->tanggal_masuk?->format('d/m/Y') ?? '-');
+            $sheet->setCellValue("F$row", $b->total_unit ?? $b->jumlah);
+            $sheet->setCellValue("G$row", $b->unit_keluar ?? 0);
+            $sheet->setCellValue("H$row", $b->jumlah);
+            $sheet->setCellValue("J$row", $b->tanggal_masuk?->format('d/m/Y') ?? '-');
 
             if ($b->harga_satuan) {
-                $sheet->setCellValue("G$row", $b->harga_satuan);
-                $sheet->getStyle("G$row")->getNumberFormat()->setFormatCode('"Rp "#,##0');
+                $sheet->setCellValue("I$row", $b->harga_satuan);
+                $sheet->getStyle("I$row")->getNumberFormat()->setFormatCode('"Rp "#,##0');
             } else {
-                $sheet->setCellValue("G$row", '-');
+                $sheet->setCellValue("I$row", '-');
             }
 
             ExcelReportStyle::dataRow($sheet, $row, count($headers), $i % 2 === 1);
@@ -78,19 +83,25 @@ class BarangExcelBuilder
             $sheet->getStyle("B$row")->getFont()->setColor(new Color('FF' . ExcelReportStyle::MERAH));
             $sheet->getStyle("C$row")->getFont()->setBold(true);
             $sheet->getStyle("F$row")->getNumberFormat()->setFormatCode('#,##0" unit"');
+            $sheet->getStyle("F$row")->getFont()->setBold(true);
             $sheet->getStyle("F$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle("G$row")->getNumberFormat()->setFormatCode('#,##0" unit"');
             $sheet->getStyle("G$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $sheet->getStyle("H$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("H$row")->getNumberFormat()->setFormatCode('#,##0" unit"');
+            $sheet->getStyle("H$row")->getFont()->setBold(true);
+            $sheet->getStyle("H$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle("I$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $sheet->getStyle("J$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         }
 
-        $widths = [5, 16, 32, 18, 18, 14, 18, 14];
+        $widths = [5, 16, 32, 18, 18, 12, 12, 12, 18, 14];
         foreach ($cols as $i => $col) {
             $sheet->getColumnDimension($col)->setWidth($widths[$i]);
         }
 
         $lastRow = $headerRow + $barangs->count();
         $sheet->freezePane('A' . ($headerRow + 1));
-        $sheet->setAutoFilter("A{$headerRow}:H{$lastRow}");
+        $sheet->setAutoFilter("A{$headerRow}:J{$lastRow}");
 
         return $spreadsheet;
     }

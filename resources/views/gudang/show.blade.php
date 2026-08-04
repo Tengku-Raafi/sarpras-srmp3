@@ -18,6 +18,9 @@
     <span style="font-size:14px;font-weight:700">
       <i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>Barang di Gudang Ini
     </span>
+    <span style="font-size:12px;color:var(--text-muted);margin-left:auto">
+      <i class="bi bi-info-circle me-1"></i>Klik <strong>"Lihat Ruangan"</strong> untuk cek barang sudah dikirim ke ruangan mana saja
+    </span>
   </div>
 
   <table class="table-cards">
@@ -28,6 +31,7 @@
         <th>Jumlah</th>
         <th>Status</th>
         <th>Label</th>
+        <th>Rincian</th>
       </tr>
     </thead>
     <tbody>
@@ -53,9 +57,18 @@
               &ndash; {{ str_pad($r->urutan_sampai, 2, '0', STR_PAD_LEFT) }}
             @endif
           </td>
+          <td data-label="Rincian" class="td-aksi">
+            @if($r->sudah_keluar > 0)
+              <button type="button" class="btn-icon btn-view" data-bs-toggle="modal" data-bs-target="#tujuanModal{{ $i }}" title="Lihat ruangan tujuan" style="white-space:nowrap;width:auto;padding:4px 10px">
+                <i class="bi bi-signpost-split"></i> Lihat Ruangan
+              </button>
+            @else
+              <span style="color:var(--text-muted);font-size:12px">&mdash;</span>
+            @endif
+          </td>
         </tr>
       @empty
-        <tr><td colspan="5" class="text-center text-muted">Belum ada barang yang pernah tercatat di gudang ini.</td></tr>
+        <tr><td colspan="6" class="text-center text-muted">Belum ada barang yang pernah tercatat di gudang ini.</td></tr>
       @endforelse
     </tbody>
   </table>

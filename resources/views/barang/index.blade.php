@@ -65,7 +65,9 @@
         @if(!$kategoriAktif)<th>Kategori/Mitra</th>@endif
         <th>Tanggal Masuk</th>
         <th>Kondisi</th>
-        <th>Stok</th>
+        <th style="text-align:right">Total Unit</th>
+        <th style="text-align:right">Keluar</th>
+        <th style="text-align:right">Stok</th>
         <th>Aksi</th>
       </tr>
     </thead>
@@ -77,7 +79,9 @@
           @if(!$kategoriAktif)<td data-label="Kategori/Mitra">{{ $b->kategori->nama_kategori ?? '-' }}</td>@endif
           <td data-label="Tanggal Masuk">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</td>
           <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
-          <td data-label="Stok">{{ number_format($b->jumlah) }} Unit</td>
+          <td data-label="Total Unit" style="text-align:right;font-weight:700">{{ number_format($b->total_unit) }} Unit</td>
+          <td data-label="Keluar" style="text-align:right">{{ number_format($b->unit_keluar) }} Unit</td>
+          <td data-label="Stok" style="text-align:right;font-weight:700;color:#27AE60">{{ number_format($b->jumlah) }} Unit</td>
           <td class="td-aksi" data-label="Aksi">
             <div class="action-btns">
               <a href="{{ route('barang.show', $b->id) }}" class="btn-icon btn-view" title="Detail">
@@ -104,7 +108,7 @@
         </tr>
       @empty
         <tr>
-          <td colspan="{{ $kategoriAktif ? 6 : 7 }}" style="text-align:center;padding:40px;color:var(--text-muted)">
+          <td colspan="{{ $kategoriAktif ? 8 : 9 }}" style="text-align:center;padding:40px;color:var(--text-muted)">
             <i class="bi bi-inbox" style="font-size:32px;display:block;margin-bottom:8px;opacity:.35"></i>
             Belum ada data barang{{ $kategoriAktif ? ' untuk '.$kategoriAktif->nama_kategori : '' }}.
           </td>

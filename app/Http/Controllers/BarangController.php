@@ -16,6 +16,14 @@ class BarangController extends Controller
     public function index(Request $request)
     {
         $query = Barang::with('kategori')
+            ->withCount([
+                // Total unit yang PERNAH tercatat untuk barang ini (tidak berkurang
+                // walau semua unit sudah keluar) — beda dari kolom `jumlah` yang
+                // cuma nyimpen sisa stok nganggur.
+                'labels as total_unit',
+                // Unit yang sudah keluar/didistribusikan ke ruangan lewat pengadaan.
+                'labels as unit_keluar' => fn($q) => $q->whereNotNull('ruangan_id'),
+            ])
             ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
 
         $kategoriAktif = null;
@@ -113,7 +121,7 @@ class BarangController extends Controller
 
     public function edit($id)
     {
-        $barang    = Barang::with('labels')->findOrFail($id);
+        $barang    = Barang::with('labels.ruangan')->findOrFail($id);
         $kategoris = Kategori::orderBy('nama_kategori')->get();
         $gudangs   = Gudang::orderBy('nama_gudang')->get();
         return view('barang.edit', compact('barang', 'kategoris', 'gudangs'));
@@ -152,6 +160,22 @@ class BarangController extends Controller
         $labelKondisi = $data['label_kondisi'];
         $labelGudang  = $data['gudang_label'] ?? [];
         unset($data['label'], $data['label_kondisi'], $data['gudang_label']);
+
+        // Cegah nambah stok lewat form edit — form ini buat koreksi data yang
+        // salah input (misal typo jumlah), BUKAN buat restock/kedatangan baru.
+        // Kalau ini kedatangan baru dari mitra, harus dibuatkan Barang baru
+        // lewat menu Tambah Barang supaya tanggal_masuk & harga_satuan per
+        // kedatangan enggak saling menimpa data kedatangan sebelumnya.
+        // Mengurangi jumlah tetap diperbolehkan (buat benerin salah input).
+        $jumlahSekarang = $barang->labels()->count();
+        if (count($labels) > $jumlahSekarang) {
+            return back()->withInput()->withErrors([
+                'jumlah' => "Tidak bisa menambah jumlah unit lewat form edit (sekarang: {$jumlahSekarang} unit, " .
+                    "diminta: " . count($labels) . " unit). Form edit ini hanya untuk mengoreksi data yang sudah ada. " .
+                    "Kalau ini kedatangan barang baru dari mitra, gunakan menu Tambah Barang supaya tanggal masuk " .
+                    "dan harga per kedatangan tercatat terpisah dari data barang ini.",
+            ]);
+        }
 
         try {
             DB::transaction(function () use ($barang, $data, $labels, $labelKondisi, $labelGudang) {
@@ -248,6 +272,10 @@ class BarangController extends Controller
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
 
         $barangs = Barang::with('kategori')
+            ->withCount([
+                'labels as total_unit',
+                'labels as unit_keluar' => fn($q) => $q->whereNotNull('ruangan_id'),
+            ])
             ->when($request->filled('kategori'), fn($q) => $q->where('kategori_id', $request->kategori))
             ->orderBy('created_at', 'desc')
             ->get();
@@ -271,6 +299,10 @@ class BarangController extends Controller
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
 
         $barangs = Barang::with('kategori')
+            ->withCount([
+                'labels as total_unit',
+                'labels as unit_keluar' => fn($q) => $q->whereNotNull('ruangan_id'),
+            ])
             ->when($request->filled('kategori'), fn($q) => $q->where('kategori_id', $request->kategori))
             ->orderBy('created_at', 'desc')
             ->get();

@@ -127,11 +127,8 @@ class PengadaanController extends Controller
         $kategoris = Kategori::orderBy('nama_kategori')->get();
         $ruangans  = Ruangan::orderBy('nama_ruangan')->get();
         $gudangs   = Gudang::orderBy('nama_gudang')->get();
-        $barangs   = $pengadaan->kategori_id
-            ? Barang::where('kategori_id', $pengadaan->kategori_id)->where('jumlah', '>', 0)->get()
-            : collect();
 
-        return view('pengadaan.edit', compact('pengadaan', 'kategoris', 'barangs', 'ruangans', 'gudangs'));
+        return view('pengadaan.edit', compact('pengadaan', 'kategoris', 'ruangans', 'gudangs'));
     }
 
     public function update(Request $request, $id)

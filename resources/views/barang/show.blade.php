@@ -40,8 +40,16 @@
         <span class="detail-value">{{ $barang->kategori->nama_kategori ?? '-' }}</span>
       </div>
       <div class="detail-row">
+        <span class="detail-label">Total Unit</span>
+        <span class="detail-value" style="font-weight:800;font-size:15px">{{ number_format($barang->labels->count()) }} Unit</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Sudah Keluar</span>
+        <span class="detail-value">{{ number_format($barang->labels->whereNotNull('ruangan_id')->count()) }} Unit</span>
+      </div>
+      <div class="detail-row">
         <span class="detail-label">Stok Tersedia</span>
-        <span class="detail-value" style="font-weight:800;font-size:15px">{{ number_format($barang->jumlah) }} Unit</span>
+        <span class="detail-value" style="font-weight:800;font-size:15px;color:#27AE60">{{ number_format($barang->jumlah) }} Unit</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Kondisi</span>

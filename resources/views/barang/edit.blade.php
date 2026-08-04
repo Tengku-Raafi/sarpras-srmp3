@@ -43,7 +43,10 @@
     <div class="col-md-3">
       <label class="form-label">Jumlah <span class="text-danger">*</span></label>
       <input type="number" name="jumlah" id="jumlah" class="form-control"
-             value="{{ old('jumlah', $barang->jumlah) }}" min="1" required>
+             value="{{ old('jumlah', $barang->jumlah) }}" min="1" max="{{ $barang->labels->count() }}" required>
+      <div id="jumlahHint" style="font-size:12px;color:var(--text-muted);margin-top:4px">
+        Maks. {{ $barang->labels->count() }} unit (jumlah unit tercatat saat ini) — tidak bisa ditambah lewat form edit.
+      </div>
       @error('jumlah')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
@@ -124,11 +127,11 @@
     </button>
   </div>
   <p class="page-subtitle" style="margin:0 0 12px">
-    Kalau jumlah barang ditambah, label unit baru otomatis dibuat mengikuti pola.
-    Kalau dikurangi, label unit paling akhir akan dihapus. Kondisi dan gudang
-    tiap unit bisa diatur sendiri-sendiri di bawah label — kondisi utama barang
-    di atas akan otomatis mengikuti kondisi terburuk dari semua unitnya. Unit
-    tanpa gudang tetap bisa diajukan pengadaan seperti biasa.
+    Form ini buat mengoreksi data yang sudah ada — jumlah unit cuma bisa dikurangi
+    (buat benerin salah input), <strong>tidak bisa ditambah</strong>. 
+    <a href="{{ route('barang.create') }}">Tambah Barang</a>.
+    Unit dengan ikon <i class="bi bi-lock-fill"></i> sudah didistribusikan lewat
+    pengadaan ke suatu ruangan — lokasinya terkunci dan tidak bisa diubah dari sini.
   </p>
   @error('label')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
   <div id="label-list" style="max-height:50vh;overflow-y:auto;padding-right:6px"></div>
@@ -162,6 +165,11 @@ const OLD_GUDANG   = @json(old('gudang_label', []));
 const SAVED_LABELS  = @json($barang->labels->pluck('kode_label')->values());
 const SAVED_KONDISI = @json($barang->labels->pluck('kondisi')->values());
 const SAVED_GUDANG  = @json($barang->labels->pluck('gudang_id')->values());
+// Unit yang udah didistribusikan (ruangan_id terisi) — gudangnya dikunci di
+// backend (lihat BarangController@update), jadi di form ini ditampilkan
+// sebagai badge read-only, bukan dropdown, biar gak kesan bisa diubah
+// padahal nanti diabaikan pas disimpan.
+const SAVED_RUANGAN = @json($barang->labels->map(fn($l) => $l->ruangan->nama_ruangan ?? null)->values());
 const GUDANGS = @json($gudangs->map(fn($g) => ['id' => (string) $g->id, 'nama' => $g->nama_gudang])->values());
 const initialLabels  = OLD_LABELS.length ? OLD_LABELS : SAVED_LABELS;
 const initialKondisi = OLD_KONDISI.length ? OLD_KONDISI : SAVED_KONDISI;
@@ -226,6 +234,7 @@ function renderLabelList() {
     const val     = (current && current.edited) ? current.value : defaultLabel(i);
     const kondisi = current ? current.kondisi : 'baik';
     const gudang  = current ? (current.gudang || '') : '';
+    const ruanganTerkunci = SAVED_RUANGAN[idx] || null;
     labelValues[idx] = { value: val, edited: current ? current.edited : false, kondisi, gudang };
 
     const row = document.createElement('div');
@@ -266,6 +275,18 @@ function renderLabelList() {
             </div>
           </div>
         </div>
+        ${ruanganTerkunci ? `
+        <div class="cd-wrap">
+          <span class="label-unit-field-label">Lokasi</span>
+          <input type="hidden" name="gudang_label[]" id="cd-unitgudang-val-${idx}" value="${gudang}">
+          <div class="cd-trigger" style="background:#F3F4F6;color:#6B7280;cursor:not-allowed" title="Unit ini sudah didistribusikan lewat pengadaan ke ruangan ini — lokasinya cuma bisa diubah lewat proses pengadaan (mis. batalkan pengadaannya), bukan lewat form edit barang.">
+            <span style="display:flex;align-items:center;gap:6px">
+              <i class="bi bi-lock-fill" style="font-size:12px;opacity:.6"></i>
+              Ruangan ${ruanganTerkunci}
+            </span>
+          </div>
+        </div>
+        ` : `
         <div class="cd-wrap">
           <span class="label-unit-field-label">Gudang</span>
           <input type="hidden" name="gudang_label[]" id="cd-unitgudang-val-${idx}" value="${gudang}">
@@ -292,6 +313,7 @@ function renderLabelList() {
             `).join('')}
           </div>
         </div>
+        `}
       </div>
     `;
     wrap.appendChild(row);
@@ -327,6 +349,8 @@ function renderLabelList() {
       });
     });
 
+    if (SAVED_RUANGAN[idx]) continue; // unit terkunci, cuma badge — gak ada dropdown gudang
+
     initDropdown(
       `cd-unitgudang-trigger-${idx}`,
       `cd-unitgudang-menu-${idx}`,
@@ -352,13 +376,34 @@ function renderLabelList() {
 }
 
 document.getElementById('nama_barang').addEventListener('input', renderLabelList);
-document.getElementById('jumlah').addEventListener('input', renderLabelList);
+
+// Cegah nambah jumlah lewat form edit — cuma boleh dikurangi/sama, karena
+// nambah stok harusnya lewat menu Tambah Barang (bukan edit data lama).
+const jumlahInput = document.getElementById('jumlah');
+const jumlahHint  = document.getElementById('jumlahHint');
+const JUMLAH_MAKS = SAVED_LABELS.length;
+
+function enforceJumlahMax() {
+  let v = parseInt(jumlahInput.value) || 0;
+  if (v > JUMLAH_MAKS) {
+    v = JUMLAH_MAKS;
+    jumlahInput.value = JUMLAH_MAKS;
+    jumlahHint.innerHTML = `<span style="color:#DC2626;font-weight:700">` +
+      `<i class="bi bi-exclamation-circle"></i> Gak bisa nambah lewat sini — maks ${JUMLAH_MAKS} unit. ` +
+      `Kedatangan baru? Pakai menu <a href="{{ route('barang.create') }}">Tambah Barang</a>.</span>`;
+  } else {
+    jumlahHint.innerHTML = `Maks. ${JUMLAH_MAKS} unit (jumlah unit tercatat saat ini) — tidak bisa ditambah lewat form edit.`;
+  }
+}
+
+jumlahInput.addEventListener('input', () => { enforceJumlahMax(); renderLabelList(); });
 
 document.getElementById('btn-reset-label').addEventListener('click', () => {
   labelValues = [];
   renderLabelList();
 });
 
+enforceJumlahMax();
 renderLabelList();
 </script>
 @endpush

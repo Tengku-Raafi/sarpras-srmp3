@@ -8,13 +8,16 @@
 
 @php
   $mitraLabel = $kategoriAktif ? 'Mitra: ' . $kategoriAktif->nama_kategori : 'Semua Mitra Penyalur';
-  $totalUnit  = $barangs->sum('jumlah');
+  $totalUnit   = $barangs->sum(fn($b) => $b->total_unit ?? $b->jumlah);
+  $totalKeluar = $barangs->sum('unit_keluar');
+  $totalStok   = $barangs->sum('jumlah');
   $totalBaik  = $barangs->where('kondisi','baik')->count();
   $totalPerlu = $barangs->where('kondisi','perlu_perbaikan')->count();
   $totalRusak = $barangs->where('kondisi','rusak')->count();
 
   $infoLine = $mitraLabel . '  |  Tanggal Export: ' . date('d/m/Y H:i') . ' WIB';
   $summaryLine = "Total: {$barangs->count()} item  |  Total Unit: " . number_format($totalUnit) .
+                 "  |  Keluar: " . number_format($totalKeluar) . "  |  Stok: " . number_format($totalStok) .
                  "  |  Baik: {$totalBaik}  |  Perlu Perbaikan: {$totalPerlu}  |  Rusak: {$totalRusak}";
 @endphp
 
@@ -32,7 +35,9 @@
       <th>Nama Barang</th>
       <th style="width:110px">Mitra/Kategori</th>
       <th style="width:100px;text-align:center">Kondisi</th>
-      <th style="width:80px;text-align:right">Jumlah</th>
+      <th style="width:70px;text-align:right">Total Unit</th>
+      <th style="width:70px;text-align:right">Keluar</th>
+      <th style="width:70px;text-align:right">Stok</th>
       <th style="width:100px;text-align:right">Harga Satuan</th>
       <th style="width:80px;text-align:center">Tanggal Masuk</th>
     </tr>
@@ -53,12 +58,14 @@
             <span class="badge badge-merah">Rusak</span>
           @endif
         </td>
-        <td style="text-align:right">{{ number_format($b->jumlah) }} unit</td>
+        <td style="text-align:right;font-weight:600">{{ number_format($b->total_unit ?? $b->jumlah) }} unit</td>
+        <td style="text-align:right">{{ number_format($b->unit_keluar ?? 0) }} unit</td>
+        <td style="text-align:right;font-weight:600">{{ number_format($b->jumlah) }} unit</td>
         <td style="text-align:right">{{ $b->harga_satuan ? 'Rp '.number_format($b->harga_satuan,0,',','.') : '-' }}</td>
         <td style="text-align:center">{{ $b->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
       </tr>
     @empty
-      <tr><td colspan="8" style="text-align:center;padding:20px;color:#9CA3AF">Tidak ada data</td></tr>
+      <tr><td colspan="10" style="text-align:center;padding:20px;color:#9CA3AF">Tidak ada data</td></tr>
     @endforelse
   </tbody>
 </table>
