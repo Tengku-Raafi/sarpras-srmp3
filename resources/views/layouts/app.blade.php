@@ -108,13 +108,9 @@
     <div class="confirm-title" id="confirmTitle">Konfirmasi</div>
     <div class="confirm-msg" id="confirmMsg">Apakah kamu yakin?</div>
 
-    <div class="hidden" id="confirmRequireWrap" style="margin-top:14px;text-align:left">
-      <label for="confirmRequireInput" id="confirmRequireLabel"
-             style="font-size:12.5px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px">
-        Ketik untuk konfirmasi
-      </label>
-      <input type="text" id="confirmRequireInput" autocomplete="off"
-             style="width:100%;padding:8px 12px;border:1px solid #E2E8F0;border-radius:8px;font-size:13.5px">
+    <div class="confirm-require hidden" id="confirmRequireWrap">
+      <label for="confirmRequireInput" id="confirmRequireLabel">Ketik untuk konfirmasi</label>
+      <input type="text" id="confirmRequireInput" autocomplete="off">
     </div>
 
     <div class="confirm-btns">
@@ -588,21 +584,12 @@ function showNotifPopup(count, msg) {
       reqInput.value = '';
       reqInput.placeholder = requireText;
       okBtn.disabled = true;
-      okBtn.style.opacity = .5;
-      okBtn.style.cursor  = 'not-allowed';
-      reqInput.oninput = () => {
-        const match = reqInput.value.trim() === requireText;
-        okBtn.disabled = !match;
-        okBtn.style.opacity = match ? 1 : .5;
-        okBtn.style.cursor  = match ? 'pointer' : 'not-allowed';
-      };
+      reqInput.oninput = () => { okBtn.disabled = reqInput.value.trim() !== requireText; };
       setTimeout(() => reqInput.focus(), 100);
     } else {
       reqWrap.classList.add('hidden');
       reqInput.oninput = null;
       okBtn.disabled = false;
-      okBtn.style.opacity = 1;
-      okBtn.style.cursor  = 'pointer';
     }
 
     confirmCallback = onOk;
