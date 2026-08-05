@@ -132,24 +132,29 @@
                 </a>
               @endif
 
-              @if($p->status !== 'selesai')
               <form method="POST" action="{{ route('pengadaan.destroy', $p->id) }}" style="display:inline">
                 @csrf @method('DELETE')
-                <button type="submit" class="btn-icon btn-delete"
-                        data-confirm="Yakin hapus pengadaan {{ $p->nama_barang }}?{{ $p->status === 'diproses' ? ' Stok barang akan dikembalikan.' : '' }}"
-                        data-confirm-type="danger"
-                        data-confirm-title="Hapus Pengadaan"
-                        title="Hapus">
-                  <i class="bi bi-trash"></i>
-                </button>
+                @if($p->status === 'selesai')
+                  <button type="submit" class="btn-icon btn-delete"
+                          data-confirm="Pengadaan ini sudah SELESAI. Menghapusnya akan menarik {{ $p->jumlah }} unit {{ $p->nama_barang }} dari ruangan {{ $p->ruangan->nama_ruangan ?? '-' }} dan mengembalikannya ke stok gudang. Tindakan ini tidak bisa dibatalkan."
+                          data-confirm-type="danger"
+                          data-confirm-title="Hapus Pengadaan Selesai?"
+                          data-confirm-ok="Ya, Hapus & Kembalikan Stok"
+                          data-confirm-require="{{ $p->kode_pengadaan }}"
+                          data-confirm-require-label='Ketik kode "{{ $p->kode_pengadaan }}" untuk konfirmasi'
+                          title="Hapus">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                @else
+                  <button type="submit" class="btn-icon btn-delete"
+                          data-confirm="Yakin hapus pengadaan {{ $p->nama_barang }}?{{ $p->status === 'diproses' ? ' Stok barang akan dikembalikan.' : '' }}"
+                          data-confirm-type="danger"
+                          data-confirm-title="Hapus Pengadaan"
+                          title="Hapus">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                @endif
               </form>
-              @else
-              <span class="btn-icon"
-                    title="Tidak dapat dihapus — distribusi sudah selesai"
-                    style="background:#F3F4F6;color:#D1D5DB;cursor:not-allowed">
-                <i class="bi bi-trash"></i>
-              </span>
-              @endif
             </div>
           </td>
         </tr>

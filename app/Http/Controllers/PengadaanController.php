@@ -200,22 +200,20 @@ class PengadaanController extends Controller
     {
         $pengadaan = PengadaanBarang::findOrFail($id);
 
-        // Cek Status Selesai
-        if ($pengadaan->status === 'selesai') {
-            return back()->with('error',
-                'Pengadaan yang sudah selesai tidak dapat dihapus karena merupakan ' .
-                'riwayat distribusi barang ke ruangan. Jika barang dipindahkan atau ' .
-                'ditarik kembali, gunakan fitur pengelolaan barang.'
-            );
-        }
-
-        // Kembalikan Stok
-        if ($pengadaan->status === 'diproses' && $pengadaan->barang_id) {
-            $kodePengadaan = $pengadaan->kode_pengadaan;
-            $namaBarang    = $pengadaan->barang->nama_barang ?? 'barang';
-            $jumlah        = $pengadaan->jumlah;
+        // Kembalikan Stok (diproses & selesai sama-sama sudah memotong stok
+        // dan menempelkan unit ke ruangan lewat barang_labels, jadi harus dilepas dulu)
+        if (in_array($pengadaan->status, ['diproses', 'selesai']) && $pengadaan->barang_id) {
+            $kodePengadaan  = $pengadaan->kode_pengadaan;
+            $namaBarang     = $pengadaan->barang->nama_barang ?? 'barang';
+            $jumlah         = $pengadaan->jumlah;
+            $statusSebelum  = $pengadaan->status;
 
             DB::transaction(function () use ($pengadaan) {
+                // Lepas unit dari ruangan, balikin jadi stok nganggur di gudang
+                BarangLabel::where('pengadaan_id', $pengadaan->id)
+                    ->lockForUpdate()
+                    ->update(['ruangan_id' => null, 'pengadaan_id' => null]);
+
                 $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                 if ($barang) {
                     $barang->increment('jumlah', $pengadaan->jumlah);
@@ -224,7 +222,7 @@ class PengadaanController extends Controller
             });
 
             ActivityLog::catat('deleted', 'Pengadaan',
-                "Menghapus pengadaan '{$kodePengadaan}', stok {$namaBarang} dikembalikan {$jumlah} unit");
+                "Menghapus pengadaan '{$kodePengadaan}' (status sebelumnya: {$statusSebelum}), stok {$namaBarang} dikembalikan {$jumlah} unit");
 
             return redirect()->route('pengadaan.index')
                 ->with('success',

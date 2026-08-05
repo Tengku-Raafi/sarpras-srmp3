@@ -107,6 +107,16 @@
     <div class="confirm-icon-wrap danger" id="confirmIconWrap"><i class="bi bi-exclamation-triangle-fill" id="confirmIcon"></i></div>
     <div class="confirm-title" id="confirmTitle">Konfirmasi</div>
     <div class="confirm-msg" id="confirmMsg">Apakah kamu yakin?</div>
+
+    <div class="hidden" id="confirmRequireWrap" style="margin-top:14px;text-align:left">
+      <label for="confirmRequireInput" id="confirmRequireLabel"
+             style="font-size:12.5px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px">
+        Ketik untuk konfirmasi
+      </label>
+      <input type="text" id="confirmRequireInput" autocomplete="off"
+             style="width:100%;padding:8px 12px;border:1px solid #E2E8F0;border-radius:8px;font-size:13.5px">
+    </div>
+
     <div class="confirm-btns">
       <button class="confirm-btn-cancel" id="confirmCancel">Batal</button>
       <button class="confirm-btn-ok danger" id="confirmOk">Ya, Lanjutkan</button>
@@ -558,7 +568,7 @@ function showNotifPopup(count, msg) {
 
   // CONFIRM MODAL 
   let confirmCallback = null;
-  function showConfirm({ title, msg, type='danger', okText='Ya, Lanjutkan', cancelText='Batal', onOk }) {
+  function showConfirm({ title, msg, type='danger', okText='Ya, Lanjutkan', cancelText='Batal', onOk, requireText=null, requireLabel=null }) {
     const icons = { danger:'bi-trash-fill', warning:'bi-exclamation-triangle-fill', info:'bi-question-circle-fill', success:'bi-check-circle-fill' };
     document.getElementById('confirmIconWrap').className = `confirm-icon-wrap ${type}`;
     document.getElementById('confirmIcon').className     = `bi ${icons[type]||'bi-question-circle-fill'}`;
@@ -567,10 +577,39 @@ function showNotifPopup(count, msg) {
     document.getElementById('confirmOk').className       = `confirm-btn-ok ${type}`;
     document.getElementById('confirmOk').textContent     = okText;
     document.getElementById('confirmCancel').textContent = cancelText;
+
+    const reqWrap  = document.getElementById('confirmRequireWrap');
+    const reqInput = document.getElementById('confirmRequireInput');
+    const okBtn    = document.getElementById('confirmOk');
+
+    if (requireText) {
+      reqWrap.classList.remove('hidden');
+      document.getElementById('confirmRequireLabel').textContent = requireLabel || `Ketik "${requireText}" untuk melanjutkan`;
+      reqInput.value = '';
+      reqInput.placeholder = requireText;
+      okBtn.disabled = true;
+      okBtn.style.opacity = .5;
+      okBtn.style.cursor  = 'not-allowed';
+      reqInput.oninput = () => {
+        const match = reqInput.value.trim() === requireText;
+        okBtn.disabled = !match;
+        okBtn.style.opacity = match ? 1 : .5;
+        okBtn.style.cursor  = match ? 'pointer' : 'not-allowed';
+      };
+      setTimeout(() => reqInput.focus(), 100);
+    } else {
+      reqWrap.classList.add('hidden');
+      reqInput.oninput = null;
+      okBtn.disabled = false;
+      okBtn.style.opacity = 1;
+      okBtn.style.cursor  = 'pointer';
+    }
+
     confirmCallback = onOk;
     document.getElementById('confirmOverlay').classList.remove('hidden');
   }
   document.getElementById('confirmOk').addEventListener('click', () => {
+    if (document.getElementById('confirmOk').disabled) return;
     document.getElementById('confirmOverlay').classList.add('hidden');
     if (typeof confirmCallback === 'function') confirmCallback();
     confirmCallback = null;
@@ -592,7 +631,9 @@ function showNotifPopup(count, msg) {
       const type   = btn.dataset.confirmType  || 'danger';
       const title  = btn.dataset.confirmTitle || (type==='danger'?'Konfirmasi Hapus':type==='warning'?'Keluar dari Sistem?':type==='success'?'Konfirmasi Penerimaan':'Konfirmasi');
       const okText = btn.dataset.confirmOk    || (type==='danger'?'Ya, Hapus':type==='warning'?'Ya, Keluar':type==='success'?'Ya, Terima':'Ya, Lanjutkan');
-      showConfirm({ title, msg, type, okText, onOk: () => form && form.submit() });
+      const requireText  = btn.dataset.confirmRequire || null;
+      const requireLabel = btn.dataset.confirmRequireLabel || null;
+      showConfirm({ title, msg, type, okText, requireText, requireLabel, onOk: () => form && form.submit() });
     });
   });
 </script>
