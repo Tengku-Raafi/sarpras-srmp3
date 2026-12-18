@@ -86,13 +86,8 @@
   <div class="chart-card">
     <div class="chart-head">
       <div class="chart-title mb-0">Distribusi per Ruangan</div>
-      <select class="filter-select" id="filterRuangan" style="font-size:12px">
-        <option value="top5">Top 5 Terbanyak</option>
-        <option value="all">Semua Ruangan</option>
-        @foreach($distribusiRuanganAll as $r)
-          <option value="{{ $r['nama'] }}">{{ $r['nama'] }}</option>
-        @endforeach
-      </select>
+      <x-filter-dropdown id="filterRuangan" selected="top5" :submit="false"
+        :options="['top5' => 'Top 5 Terbanyak', 'all' => 'Semua Ruangan'] + collect($distribusiRuanganAll)->mapWithKeys(fn($r) => [$r['nama'] => $r['nama']])->all()" />
     </div>
     <div class="chart-canvas-wrap" id="chartRuanganWrap"><canvas id="chartRuangan"></canvas></div>
   </div>

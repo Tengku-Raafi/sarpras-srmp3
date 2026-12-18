@@ -8,9 +8,6 @@
     <h1 class="page-title">Ajukan Peminjaman Barang</h1>
     <p class="page-subtitle">Isi formulir permohonan peminjaman fasilitas sekolah</p>
   </div>
-  <a href="{{ route('peminjaman-barang.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('peminjaman-barang.store') }}">
@@ -32,7 +29,7 @@
       <input type="text" name="catatan" class="form-control"
              value="{{ old('catatan') }}" placeholder="Keterangan tambahan (opsional)">
     </div>
-    <div class="col-md-4">
+    <div class="col-6 col-md-4">
       <label class="form-label">Tanggal Pinjam <span class="text-danger">*</span></label>
       <div class="date-input-wrap">
         <input type="text" name="tanggal_pinjam" id="tanggal_pinjam" class="form-control"
@@ -41,7 +38,7 @@
       </div>
       @error('tanggal_pinjam')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
-    <div class="col-md-4">
+    <div class="col-6 col-md-4">
       <label class="form-label">Tanggal Kembali <span class="text-danger">*</span></label>
       <div class="date-input-wrap">
         <input type="text" name="tanggal_kembali" id="tanggal_kembali" class="form-control"
@@ -63,16 +60,8 @@
     </button>
   </div>
   @error('barang_ids')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
-  <table>
-    <thead>
-      <tr>
-        <th>Barang</th>
-        <th style="width:130px">Jumlah</th>
-        <th style="width:40px"></th>
-      </tr>
-    </thead>
-    <tbody id="itemsTable"></tbody>
-  </table>
+  <div class="item-head"><span>Barang</span><span class="ih-jml">Jumlah</span><span class="ih-del"></span></div>
+  <div id="itemsTable"></div>
 </div>
 
 <div class="d-flex gap-3 mt-4 anim anim-4">
@@ -84,6 +73,21 @@
 </form>
 
 @push('scripts')
+<style>
+  /* Barang | Jumlah | Hapus selalu satu baris, juga di layar HP */
+  .item-head,.item-row{display:flex;align-items:center;gap:8px}
+  .item-head{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);padding:0 2px 6px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .item-head span:first-child{flex:1;min-width:0}
+  .item-head .ih-jml{width:72px;text-align:center}
+  .item-head .ih-del{width:36px}
+  .item-row{margin-bottom:8px}
+  .item-row .it-barang{flex:1;min-width:0;position:relative}
+  .item-row .it-jml{width:72px;flex-shrink:0}
+  .item-row .it-jml input{text-align:center;padding-left:6px;padding-right:6px;min-height:42px}
+  .item-row .it-del{width:36px;flex-shrink:0;display:flex;justify-content:center}
+  .item-row .b-trigger{padding-left:10px;padding-right:8px}
+  .item-row .b-trigger>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
 <script>
@@ -115,11 +119,11 @@ const MENU_H = 320;
 function buildOptions() {
   return BARANGS.map(b =>
     `<div class="cd-option" data-val="${b.id}" data-label="${b.label}" data-stok="${b.stok}" data-search="${b.search}"
-          style="padding:11px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;color:#374151;border-bottom:.5px solid #F3F4F6">
-      <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:15px;opacity:.7;flex-shrink:0"></i>
+          style="padding:11px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;color:var(--tx-body);border-bottom:.5px solid #F3F4F6">
+      <i class="bi bi-box-seam" style="color:var(--tx-navy);font-size:15px;opacity:.7;flex-shrink:0"></i>
       <div style="flex:1;min-width:0">
         <div>${b.label}</div>
-        <div style="font-size:12px;color:#9CA3AF;font-weight:400">${b.kode} — ${b.stok} tersedia</div>
+        <div style="font-size:12px;color:var(--text-muted);font-weight:400">${b.kode} — ${b.stok} tersedia</div>
       </div>
       <span style="color:#C0392B;opacity:0;font-size:15px;font-weight:800;flex-shrink:0">✓</span>
     </div>`
@@ -144,25 +148,23 @@ function buildRow() {
   const id = ++rowCount;
 
   // Buat row
-  const tr = document.createElement('tr');
+  const tr = document.createElement('div');
   tr.className = 'item-row';
   tr.innerHTML =
-    `<td style="overflow:visible">
-      <div style="position:relative">
+    `<div class="it-barang">
         <input type="hidden" name="barang_ids[]" id="bval-${id}">
         <div class="cd-trigger b-trigger" id="btrig-${id}" tabindex="0"
-             style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px">
+             style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px">
           <span id="bdisp-${id}" style="color:rgba(100,100,100,.4);font-weight:600;font-size:13.5px">-- Pilih Barang --</span>
           <svg style="width:18px;height:18px;flex-shrink:0;color:#C0392B;transition:transform .2s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
         </div>
-      </div>
-    </td>
-    <td><input type="number" name="jumlah[]" id="bjml-${id}" class="form-control" value="1" min="1" required></td>
-    <td style="text-align:center">
+    </div>
+    <div class="it-jml"><input type="number" name="jumlah[]" id="bjml-${id}" class="form-control" value="1" min="1" required inputmode="numeric"></div>
+    <div class="it-del">
       <button type="button" onclick="removeRow(this)" class="btn-icon btn-delete"><i class="bi bi-x-lg"></i></button>
-    </td>`;
+    </div>`;
   document.getElementById('itemsTable').appendChild(tr);
 
   // Buat popup di body
@@ -179,7 +181,7 @@ function buildRow() {
       </div>
     </div>
     <div id="blist-${id}" style="overflow-y:auto">${buildOptions()}</div>
-    <div id="bempt-${id}" style="display:none;padding:16px;text-align:center;font-size:13px;color:#9CA3AF">
+    <div id="bempt-${id}" style="display:none;padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">
       <i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Barang tidak ditemukan
     </div>`;
   document.body.appendChild(popup);
@@ -273,7 +275,7 @@ function buildRow() {
     opt.style.background = '#FDECEA';
     opt.querySelector('span[style*="opacity"]').style.opacity = '1';
     disp.textContent   = opt.dataset.label;
-    disp.style.color   = '#1a1a1a';
+    disp.style.color   = 'var(--tx-strong)';
     disp.style.fontWeight = '700';
     val.value = opt.dataset.val;
     jml.max   = opt.dataset.stok;
@@ -293,7 +295,7 @@ function buildRow() {
 
 function removeRow(btn) {
   if (document.querySelectorAll('#itemsTable .item-row').length <= 1) return;
-  const tr = btn.closest('tr');
+  const tr = btn.closest('.item-row');
   if (tr._removePopup) tr._removePopup();
   tr.remove();
 }

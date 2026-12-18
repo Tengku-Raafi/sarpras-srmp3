@@ -39,6 +39,29 @@
   color: var(--text, #1a1a1a);
 }
 
+/* Header kartu: judul di kiri, "Lihat Semua" di kanan atas (satu baris, termasuk HP) */
+.table-toolbar:has(> .lihat-semua-link) {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.table-toolbar:has(> .lihat-semua-link) > .dash-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-toolbar:has(> .lihat-semua-link) > .lihat-semua-link {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .table-toolbar:has(> .lihat-semua-link) { padding: 12px 14px; }
+  .table-toolbar:has(> .lihat-semua-link) > .lihat-semua-link { font-size: 12px; padding: 5px 10px; }
+}
+
 /* ── Item baris list (peminjaman / laporan) ───────────────────── */
 .dash-list-item {
   display: flex;
@@ -63,7 +86,7 @@
 .dash-list-icon.blue { background: #EBF5FB; }
 .dash-list-icon.blue i { color: #2980B9; font-size: 15px; }
 .dash-list-icon.grey { background: var(--bg-page); }
-.dash-list-icon.grey i { color: #6B7280; font-size: 14px; }
+.dash-list-icon.grey i { color: var(--tx-soft); font-size: 14px; }
 
 [data-theme="dark"] .dash-list-icon.blue { background: rgba(41, 128, 185, .18); }
 [data-theme="dark"] .dash-list-icon.grey { background: rgba(107, 114, 128, .18); }

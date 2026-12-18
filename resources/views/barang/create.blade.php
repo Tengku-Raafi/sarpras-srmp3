@@ -8,9 +8,6 @@
     <h1 class="page-title">Tambah Barang{{ $kategoriAktif ? ' — '.$kategoriAktif->nama_kategori : '' }}</h1>
     <p class="page-subtitle">Isi data barang yang masuk ke inventaris sarpras</p>
   </div>
-  <a href="{{ route('barang.index', array_filter(['kategori'=>request('kategori')])) }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('barang.store') }}" id="form-barang">
@@ -37,7 +34,7 @@
         <div class="cd-wrap">
           <div class="cd-trigger cd-locked">
             <span class="cd-selected">{{ $kategoriAktif->nama_kategori }}</span>
-            <i class="bi bi-lock" style="color:#9CA3AF;font-size:14px"></i>
+            <i class="bi bi-lock" style="color:var(--text-muted);font-size:14px"></i>
           </div>
         </div>
         <input type="hidden" name="kategori_id" value="{{ $kategoriAktif->id }}">
@@ -59,7 +56,7 @@
             @foreach($kategoris as $k)
               <div class="cd-option {{ old('kategori_id') == $k->id ? 'selected' : '' }}"
                    data-val="{{ $k->id }}" data-label="{{ $k->nama_kategori }}" role="option">
-                <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+                <i class="bi bi-building" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
                 <span>{{ $k->nama_kategori }}</span>
                 <span class="cd-check">✓</span>
               </div>
@@ -89,14 +86,14 @@
           <div class="cd-menu-header">Gudang (Opsional)</div>
           <div class="cd-option {{ !old('gudang_id') ? 'selected' : '' }}"
                data-val="" data-label="-- Tidak Disimpan di Gudang --" role="option">
-            <i class="bi bi-slash-circle" style="color:#9CA3AF;font-size:15px;opacity:.7"></i>
+            <i class="bi bi-slash-circle" style="color:var(--text-muted);font-size:15px;opacity:.7"></i>
             <span>Tidak Disimpan di Gudang</span>
             <span class="cd-check">✓</span>
           </div>
           @foreach($gudangs as $g)
             <div class="cd-option {{ old('gudang_id') == $g->id ? 'selected' : '' }}"
                  data-val="{{ $g->id }}" data-label="{{ $g->nama_gudang }}" role="option">
-              <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+              <i class="bi bi-building" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
               <span>{{ $g->nama_gudang }}</span>
               <span class="cd-check">✓</span>
             </div>
@@ -186,13 +183,16 @@
 
 {{-- Label per Unit --}}
 <div class="form-card anim anim-3" style="margin-top:16px">
-  <div class="d-flex justify-content-between align-items-center mb-2" style="flex-wrap:wrap;gap:8px">
-    <div class="form-section-title mb-0" style="border:none;padding:0">
-      <i class="bi bi-upc-scan me-2" style="color:var(--primary)"></i>Label per Unit
+  <div class="card-head mb-2">
+    <div class="card-head-title form-section-title mb-0" style="border:none;padding:0">
+      <i class="bi bi-upc-scan" style="color:var(--primary)"></i>
+      <span>Label per Unit</span>
     </div>
-    <button type="button" id="btn-reset-label" class="btn-outline-custom btn-sm-custom">
-      <i class="bi bi-arrow-clockwise"></i> Reset ke Default
-    </button>
+    <div class="card-head-side">
+      <button type="button" id="btn-reset-label" class="btn-outline-custom btn-sm-custom">
+        <i class="bi bi-arrow-clockwise"></i> Reset ke Default
+      </button>
+    </div>
   </div>
   <p class="page-subtitle" style="margin:0 0 12px">
     Otomatis dibuat dari nama barang, mitra, dan tahun — silakan diedit kalau ada yang perlu disesuaikan
@@ -265,7 +265,7 @@ function renderLabelList() {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:8px';
     row.innerHTML = `
-      <span style="flex-shrink:0;width:64px;font-size:12.5px;font-weight:700;color:#6B7280">Unit ${i}</span>
+      <span style="flex-shrink:0;width:64px;font-size:12.5px;font-weight:700;color:var(--tx-soft)">Unit ${i}</span>
       <input type="text" name="label[]" class="form-control label-input" data-idx="${idx}"
              value="${val.replace(/"/g, '&quot;')}" required>
     `;

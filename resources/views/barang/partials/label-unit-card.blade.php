@@ -14,7 +14,7 @@
         <i class="bi bi-building"></i> {{ $label->gudang->nama_gudang }}
       </span>
     @else
-      <span class="badge-status label-unit-view-gudang" style="background:#F3F4F6;color:#6B7280">
+      <span class="badge-status label-unit-view-gudang" style="background:var(--chip-bg);color:var(--tx-soft)">
         <i class="bi bi-slash-circle"></i> Tanpa Gudang
       </span>
     @endif

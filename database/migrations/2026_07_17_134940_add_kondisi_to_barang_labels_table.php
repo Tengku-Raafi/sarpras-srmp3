@@ -19,8 +19,7 @@ return new class extends Migration
         // biar nggak semua ke-reset jadi "baik" begitu saja.
         DB::statement('
             UPDATE barang_labels
-            JOIN barangs ON barangs.id = barang_labels.barang_id
-            SET barang_labels.kondisi = barangs.kondisi
+            SET kondisi = (SELECT barangs.kondisi FROM barangs WHERE barangs.id = barang_labels.barang_id)
         ');
     }
 

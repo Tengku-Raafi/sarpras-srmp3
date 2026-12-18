@@ -95,8 +95,9 @@
         <div class="input-wrap">
           <i class="bi bi-person"></i>
           <input type="text" name="name" class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}"
-                 value="{{ old('name') }}" placeholder="Contoh: Ahmad Fauzi, S.Pd" required autocomplete="name">
+                 value="{{ old('name') }}" placeholder="Contoh: Ahmad Fauzi" required autocomplete="name" autocapitalize="words" data-nama-orang>
         </div>
+        <div class="form-hint" style="margin-top:6px;font-size:12px;color:#64748b;line-height:1.45">Tanpa gelar. Contoh: <b>Ahmad Fauzi</b></div>
         @error('name')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
       </div>
 
@@ -130,37 +131,30 @@
           <input type="email" name="email" class="form-control {{ $errors->has('email') ? 'is-invalid' : '' }}"
                  value="{{ old('email') }}" placeholder="nama@srmp3.sch.id" required autocomplete="email">
         </div>
+        <div class="form-hint" style="margin-top:6px;font-size:12px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:6px 10px;line-height:1.45"><i class="bi bi-exclamation-triangle-fill"></i> Wajib berakhiran <b>@srmp3.sch.id</b></div>
         @error('email')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
       </div>
 
-      {{-- NIP & NIK --}}
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <div class="form-group">
-          <label class="form-label">NIP</label>
-          <div class="input-wrap">
-            <i class="bi bi-card-text"></i>
-            <input type="text" name="nip" class="form-control" value="{{ old('nip') }}" placeholder="Untuk ASN/PNS">
-          </div>
-          @error('nip')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
+      {{-- NIP --}}
+      <div class="form-group">
+        <label class="form-label">NIP <span class="required">*</span></label>
+        <div class="input-wrap">
+          <i class="bi bi-card-text"></i>
+          <input type="text" name="nip" class="form-control {{ $errors->has('nip') ? 'is-invalid' : '' }}" inputmode="numeric"
+                 value="{{ old('nip') }}" placeholder="NIP / NUPTK" required>
         </div>
-        <div class="form-group">
-          <label class="form-label">NIK</label>
-          <div class="input-wrap">
-            <i class="bi bi-card-text"></i>
-            <input type="text" name="nik" class="form-control" value="{{ old('nik') }}" placeholder="Nomor KTP">
-          </div>
-          @error('nik')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
-        </div>
+        @error('nip')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
       </div>
-      <small class="text-muted d-block mb-2" style="font-size:11.5px">Isi salah satu: NIP (untuk ASN) atau NIK (KTP).</small>
 
       {{-- No HP --}}
       <div class="form-group">
-        <label class="form-label">No. HP <span class="optional">(opsional)</span></label>
+        <label class="form-label">No. HP <span class="required">*</span></label>
         <div class="input-wrap">
           <i class="bi bi-phone"></i>
-          <input type="text" name="no_hp" class="form-control" value="{{ old('no_hp') }}" placeholder="08xx">
+          <input type="text" name="no_hp" class="form-control {{ $errors->has('no_hp') ? 'is-invalid' : '' }}" inputmode="tel"
+                 value="{{ old('no_hp') }}" placeholder="0812-3456-7890" required autocomplete="tel">
         </div>
+        @error('no_hp')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
       </div>
 
       <div class="divider">Password</div>
@@ -171,7 +165,7 @@
         <div class="input-wrap">
           <i class="bi bi-lock"></i>
           <input type="password" name="password" class="form-control {{ $errors->has('password') ? 'is-invalid' : '' }}"
-                 placeholder="Minimal 6 karakter" required autocomplete="new-password">
+                 placeholder="Min. 8 karakter, huruf + angka" required autocomplete="new-password">
         </div>
         @error('password')<div class="form-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
       </div>
@@ -202,5 +196,7 @@
 </div>
 
   <script src="{{ asset('js/form-validation.js') }}"></script>
+  <script src="{{ asset('js/input-format.js') }}"></script>
+  <script src="{{ asset('js/nama-orang.js') }}"></script>
 </body>
 </html>

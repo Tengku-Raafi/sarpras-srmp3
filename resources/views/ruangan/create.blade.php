@@ -7,9 +7,6 @@
     <h1 class="page-title">Tambah Ruangan</h1>
     <p class="page-subtitle">Isi data ruangan yang akan ditambahkan</p>
   </div>
-  <a href="{{ route('ruangan.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('ruangan.store') }}" id="form-ruangan">
@@ -48,13 +45,13 @@
           <div class="cd-menu-header">Jenis Ruangan</div>
           <div class="cd-option {{ old('jenis', 'sekolah') === 'sekolah' ? 'selected' : '' }}"
                data-val="sekolah" data-label="Sekolah" role="option">
-            <i class="bi bi-mortarboard" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+            <i class="bi bi-mortarboard" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
             <div><div>Sekolah</div><div class="cd-sub">Kelas, lab, ruang guru, dll.</div></div>
             <span class="cd-check">✓</span>
           </div>
           <div class="cd-option {{ old('jenis') === 'asrama' ? 'selected' : '' }}"
                data-val="asrama" data-label="Asrama" role="option">
-            <i class="bi bi-house-door" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+            <i class="bi bi-house-door" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
             <div><div>Asrama</div><div class="cd-sub">Kamar, aula asrama, dll.</div></div>
             <span class="cd-check">✓</span>
           </div>

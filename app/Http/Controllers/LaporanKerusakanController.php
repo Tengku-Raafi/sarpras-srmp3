@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Barang, BarangLabel, LaporanKerusakan, PengadaanBarang, Ruangan, SchoolSetting, User};
+use App\Support\Pagination;
+use App\Models\{Barang, BarangLabel, ChatMessage, LaporanKerusakan, PengadaanBarang, Ruangan, SchoolSetting, User};
 use App\Support\LaporanKerusakanExcelBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,20 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class LaporanKerusakanController extends Controller
 {
     // Upload & Delete Foto
+    // Pesan error foto dalam bahasa yang jelas (bukan "uploaded" yang samar)
+    private function pesanFoto(): array
+    {
+        $pesan = [];
+        foreach (['foto' => 'Foto kerusakan', 'foto_perbaikan' => 'Foto bukti perbaikan'] as $f => $nama) {
+            $pesan["$f.uploaded"] = "$nama gagal diunggah karena melebihi batas server (maks 10 MB). Kecilkan foto lalu pilih lagi.";
+            $pesan["$f.image"]    = "$nama harus berupa gambar (JPG, PNG, atau WEBP).";
+            $pesan["$f.mimes"]    = "Format $nama tidak didukung. Gunakan JPG, PNG, atau WEBP.";
+            $pesan["$f.max"]      = "Ukuran $nama maksimal 10 MB. Kecilkan foto lalu pilih lagi.";
+            $pesan["$f.required"] = "$nama wajib diunggah.";
+        }
+        return $pesan;
+    }
+
     private function uploadFoto($file, string $folder): string
     {
         return $file->store("laporan/{$folder}", 'public');
@@ -88,7 +103,7 @@ class LaporanKerusakanController extends Controller
         }
 
         return view('laporan-kerusakan.index', [
-            'laporans' => $query->latest()->paginate(10)->withQueryString()
+            'laporans' => $query->latest()->paginate(Pagination::perPage(10))->withQueryString()
         ]);
     }
 
@@ -148,7 +163,7 @@ class LaporanKerusakanController extends Controller
         $request->validate([
             'status' => 'required|in:diproses,selesai,ditunda,ditolak',
             'catatan_petugas' => 'nullable|string',
-        ]);
+        ], $this->pesanFoto());
 
         $laporan = LaporanKerusakan::findOrFail($id);
 
@@ -171,18 +186,30 @@ class LaporanKerusakanController extends Controller
         return back()->with('success', 'Status laporan berhasil diperbarui.');
     }
 
-    // Konfirmasi
+    // Konfirmasi: hanya 2 pilihan, Setujui atau Tolak.
+    // Tolak wajib beralasan dan berarti unit tidak bisa diperbaiki -> ditandai rusak total.
     public function konfirmasi(Request $request, $id)
     {
         $request->validate([
             'status'          => 'required|in:diproses,ditolak',
-            'catatan_petugas' => 'nullable|string',
+            'catatan_petugas' => 'nullable|string|max:1000',
         ]);
 
         $laporan = LaporanKerusakan::findOrFail($id);
 
         if ($laporan->status !== 'menunggu') {
             return back()->with('error', 'Laporan ini sudah dikonfirmasi sebelumnya.');
+        }
+
+        if ($request->status === 'ditolak') {
+            $request->validate(['catatan_petugas' => 'required|string|max:1000'], [
+                'catatan_petugas.required' => 'Alasan penolakan wajib diisi.',
+            ]);
+
+            // Laporan punya unit/label: tolak = rusak total (stok & gudang diurus rusakTotal)
+            if ($laporan->barang_label_id && BarangLabel::find($laporan->barang_label_id)) {
+                return $this->rusakTotal($request, $id);
+            }
         }
 
         $laporan->update([
@@ -198,11 +225,51 @@ class LaporanKerusakanController extends Controller
         return back()->with('success', "Laporan berhasil {$label}.");
     }
 
+    // Tidak bisa diperbaiki: unit keluar dari ruangan, pindah ke gudang rusak (tidak dihapus)
+    public function rusakTotal(Request $request, $id)
+    {
+        $request->validate(['catatan_petugas' => 'required|string|max:1000'], [
+            'catatan_petugas.required' => 'Alasan belum diisi. Jelaskan mengapa barang ini tidak bisa diperbaiki lagi.',
+        ]);
+
+        $laporan = LaporanKerusakan::findOrFail($id);
+        $label   = BarangLabel::find($laporan->barang_label_id);
+
+        if ($laporan->status !== 'menunggu' || !$label) {
+            return back()->with('error', 'Rusak total hanya bisa ditandai saat laporan masih menunggu konfirmasi.');
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $laporan, $label) {
+            $gudang = \App\Models\Gudang::firstOrCreate(
+                ['nama_gudang' => 'Gudang Barang Rusak'],
+                ['keterangan' => 'Unit yang tidak bisa diperbaiki lagi, menunggu penghapusan aset.']
+            );
+            $sudahRusak = $label->kondisi === 'rusak';
+            $label->update(['kondisi' => 'rusak', 'gudang_id' => $gudang->id, 'ruangan_id' => null]);
+
+            // Stok yang bisa dipinjam berkurang 1 (hanya unit ini), unit label lain tidak disentuh
+            if (!$sudahRusak && $label->barang && $label->barang->jumlah > 0) {
+                $label->barang->decrement('jumlah');
+            }
+            $label->barang?->recalcKondisiFromLabels();
+
+            $laporan->forceFill([
+                'status'            => 'ditolak',
+                'rusak_total'       => true,
+                'catatan_petugas'   => $request->catatan_petugas,
+                'dikonfirmasi_oleh' => Auth::id(),
+                'dikonfirmasi_at'   => now(),
+            ])->save();
+        });
+
+        return back()->with('success', "Unit {$label->kode_label} dicatat rusak total dan dipindah ke Gudang Barang Rusak.");
+    }
+
     // Selesai
     public function selesai(Request $request, $id)
     {
         $request->validate([
-            'foto_perbaikan'  => 'required|image|max:2048',
+            'foto_perbaikan'  => 'required|image|mimes:jpg,jpeg,png,webp|max:10240',
             'catatan_petugas' => 'nullable|string',
         ]);
 
@@ -304,7 +371,7 @@ class LaporanKerusakanController extends Controller
         return view('laporan-kerusakan.index-guru', [
             'laporans' => LaporanKerusakan::with(['barang','ruangan','konfirmator'])
                 ->where('pelapor_id', Auth::id())
-                ->latest()->paginate(10)
+                ->latest()->paginate(Pagination::perPage(10))
         ]);
     }
 
@@ -330,9 +397,10 @@ class LaporanKerusakanController extends Controller
             ? $this->uploadFoto($request->file('foto'), 'kerusakan')
             : null;
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($data, $fotoPath) {
+        $dibuat = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $fotoPath) {
+            $dibuat = [];
             foreach ($data['barang_label_id'] as $labelId) {
-                LaporanKerusakan::create([
+                $dibuat[] = LaporanKerusakan::create([
                     'kode_laporan'        => LaporanKerusakan::generateKode(),
                     'barang_id'           => $data['barang_id'],
                     'ruangan_id'          => $data['ruangan_id'],
@@ -345,7 +413,23 @@ class LaporanKerusakanController extends Controller
                     'status'              => 'menunggu',
                 ]);
             }
+            return $dibuat;
         });
+
+        // Kartu laporan otomatis masuk ke chat petugas (gagal kirim tidak menggagalkan laporan)
+        foreach ($dibuat as $laporan) {
+            try {
+                ChatMessage::create([
+                    'user_id'   => Auth::id(),
+                    'sender_id' => Auth::id(),
+                    'type'      => 'laporan',
+                    'ref_id'    => $laporan->id,
+                    'body'      => '🛠️ Laporan kerusakan ' . $laporan->kode_laporan,
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         $jumlah = count($data['barang_label_id']);
         $pesan  = $jumlah > 1
@@ -357,11 +441,38 @@ class LaporanKerusakanController extends Controller
 
     public function showGuru($id)
     {
-        return view('laporan-kerusakan.show-guru', [
-            'laporan' => LaporanKerusakan::with(['barang','ruangan','barangLabel','konfirmator'])
-                ->where('pelapor_id', Auth::id())
-                ->findOrFail($id)
+        $laporan = LaporanKerusakan::with(['barang','ruangan','barangLabel','konfirmator'])
+            ->where('pelapor_id', Auth::id())
+            ->findOrFail($id);
+
+        $ingatkanLagi = $laporan->status === 'menunggu'
+            ? ChatMessage::pengingatBoleh($laporan->id, Auth::id(), 'laporan')
+            : null;
+
+        return view('laporan-kerusakan.show-guru', compact('laporan', 'ingatkanLagi'));
+    }
+
+    // Guru mengingatkan petugas: kartu detail laporan masuk ke room chat
+    public function ingatkanGuru($id)
+    {
+        $laporan = LaporanKerusakan::where('pelapor_id', Auth::id())->findOrFail($id);
+
+        if ($laporan->status !== 'menunggu') {
+            return back()->with('error', 'Laporan ini sudah diproses petugas.');
+        }
+        if (ChatMessage::pengingatBoleh($laporan->id, Auth::id(), 'laporan')) {
+            return back()->with('error', 'Petugas baru saja diingatkan. Coba lagi nanti.');
+        }
+
+        ChatMessage::create([
+            'user_id'   => Auth::id(),
+            'sender_id' => Auth::id(),
+            'type'      => 'laporan',
+            'ref_id'    => $laporan->id,
+            'body'      => '🔔 Pengingat: laporan kerusakan ' . $laporan->kode_laporan . ' belum diproses',
         ]);
+
+        return back()->with('success', 'Pengingat terkirim ke chat petugas.');
     }
 
     public function editGuru($id)
@@ -428,8 +539,8 @@ class LaporanKerusakanController extends Controller
             'barang_label_id'     => 'nullable|exists:barang_labels,id',
             'deskripsi_kerusakan' => 'required|string',
             'jumlah_rusak'        => 'required|integer|min:1',
-            'foto'                => 'nullable|image|max:2048',
-        ]);
+            'foto'                => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
+        ], $this->pesanFoto());
     }
 
     private function validateLaporanGuru(Request $request): array
@@ -440,8 +551,8 @@ class LaporanKerusakanController extends Controller
             'barang_label_id'       => 'required|array|min:1',
             'barang_label_id.*'     => 'exists:barang_labels,id',
             'deskripsi_kerusakan'   => 'required|string',
-            'foto'                  => 'nullable|image|max:2048',
-        ]);
+            'foto'                  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
+        ], $this->pesanFoto());
 
         $terdistribusi = PengadaanBarang::where('barang_id', $data['barang_id'])
             ->where('ruangan_id', $data['ruangan_id'])
@@ -454,6 +565,7 @@ class LaporanKerusakanController extends Controller
 
         $jumlahLabelValid = BarangLabel::whereIn('id', $data['barang_label_id'])
             ->where('barang_id', $data['barang_id'])
+            ->where('ruangan_id', $data['ruangan_id'])
             ->count();
 
         if ($jumlahLabelValid !== count($data['barang_label_id'])) {

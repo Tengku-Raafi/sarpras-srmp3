@@ -31,7 +31,7 @@
     'diproses'   => 'background:#DBEAFE;border-color:#BFDBFE;color:#1E40AF',
     'selesai'    => 'background:#DCFCE7;border-color:#BBF7D0;color:#166534',
     'dibatalkan' => 'background:#FEE2E2;border-color:#FECACA;color:#991B1B',
-    default      => 'background:#F3F4F6;border-color:#E5E7EB;color:#374151',
+    default      => 'background:var(--chip-bg);border-color:#E5E7EB;color:var(--tx-body)',
   };
   $bannerIcon = match($pengadaan->status) {
     'diajukan'   => 'bi-hourglass-split',
@@ -101,7 +101,33 @@
 
 <div class="row g-4">
   <div class="col-lg-8 anim anim-3">
-    <div class="form-card">
+    {{-- Informasi Pengadaan (HP) --}}
+    @php
+      [$miBg, $miFg] = match($pengadaan->status) {
+        'diajukan'   => ['#FEF3C7', '#92400E'],
+        'diproses'   => ['#DBEAFE', '#1E40AF'],
+        'selesai'    => ['#DCFCE7', '#166534'],
+        'dibatalkan' => ['#FEE2E2', '#991B1B'],
+        default      => ['#F3F4F6', '#4B5563'],
+      };
+      $miBadge = '<span class="badge-status" style="background:'.$miBg.';color:'.$miFg.'">'.e(strtoupper($pengadaan->status)).'</span>';
+      $miRows = [];
+      if ($pengadaan->barang?->kode_barang) $miRows[] = ['icon'=>'bi-upc-scan','label'=>'Kode Barang','value'=>$pengadaan->barang->kode_barang];
+      $miRows[] = ['icon'=>'bi-tags','label'=>'Kategori / Mitra','value'=>$pengadaan->kategori->nama_kategori ?? '-'];
+      $miRows[] = ['icon'=>'bi-calendar-event','label'=>'Tgl Pengadaan','value'=>$pengadaan->tanggal_pengadaan?->translatedFormat('d F Y') ?? '-'];
+      $miRows[] = ['icon'=>'bi-card-text','label'=>'Keterangan','value'=>$pengadaan->keterangan ?? '-','block'=>mb_strlen($pengadaan->keterangan ?? '') > 28];
+      $miRows[] = ['icon'=>'bi-clock-history','label'=>'Diajukan','value'=>$pengadaan->created_at->translatedFormat('d M Y, H:i')];
+      $miRows[] = ['icon'=>'bi-arrow-repeat','label'=>'Terakhir Diupdate','value'=>$pengadaan->updated_at->diffForHumans()];
+    @endphp
+    @include('partials.info-mobile', [
+      'title' => 'Informasi Pengadaan',
+      'icon'  => 'bi-cart',
+      'hero'  => ['icon'=>'bi-cart','title'=>$pengadaan->nama_barang,'code'=>$pengadaan->kode_pengadaan,'badge'=>$miBadge],
+      'stats' => [['num'=>number_format($pengadaan->jumlah),'label'=>'Jumlah (unit)','tone'=>'red']],
+      'rows'  => $miRows,
+    ])
+
+    <div class="form-card mi-desk">
       <div class="form-section-title">
         <i class="bi bi-cart me-2" style="color:var(--primary)"></i>Informasi Pengadaan
       </div>
@@ -175,12 +201,12 @@
                       {{ $i < count($steps)-1 ? 'border-bottom:1px solid var(--border)' : '' }}">
             <div style="width:32px;height:32px;border-radius:50%;flex-shrink:0;
                         display:flex;align-items:center;justify-content:center;font-size:14px;
-                        {{ $done ? 'background:'.$step['color'].';color:white' : 'background:#F3F4F6;color:#9CA3AF' }}">
+                        {{ $done ? 'background:'.$step['color'].';color:white' : 'background:var(--chip-bg);color:var(--text-muted)' }}">
               <i class="bi {{ $step['icon'] }}"></i>
             </div>
             <div>
               <div style="font-size:13px;font-weight:{{ $done ? '800' : '600' }};
-                          color:{{ $done ? '#1a1a1a' : '#9CA3AF' }}">
+                          color:{{ $done ? 'var(--tx-strong)' : 'var(--text-muted)' }}">
                 {{ $step['label'] }}
               </div>
               @if($current === $i)

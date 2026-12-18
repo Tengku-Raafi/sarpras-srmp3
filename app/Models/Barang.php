@@ -86,7 +86,13 @@ class Barang extends Model
             return;
         }
 
-        foreach (['rusak', 'perlu_perbaikan', 'baik'] as $prioritas) {
+        // Barang dianggap rusak hanya jika SEMUA unitnya rusak, supaya unit lain tetap bisa dipinjam
+        if ($kondisiUnit->every(fn ($k) => $k === 'rusak')) {
+            $this->update(['kondisi' => 'rusak']);
+            return;
+        }
+
+        foreach (['perlu_perbaikan', 'baik'] as $prioritas) {
             if ($kondisiUnit->contains($prioritas)) {
                 $this->update(['kondisi' => $prioritas]);
                 return;

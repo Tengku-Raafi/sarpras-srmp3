@@ -11,8 +11,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) ?: time() }}">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link rel="stylesheet" href="{{ asset('css/components.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/components.css') }}?v={{ @filemtime(public_path('css/components.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ @filemtime(public_path('css/responsive.css')) ?: time() }}">
+  <meta name="stamp-logo" content="{{ $logoUrl ?? asset('img/Logo SRMP 3.png') }}">
   @stack('styles')
 </head>
 <body>
@@ -50,7 +51,12 @@
         ->latest()->get()
         ->map(fn($p) => ['id' => 'jt-'.$p->id, 'icon' => 'bi-clock-history', 'icon_class' => 'yellow', 'title' => 'Jatuh Tempo Besok: ' . $p->nama_kegiatan, 'sub' => 'Peminjam: ' . ($p->peminjam->name ?? '-') . ' • Segera tandai selesai', 'url' => route('peminjaman.show', $p->id), 'time' => $p->updated_at]);
 
-      $notifList = $notifLaporan->concat($notifPeminjaman)->concat($jatuhTempoList)->sortByDesc('time')->values();
+      // Permintaan reset password (lupa password) yang menunggu petugas
+      $notifReset = \App\Models\PasswordResetRequest::with('user')
+        ->where('status', 'menunggu')->latest()->take(5)->get()
+        ->map(fn($r) => ['id' => 'pwr-'.$r->id, 'icon' => 'bi-key-fill', 'icon_class' => 'yellow', 'title' => 'Permintaan Reset Password', 'sub' => ($r->user->name ?? '-') . ' • ' . $r->created_at->diffForHumans(), 'url' => route('users.index', ['reset' => 1]), 'time' => $r->created_at]);
+
+      $notifList = $notifLaporan->concat($notifPeminjaman)->concat($jatuhTempoList)->concat($notifReset)->sortByDesc('time')->values();
 
     } elseif (auth()->user()->isPemohon()) {
       // Guru, Wali, Staff (pemohon): notifikasi identik, hanya seputar
@@ -163,6 +169,29 @@
 
 @if(session('success'))<script>document.addEventListener('DOMContentLoaded',()=>showToast('success','Berhasil!',@json(session('success'))));</script>@endif
 @if(session('error'))<script>document.addEventListener('DOMContentLoaded',()=>showToast('error','Gagal!',@json(session('error'))));</script>@endif
+@if($errors->any())
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const errs = @json($errors->messages());
+  const keys = Object.keys(errs);
+  const daftar = keys.map(k => errs[k][0]).slice(0, 3).join(' ');
+  showToast('error', 'Data belum tersimpan', daftar + (keys.length > 3 ? ' (+' + (keys.length - 3) + ' kolom lain)' : ''), 7000);
+  let pertama = null;
+  keys.forEach(k => {
+    const nama = k.replace(/\.\d+$/, '');
+    const el = document.querySelector('[name="' + nama + '"], [name="' + nama + '[]"]');
+    if (!el) return;
+    el.classList.add('cv-invalid');
+    if (!pertama) pertama = el;
+  });
+  if (pertama) {
+    const t = pertama.type === 'hidden' ? (pertama.parentElement || pertama) : pertama;
+    t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (pertama.type !== 'hidden' && pertama.focus) pertama.focus({ preventScroll: true });
+  }
+});
+</script>
+@endif
 @if(session('warning'))<script>document.addEventListener('DOMContentLoaded',()=>showToast('warning','Perhatian!',@json(session('warning'))));</script>@endif
 
 @if(auth()->check() && $notifList->count() > 0)
@@ -240,14 +269,17 @@ document.addEventListener('DOMContentLoaded', () => {
       @php
         $hasLaporan   = $notifList->contains(fn($n) => str_contains($n['icon'], 'exclamation') || str_contains($n['icon'], 'check2') || str_contains($n['icon'], 'info-circle'));
         $hasPeminjaman = $notifList->contains(fn($n) => str_contains($n['icon'], 'bag') || str_contains($n['icon'], 'clock'));
+        $hasReset      = $notifList->contains(fn($n) => str_contains($n['icon'], 'key'));
       @endphp
       const hasLaporan   = {{ $hasLaporan ? 'true' : 'false' }};
       const hasPeminjaman = {{ $hasPeminjaman ? 'true' : 'false' }};
+      const hasReset      = {{ $hasReset ? 'true' : 'false' }};
       let msg = '';
       if (hasLaporan && hasPeminjaman) msg = 'Ada laporan kerusakan dan peminjaman yang menunggu tindakan.';
       else if (hasLaporan)             msg = 'Ada laporan kerusakan yang menunggu tindakan.';
       else if (hasPeminjaman)          msg = 'Ada peminjaman barang yang menunggu konfirmasi.';
-      else                             msg = 'Kamu punya ' + count + ' notifikasi baru.';
+      if (hasReset)                    msg = (msg ? msg + ' ' : '') + 'Ada permintaan reset password dari pengguna.';
+      if (!msg)                        msg = 'Kamu punya ' + count + ' notifikasi baru.';
 
       showNotifPopup(count, msg);
     }, 800);
@@ -270,17 +302,17 @@ function showNotifPopup(count, msg) {
       <i class="bi bi-bell-fill" style="color:#C0392B;font-size:18px"></i>
     </div>
     <div style="flex:1;min-width:0">
-      <div style="font-size:14px;font-weight:800;color:#1a1a1a;margin-bottom:4px">
+      <div style="font-size:14px;font-weight:800;color:var(--tx-strong);margin-bottom:4px">
         ${count} Notifikasi Baru
       </div>
-      <div style="font-size:12.5px;color:#6B7280;line-height:1.5;margin-bottom:10px">${msg}</div>
+      <div style="font-size:12.5px;color:var(--tx-soft);line-height:1.5;margin-bottom:10px">${msg}</div>
       <button onclick="document.getElementById('bellBtn').click();document.getElementById('notif-popup').remove()"
               style="background:#C0392B;color:white;border:none;border-radius:8px;padding:6px 14px;font-size:12.5px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer">
         <i class="bi bi-bell me-1"></i> Cek Notifikasi
       </button>
     </div>
     <button onclick="this.closest('#notif-popup').remove()"
-            style="background:none;border:none;color:#9CA3AF;cursor:pointer;font-size:18px;line-height:1;padding:0;flex-shrink:0">
+            style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;line-height:1;padding:0;flex-shrink:0">
       <i class="bi bi-x"></i>
     </button>`;
   document.body.appendChild(popup);
@@ -319,20 +351,11 @@ function showNotifPopup(count, msg) {
       <a class="nav-link {{ request()->routeIs('barang.*') ? 'active' : '' }}" data-bs-toggle="collapse" href="#menuBarang" role="button" aria-expanded="{{ request()->routeIs('barang.*') ? 'true' : 'false' }}">
         <i class="bi bi-box-seam"></i> Data Barang Sarpras <i class="bi bi-chevron-down sub-arrow"></i>
       </a>
-      <div class="collapse {{ request()->routeIs('barang.*') ? 'show' : '' }}" id="menuBarang">
+      <div class="collapse {{ request()->routeIs('barang.*') ? 'show' : '' }}" id="menuBarang" data-bs-parent="#sidebar">
         <ul class="sub-menu">
-          @php
-            $mitraConfig = [
-              'biro umum' => ['icon' => 'bi-bank2',           'color' => '#3B82F6', 'label' => 'Biro Umum'],
-              'pusdiklat' => ['icon' => 'bi-mortarboard-fill', 'color' => '#10B981', 'label' => 'Pusdiklat'],
-              'pu'        => ['icon' => 'bi-cone-striped',     'color' => '#F59E0B', 'label' => 'PU'],
-              'kemensos'  => ['icon' => 'bi-people-fill',      'color' => '#8B5CF6', 'label' => 'Kemensos'],
-            ];
-          @endphp
           @foreach($kategoriBarang as $kat)
             @php
-              $key = strtolower(trim($kat->nama_kategori));
-              $cfg = $mitraConfig[$key] ?? ['icon' => 'bi-building-check', 'color' => '#6B7280', 'label' => $kat->nama_kategori];
+              $cfg = ['label' => $kat->nama_kategori] + $kat->ikon_info;
               $isActive = request('kategori') == $kat->id;
             @endphp
             <li class="nav-item">
@@ -355,6 +378,26 @@ function showNotifPopup(count, msg) {
         <a href="{{ route('pengadaan.index') }}" class="nav-link {{ request()->routeIs('pengadaan.*') ? 'active' : '' }}">
           <i class="bi bi-cart-plus"></i> Pengadaan
         </a>
+      </li>
+      @php $menuInput = request()->routeIs('gudang.*', 'kategori.*'); @endphp
+      <li class="nav-item">
+        <a class="nav-link {{ $menuInput ? 'active' : '' }}" data-bs-toggle="collapse" href="#menuInput" role="button" aria-expanded="{{ $menuInput ? 'true' : 'false' }}">
+          <i class="bi bi-shop"></i> Gudang &amp; Mitra <i class="bi bi-chevron-down sub-arrow"></i>
+        </a>
+        <div class="collapse {{ $menuInput ? 'show' : '' }}" id="menuInput" data-bs-parent="#sidebar">
+          <ul class="sub-menu">
+            <li class="nav-item">
+              <a href="{{ route('gudang.index') }}" class="nav-link {{ request()->routeIs('gudang.*') ? 'active' : '' }}">
+                <i class="bi bi-boxes"></i> Gudang
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ route('kategori.index') }}" class="nav-link {{ request()->routeIs('kategori.*') ? 'active' : '' }}">
+                <i class="bi bi-buildings"></i> Tambah Mitra
+              </a>
+            </li>
+          </ul>
+        </div>
       </li>
     @endif
     <li class="sidebar-category">Peminjaman</li>
@@ -399,10 +442,38 @@ function showNotifPopup(count, msg) {
       <li class="nav-item">
         <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
           <i class="bi bi-people"></i> Kelola Pengguna
+          @php $resetPending = \App\Models\PasswordResetRequest::where('status', 'menunggu')->count(); @endphp
+          @if($resetPending)
+            <span style="margin-left:auto;background:#F59E0B;color:#fff;font-size:10.5px;font-weight:800;min-width:20px;height:20px;border-radius:10px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center" title="{{ $resetPending }} permintaan reset password">{{ $resetPending }}</span>
+          @endif
         </a>
       </li>
     @endif
   </ul></nav>
+  @if(auth()->user()->isPemohon())
+    @php
+      $infoPinjam  = \App\Models\PeminjamanBarang::where('peminjam_id', auth()->id())->where('status', 'menunggu')->count();
+      $infoLaporan = \App\Models\LaporanKerusakan::where('pelapor_id', auth()->id())->whereIn('status', ['menunggu', 'diproses'])->count();
+      $infoFmt     = fn ($n) => $n > 99 ? '99+' : $n;
+    @endphp
+    <div class="sidebar-info">
+      <div class="sidebar-info-head"><i class="bi bi-info-circle"></i> Informasi Sistem</div>
+      <div class="sidebar-info-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('l, d F Y') }}</div>
+      <div class="sidebar-info-stats">
+        <a href="{{ route('peminjaman-barang.index') }}" class="sidebar-info-stat">
+          <span class="sidebar-info-num">{{ $infoFmt($infoPinjam) }}</span>
+          <span class="sidebar-info-lbl">Peminjaman menunggu</span>
+        </a>
+        <a href="{{ route('pengajuan-laporan.index') }}" class="sidebar-info-stat">
+          <span class="sidebar-info-num">{{ $infoFmt($infoLaporan) }}</span>
+          <span class="sidebar-info-lbl">Laporan berjalan</span>
+        </a>
+      </div>
+      <div class="sidebar-info-help">
+        Butuh bantuan? Hubungi petugas sarpras lewat ikon chat di atas.
+      </div>
+    </div>
+  @endif
   <div class="sidebar-footer">
     <form method="POST" action="{{ route('logout') }}">@csrf
       <button type="submit" class="nav-link w-100 border-0 bg-transparent text-start" 
@@ -421,6 +492,9 @@ function showNotifPopup(count, msg) {
     <span class="topbar-title">Sistem Informasi Sarana &amp; Prasarana SRMP 3 Pekanbaru</span>
   </div>
   <div class="topbar-right">
+    <button class="btn-theme-toggle" id="btnChat" type="button" title="Chat" style="position:relative">
+      <i class="bi bi-chat-dots"></i><span id="chatBadge" hidden></span>
+    </button>
     <button class="btn-theme-toggle" id="btnTheme" type="button" title="Ganti tema">
       <i class="bi bi-moon-fill" id="themeIcon"></i>
     </button>
@@ -489,7 +563,7 @@ function showNotifPopup(count, msg) {
           @endphp
         </div>
       </div>
-      <div class="topbar-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+      <div class="topbar-avatar">@if(auth()->user()->foto_url)<img src="{{ auth()->user()->foto_url }}" alt="">@else{{ auth()->user()->inisial }}@endif</div>
     </a>
   </div>
 </header>
@@ -535,7 +609,15 @@ function showNotifPopup(count, msg) {
   // BELL NOTIF 
   const bell = document.getElementById('bellBtn');
   const dd   = document.getElementById('notifDropdown');
-  if (bell) { bell.addEventListener('click', e => { e.stopPropagation(); dd.classList.toggle('open'); }); }
+  if (bell) {
+    bell.addEventListener('click', e => {
+      e.stopPropagation();
+      const buka = !dd.classList.contains('open');
+      // satu panel saja: buka notifikasi -> tutup chat
+      if (buka && window.srmpChat && window.srmpChat.isOpen()) window.srmpChat.close();
+      dd.classList.toggle('open', buka);
+    });
+  }
   document.addEventListener('click', () => dd && dd.classList.remove('open'));
   dd && dd.addEventListener('click', e => e.stopPropagation());
 
@@ -624,6 +706,7 @@ function showNotifPopup(count, msg) {
     });
   });
 </script>
+@include('partials.chat')
 @stack('scripts')
 <script>
 
@@ -665,8 +748,8 @@ function showNotifPopup(count, msg) {
           <i class="bi bi-clock-history" style="color:#D97706;font-size:16px"></i>
         </div>
         <div>
-          <div style="font-size:13px;font-weight:800;color:#1a1a1a;margin-bottom:2px">Sesi Form Hampir Berakhir</div>
-          <div style="font-size:12px;color:#6B7280">Halaman akan di-refresh dalam <b id="timeoutCountdown">${sisa}</b> detik. Data yang belum tersimpan akan hilang.</div>
+          <div style="font-size:13px;font-weight:800;color:var(--tx-strong);margin-bottom:2px">Sesi Form Hampir Berakhir</div>
+          <div style="font-size:12px;color:var(--tx-soft)">Halaman akan di-refresh dalam <b id="timeoutCountdown">${sisa}</b> detik. Data yang belum tersimpan akan hilang.</div>
         </div>`;
       document.body.appendChild(toastEl);
 
@@ -698,5 +781,10 @@ function showNotifPopup(count, msg) {
 </script>
 
   <script src="{{ asset('js/form-validation.js') }}"></script>
+  <script src="{{ asset('js/input-format.js') }}"></script>
+  <script src="{{ asset('js/form-enhance.js') }}?v={{ @filemtime(public_path('js/form-enhance.js')) ?: time() }}"></script>
+  <script src="{{ asset('js/collapse-card.js') }}?v={{ @filemtime(public_path('js/collapse-card.js')) ?: time() }}"></script>
+  <script src="{{ asset('js/table-enhance.js') }}?v={{ @filemtime(public_path('js/table-enhance.js')) ?: time() }}"></script>
+  <script src="{{ asset('js/foto-viewer.js') }}?v={{ @filemtime(public_path('js/foto-viewer.js')) ?: time() }}"></script>
 </body>
 </html>

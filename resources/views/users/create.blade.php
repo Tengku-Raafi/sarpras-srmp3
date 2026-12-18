@@ -7,9 +7,6 @@
     <h1 class="page-title">Tambah Pengguna</h1>
     <p class="page-subtitle">Buat akun baru untuk petugas sarpras atau wakil kepala</p>
   </div>
-  <a href="{{ route('users.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <div class="row g-4 anim anim-2">
@@ -32,7 +29,8 @@
           <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
           <input type="text" name="name" class="form-control"
                  value="{{ old('name') }}"
-                 placeholder="Contoh: Bpk. Ahmad Fauzi, S.Pd" required>
+                 placeholder="Contoh: Ahmad Fauzi" required autocapitalize="words" data-nama-orang>
+          <div class="small text-muted mt-1">Tanpa gelar. Contoh: <b>Ahmad Fauzi</b></div>
           @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
@@ -42,31 +40,23 @@
                  value="{{ old('email') }}"
                  placeholder="nama@srmp3.sch.id" required>
           @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          @include('partials.email-domain-hint')
         </div>
 
         <div class="col-md-6">
-          <label class="form-label">NIP <span class="text-muted small">(untuk ASN)</span></label>
-          <input type="text" name="nip" class="form-control"
-                 value="{{ old('nip') }}" placeholder="198xxx">
+          <label class="form-label">NIP <span class="text-danger">*</span></label>
+          <input type="text" name="nip" class="form-control" inputmode="numeric"
+                 value="{{ old('nip') }}" placeholder="NIP / NUPTK" required>
           @error('nip')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
         <div class="col-md-6">
-          <label class="form-label">NIK <span class="text-muted small">(nomor KTP)</span></label>
-          <input type="text" name="nik" class="form-control"
-                 value="{{ old('nik') }}" placeholder="16 digit nomor KTP">
-          @error('nik')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          <label class="form-label">No. HP <span class="text-danger">*</span></label>
+          <input type="text" name="no_hp" class="form-control" inputmode="tel"
+                 value="{{ old('no_hp') }}" placeholder="0812-3456-7890" required>
+          @error('no_hp')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
-        <div class="col-12">
-          <small class="text-muted">Isi salah satu: NIP atau NIK. Wajib untuk verifikasi lupa password.</small>
-        </div>
-
-        <div class="col-md-6">
-          <label class="form-label">No. HP <span class="text-muted small">(opsional)</span></label>
-          <input type="text" name="no_hp" class="form-control"
-                 value="{{ old('no_hp') }}" placeholder="08xx">
-        </div>
 
         <div class="col-12">
           <label class="form-label">Jenis Kelamin</label>
@@ -146,7 +136,7 @@
         <div class="col-md-6">
           <label class="form-label">Password <span class="text-danger">*</span></label>
           <input type="password" name="password" class="form-control"
-                 placeholder="Min. 6 karakter" required>
+                 placeholder="Min. 8 karakter, huruf + angka" required>
           @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
@@ -170,6 +160,7 @@
 </div>
 
 @push('scripts')
+<script src="{{ asset('js/nama-orang.js') }}"></script>
 <script src="{{ asset('js/custom-dropdown.js') }}"></script>
 <script>
 initDropdown('cd-role-trigger', 'cd-role-menu', 'cd-role-display', 'cd-role-val');

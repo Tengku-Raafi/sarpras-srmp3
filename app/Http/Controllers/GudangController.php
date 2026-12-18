@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Pagination;
 use App\Models\Barang;
 use App\Models\BarangLabel;
 use App\Models\Gudang;
@@ -10,6 +11,25 @@ use Illuminate\Http\Request;
 class GudangController extends Controller
 {
 
+    public function index()
+    {
+        $gudangs = Gudang::withCount(['labels', 'pengadaan'])->orderBy('nama_gudang')->get();
+
+        return view('gudang.index', compact('gudangs'));
+    }
+
+    public function create()
+    {
+        return view('gudang.create');
+    }
+
+    public function edit($id)
+    {
+        $gudang = Gudang::findOrFail($id);
+
+        return view('gudang.edit', compact('gudang'));
+    }
+
     public function show($id)
     {
         $gudang = Gudang::findOrFail($id);
@@ -17,7 +37,7 @@ class GudangController extends Controller
         $barangs = Barang::whereHas('labels', fn($q) => $q->where('gudang_id', $id))
             ->with(['labels' => fn($q) => $q->where('gudang_id', $id)->orderBy('urutan')->with('ruangan')])
             ->orderBy('nama_barang')
-            ->paginate(10);
+            ->paginate(Pagination::perPage(10));
 
         // Ringkas per barang: jumlah unit, rentang label, status, dan kondisi
         // terburuk dari unit-unit yang tersimpan di gudang ini.
@@ -77,7 +97,7 @@ class GudangController extends Controller
 
         Gudang::create($data);
 
-        return redirect()->route('school-setting.edit')
+        return redirect()->route('gudang.index')
             ->with('success', 'Gudang berhasil ditambahkan.');
     }
 
@@ -92,7 +112,7 @@ class GudangController extends Controller
 
         $gudang->update($data);
 
-        return redirect()->route('school-setting.edit')
+        return redirect()->route('gudang.index')
             ->with('success', 'Gudang berhasil diperbarui.');
     }
 
@@ -118,7 +138,7 @@ class GudangController extends Controller
 
         $gudang->delete();
 
-        return redirect()->route('school-setting.edit')
+        return redirect()->route('gudang.index')
             ->with('success', 'Gudang berhasil dihapus.');
     }
 }

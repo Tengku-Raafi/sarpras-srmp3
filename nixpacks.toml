@@ -17,4 +17,4 @@ cmds = [
 ]
 
 [start]
-cmd = "php artisan serve --host=0.0.0.0 --port=$PORT"
+cmd = "php -d upload_max_filesize=12M -d post_max_size=14M -d memory_limit=256M -S 0.0.0.0:$PORT -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"

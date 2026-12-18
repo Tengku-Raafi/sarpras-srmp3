@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Pagination;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
@@ -34,7 +35,7 @@ class ActivityLogController extends Controller
         $modulOptions = ActivityLog::select('modul')->distinct()->orderBy('modul')->pluck('modul');
 
         return view('activity-log.index', [
-            'logs'         => $query->latest('created_at')->paginate(20)->withQueryString(),
+            'logs'         => $query->latest('created_at')->paginate(Pagination::perPage(20))->withQueryString(),
             'modulOptions' => $modulOptions,
         ]);
     }

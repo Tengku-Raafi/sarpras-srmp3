@@ -13,7 +13,7 @@
 </div>
 
 <div class="table-card anim anim-2">
-  <table class="table-cards">
+  <table class="table-cards tbl-peminjaman">
     <thead>
       <tr>
         <th>Kode</th>
@@ -22,20 +22,20 @@
         <th>Tgl Kembali</th>
         <th>Barang</th>
         <th>Status</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($peminjamans as $p)
         <tr>
-          <td data-label="Kode"><a href="{{ route('peminjaman-barang.show', $p->id) }}" class="kode-link">{{ $p->kode_peminjaman }}</a></td>
-          <td style="font-weight:700" data-label="Nama Kegiatan">{{ $p->nama_kegiatan }}</td>
-          <td data-label="Tgl Pinjam">{{ $p->tanggal_pinjam?->translatedFormat('d M Y') }}</td>
-          <td data-label="Tgl Kembali">{{ $p->tanggal_kembali?->translatedFormat('d M Y') }}</td>
-          <td data-label="Barang">{{ $p->items->count() }} item</td>
-          <td data-label="Status">{!! $p->status_badge !!}</td>
+          <td data-label="Kode"><div class="td-val"><a href="{{ route('peminjaman-barang.show', $p->id) }}" class="kode-link">{{ $p->kode_peminjaman }}</a></div></td>
+          <td style="font-weight:700" data-label="Nama Kegiatan"><div class="td-val td-clip clip-kegiatan" title="{{ $p->nama_kegiatan }}">{{ $p->nama_kegiatan }}</div></td>
+          <td data-label="Tgl Pinjam" class="col-nowrap"><div class="td-val td-clip">{{ $p->tanggal_pinjam?->translatedFormat('d M Y') }}</div></td>
+          <td data-label="Tgl Kembali" class="col-nowrap"><div class="td-val td-clip">{{ $p->tanggal_kembali?->translatedFormat('d M Y') }}</div></td>
+          <td data-label="Barang"><div class="td-val td-clip">{{ $p->items->count() }} item</div></td>
+          <td data-label="Status"><div class="td-val">{!! $p->status_badge !!}</div></td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('peminjaman-barang.show', $p->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -52,7 +52,7 @@
                   </button>
                 </form>
               @endif
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

@@ -7,9 +7,6 @@
     <h1 class="page-title">Edit Laporan Kerusakan</h1>
     <p class="page-subtitle">{{ $laporan->kode_laporan }}</p>
   </div>
-  <a href="{{ route('pengajuan-laporan.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('pengajuan-laporan.update', $laporan->id) }}" enctype="multipart/form-data" id="form-lk-guru-edit">
@@ -37,7 +34,7 @@
           @foreach($ruangans as $r)
             <div class="cd-option {{ old('ruangan_id', $laporan->ruangan_id) == $r->id ? 'selected' : '' }}"
                  data-val="{{ $r->id }}" data-label="{{ $r->nama_ruangan }}" role="option">
-              <i class="bi bi-door-open" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+              <i class="bi bi-door-open" style="color:var(--tx-navy);font-size:14px;opacity:.7"></i>
               <div>
                 <div>{{ $r->nama_ruangan }}</div>
                 <div class="cd-sub">{{ $r->kode_ruangan }}</div>
@@ -66,7 +63,7 @@
           @forelse($barangsAwal as $b)
             <div class="cd-option {{ old('barang_id', $laporan->barang_id) == $b->id ? 'selected' : '' }}"
                  data-val="{{ $b->id }}" data-label="{{ $b->nama_barang }}" role="option">
-              <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+              <i class="bi bi-box-seam" style="color:var(--tx-navy);font-size:14px;opacity:.7"></i>
               <div>
                 <div>{{ $b->nama_barang }}</div>
                 <div class="cd-sub">{{ $b->kode_barang }}</div>
@@ -74,7 +71,7 @@
               <span class="cd-check">✓</span>
             </div>
           @empty
-            <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Tidak ada barang di ruangan ini</div>
+            <div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Tidak ada barang di ruangan ini</div>
           @endforelse
         </div>
       </div>
@@ -106,18 +103,18 @@
               <span class="cd-check">✓</span>
             </div>
           @empty
-            <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Tidak ada unit tersedia</div>
+            <div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Tidak ada unit tersedia</div>
           @endforelse
         </div>
       </div>
-      <div class="text-muted small mt-1">Cocokkan dengan kode label yang tertera fisik di barang.</div>
+      <div class="text-muted small mt-1">Sesuai kode label di barang.</div>
       @error('barang_label_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
     <div class="col-md-6">
       <label class="form-label">Jumlah Rusak</label>
-      <input type="text" class="form-control" value="1 Unit" disabled style="background:#F9FAFB;color:#6B7280">
-      <div class="text-muted small mt-1">Selalu 1 unit per laporan — kalau ada unit lain yang rusak, ajukan laporan terpisah.</div>
+      <input type="text" class="form-control" value="1 Unit" disabled style="background:var(--field-off-bg);color:var(--tx-soft)">
+      <div class="text-muted small mt-1">Satu laporan = satu unit. Unit lain diajukan terpisah.</div>
     </div>
 
     <div class="col-12">
@@ -134,7 +131,7 @@
         </div>
       @endif
       <input type="file" name="foto" class="form-control" accept="image/*">
-      <div class="text-muted small mt-1">Kosongkan jika tidak ingin mengubah foto</div>
+      <div class="text-muted small mt-1">Kosongkan jika foto tidak diganti</div>
     </div>
   </div>
 </div>
@@ -169,14 +166,14 @@ function renderBarangMenu(items, placeholder) {
 
   if (!items.length) {
     barangMenu.innerHTML = `<div class="cd-menu-header">Pilih Barang</div>
-      <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">
+      <div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">
         <i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>
         Tidak ada barang tercatat di ruangan ini
       </div>`;
   } else {
     barangMenu.innerHTML = `<div class="cd-menu-header">Pilih Barang</div>` + items.map(b => `
       <div class="cd-option" data-val="${b.id}" data-label="${b.nama_barang}" role="option">
-        <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+        <i class="bi bi-box-seam" style="color:var(--tx-navy);font-size:14px;opacity:.7"></i>
         <div>
           <div>${b.nama_barang}</div>
           <div class="cd-sub">${b.kode_barang}</div>
@@ -194,14 +191,14 @@ function resetLabelMenu(placeholder) {
   labelDisp.textContent = placeholder;
   labelDisp.className = 'cd-placeholder';
   labelMenu.innerHTML = `<div class="cd-menu-header">Unit / Label Barang</div>
-    <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">${placeholder.replace('-- ', '').replace(' --', '')}</div>`;
+    <div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">${placeholder.replace('-- ', '').replace(' --', '')}</div>`;
   initDropdown('cd-label-trigger', 'cd-label-menu', 'cd-label-display', 'cd-label-val');
 }
 
 function renderLabelMenu(items) {
   if (!items.length) {
     labelMenu.innerHTML = `<div class="cd-menu-header">Unit / Label Barang</div>
-      <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">
+      <div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">
         <i class="bi bi-upc-scan" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>
         Tidak ada unit tersedia untuk dilaporkan
       </div>`;
@@ -227,7 +224,7 @@ async function loadBarangByRuangan(ruanganId) {
     return;
   }
   barangDisp.textContent = 'Memuat...';
-  barangMenu.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Memuat...</div>`;
+  barangMenu.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Memuat...</div>`;
 
   const res  = await fetch(`/pengajuan-laporan/barang-by-ruangan/${ruanganId}`);
   const data = await res.json();
@@ -240,7 +237,7 @@ async function loadLabelsByBarang(barangId, ruanganId) {
     return;
   }
   labelDisp.textContent = 'Memuat...';
-  labelMenu.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Memuat...</div>`;
+  labelMenu.innerHTML = `<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Memuat...</div>`;
 
   const res  = await fetch(`/pengajuan-laporan/labels-by-barang/${barangId}/${ruanganId}`);
   const data = await res.json();
@@ -248,13 +245,15 @@ async function loadLabelsByBarang(barangId, ruanganId) {
 }
 
 function attachBarangChangeListener() {
-  document.getElementById('cd-barang-menu').addEventListener('click', () => {
+  document.getElementById('cd-barang-menu').addEventListener('click', e => {
+    if (!e.target.closest('.cd-option')) return; // klik kolom cari jangan memuat ulang data
     setTimeout(() => loadLabelsByBarang(barangVal.value, ruanganVal.value), 0);
   }, true);
 }
 
 // Ganti ruangan 
-document.getElementById('cd-ruangan-menu').addEventListener('click', () => {
+document.getElementById('cd-ruangan-menu').addEventListener('click', e => {
+    if (!e.target.closest('.cd-option')) return; // klik kolom cari jangan memuat ulang data
   setTimeout(() => loadBarangByRuangan(ruanganVal.value), 0);
 }, true);
 

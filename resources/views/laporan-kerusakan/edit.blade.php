@@ -7,9 +7,6 @@
     <h1 class="page-title">Edit Laporan Kerusakan</h1>
     <p class="page-subtitle">{{ $laporan->kode_laporan }}</p>
   </div>
-  <a href="{{ route('laporan-kerusakan.show', $laporan->id) }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('laporan-kerusakan.update', $laporan->id) }}" enctype="multipart/form-data">
@@ -24,7 +21,7 @@
     <div class="col-md-3">
       <label class="form-label">Kode Laporan</label>
       <input type="text" class="form-control" value="{{ $laporan->kode_laporan }}"
-             disabled style="background:#F9FAFB;color:#6B7280">
+             disabled style="background:var(--field-off-bg);color:var(--tx-soft)">
     </div>
 
     <div class="col-md-5">
@@ -42,7 +39,7 @@
           @foreach($barangs as $b)
             <div class="cd-option {{ old('barang_id', $laporan->barang_id) == $b->id ? 'selected' : '' }}"
                  data-val="{{ $b->id }}" data-label="{{ $b->nama_barang }}" role="option">
-              <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+              <i class="bi bi-box-seam" style="color:var(--tx-navy);font-size:14px;opacity:.7"></i>
               <div>
                 <div>{{ $b->nama_barang }}</div>
                 <div class="cd-sub">{{ $b->kode_barang }}</div>

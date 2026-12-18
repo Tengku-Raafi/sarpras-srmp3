@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Pagination;
 use App\Models\ActivityLog;
 use App\Models\Barang;
 use App\Models\Gudang;
@@ -44,7 +45,7 @@ class BarangController extends Controller
             );
         }
 
-        $barangs   = $query->paginate(10)->withQueryString();
+        $barangs   = $query->paginate(Pagination::perPage(10))->withQueryString();
         $kategoris = Kategori::orderBy('nama_kategori')->get();
 
         return view('barang.index', compact('barangs', 'kategoris', 'kategoriAktif'));
@@ -205,7 +206,9 @@ class BarangController extends Controller
                             'kondisi'    => $labelKondisi[$i],
                             'gudang_id'  => $sudahDidistribusi
                                 ? $labelLama->gudang_id
-                                : ($labelGudang[$i] ?? null),
+                                // Unit yang sudah punya gudang hanya boleh pindah ke gudang lain,
+                                // tidak boleh dikosongkan (nanti tidak terlacak di mana-mana).
+                                : (($labelGudang[$i] ?? null) ?: $labelLama?->gudang_id),
                         ]
                     );
                 }

@@ -11,12 +11,8 @@
 
 <div class="table-card anim anim-2">
   <form method="GET" class="table-toolbar">
-    <select name="status" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Status</option>
-      @foreach(['menunggu','diproses','selesai','ditolak','ditunda'] as $s)
-        <option value="{{ $s }}" {{ request('status')===$s?'selected':'' }}>{{ ucfirst($s) }}</option>
-      @endforeach
-    </select>
+    <x-filter-dropdown name="status" :selected="request('status')"
+      :options="['' => 'Semua Status'] + collect(['menunggu','diproses','selesai','ditolak','ditunda'])->mapWithKeys(fn($s) => [$s => ucfirst($s)])->all()" />
 
     <div class="table-toolbar-right">
       <a href="{{ route('laporan-kerusakan.excel') }}" class="btn-outline-custom btn-sm-custom"
@@ -35,7 +31,7 @@
     </div>
   </form>
 
-  <table class="table-cards">
+  <table class="table-cards tbl-laporan">
     <thead>
       <tr>
         <th>Kode Laporan</th>
@@ -46,27 +42,27 @@
         <th>Jml Rusak</th>
         <th>Status</th>
         <th>Dikonfirmasi Oleh</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($laporans as $l)
         <tr>
-          <td data-label="Kode Laporan"><a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
-          <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
-          <td data-label="Ruangan">{{ $l->ruangan->nama_ruangan ?? '-' }}</td>
-          <td data-label="Pelapor">{{ $l->pelapor->name ?? '-' }}</td>
-          <td data-label="Tanggal Lapor">{{ $l->tanggal_lapor?->format('d M Y') }}</td>
-          <td style="text-align:center" data-label="Jml Rusak">{{ $l->jumlah_rusak }}</td>
-          <td data-label="Status">{!! $l->status_badge !!}</td>
+          <td data-label="Kode Laporan"><div class="td-val"><a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></div></td>
+          <td style="font-weight:700" data-label="Nama Barang"><div class="td-val td-clip clip-nama" title="{{ $l->barang->nama_barang ?? '' }}">{{ $l->barang->nama_barang ?? '-' }}</div></td>
+          <td data-label="Ruangan"><div class="td-val td-clip clip-ruang" title="{{ $l->ruangan->nama_ruangan ?? '' }}">{{ $l->ruangan->nama_ruangan ?? '-' }}</div></td>
+          <td data-label="Pelapor"><div class="td-val td-clip clip-pelapor" title="{{ $l->pelapor->name ?? '' }}">{{ $l->pelapor->name ?? '-' }}</div></td>
+          <td data-label="Tanggal Lapor" class="col-nowrap"><div class="td-val td-clip">{{ $l->tanggal_lapor?->format('d M Y') }}</div></td>
+          <td style="text-align:center" data-label="Jml Rusak"><div class="td-val td-clip">{{ $l->jumlah_rusak }}</div></td>
+          <td data-label="Status"><div class="td-val">{!! $l->status_badge !!}</div></td>
           <td style="font-size:12.5px;color:var(--text-muted)" data-label="Dikonfirmasi Oleh">
-            {{ $l->konfirmator->name ?? '-' }}
+            <div class="td-val td-clip clip-konf" title="{{ $l->konfirmator->name ?? '' }}">{{ $l->konfirmator->name ?? '-' }}
             @if($l->dikonfirmasi_at)
               <br><span style="font-size:11px">{{ $l->dikonfirmasi_at->format('d M Y') }}</span>
-            @endif
+            @endif</div>
           </td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('laporan-kerusakan.show', $l->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -88,7 +84,7 @@
                   </button>
                 </form>
               @endif
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

@@ -39,6 +39,10 @@ class LaporanKerusakan extends Model
 
     public function getStatusBadgeAttribute(): string
     {
+        if ($this->rusak_total) {
+            return '<span class="badge-status badge-rusak">RUSAK TOTAL</span>';
+        }
+
         return match($this->status) {
             'menunggu' => '<span class="badge-status" style="background:#FEF9C3;color:#854D0E">MENUNGGU</span>',
             'diproses' => '<span class="badge-status" style="background:#DBEAFE;color:#1E40AF">DIPROSES</span>',

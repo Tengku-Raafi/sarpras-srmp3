@@ -19,27 +19,33 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Akun contoh di bawah berpassword "password": jangan pernah dibuat di server asli
+        if (app()->isProduction()) {
+            $this->command?->warn('Seeder contoh dilewati di produksi.');
+            return;
+        }
+
         // ── Users ─────────────────────────────────────────────
         $petugas = User::create([
-            'name' => 'Admin Utama',
+            'name' => 'Rudi Hartono',
             'email' => 'petugas@srmp3.sch.id',
             'password' => Hash::make('password'),
             'role' => 'petugas_sarpras',
         ]);
         $wakil = User::create([
-            'name' => 'Admin Sekolah',
+            'name' => 'Dewi Lestari',
             'email' => 'wakil@srmp3.sch.id',
             'password' => Hash::make('password'),
             'role' => 'wakil_kepala',
         ]);
         $guru = User::create([
-            'name' => 'Bpk. Ahmad',
+            'name' => 'Ahmad Fauzi',
             'email' => 'guru@srmp3.sch.id',
             'password' => Hash::make('password'),
             'role' => 'guru',
         ]);
         $guru2 = User::create([
-            'name' => 'Bpk. Ali',
+            'name' => 'Ali Hasan',
             'email' => 'ali@srmp3.sch.id',
             'password' => Hash::make('password'),
             'role' => 'guru',
@@ -143,8 +149,8 @@ class DatabaseSeeder extends Seeder
 
         // ── Jadwal Pemeliharaan ────────────────────────────────
         JadwalPemeliharaan::insert([
-            ['nama_pemeliharaan'=>'Servis Proyektor Lab','barang_id'=>$barangs[1]->id,'ruangan_id'=>null,'jenis'=>'rutin','tanggal_mulai'=>'2025-11-01','tanggal_selesai'=>'2025-11-03','penanggung_jawab'=>'Bpk. Ahmad','status'=>'aktif','catatan'=>null,'created_at'=>now(),'updated_at'=>now()],
-            ['nama_pemeliharaan'=>'Pembersihan Kelas A1','barang_id'=>null,'ruangan_id'=>$ruanganModels[0]->id,'jenis'=>'rutin','tanggal_mulai'=>'2025-11-05','tanggal_selesai'=>'2025-11-05','penanggung_jawab'=>'Bpk. Ali','status'=>'selesai','catatan'=>null,'created_at'=>now(),'updated_at'=>now()],
+            ['nama_pemeliharaan'=>'Servis Proyektor Lab','barang_id'=>$barangs[1]->id,'ruangan_id'=>null,'jenis'=>'rutin','tanggal_mulai'=>'2025-11-01','tanggal_selesai'=>'2025-11-03','penanggung_jawab'=>'Ahmad Fauzi','status'=>'aktif','catatan'=>null,'created_at'=>now(),'updated_at'=>now()],
+            ['nama_pemeliharaan'=>'Pembersihan Kelas A1','barang_id'=>null,'ruangan_id'=>$ruanganModels[0]->id,'jenis'=>'rutin','tanggal_mulai'=>'2025-11-05','tanggal_selesai'=>'2025-11-05','penanggung_jawab'=>'Ali Hasan','status'=>'selesai','catatan'=>null,'created_at'=>now(),'updated_at'=>now()],
             ['nama_pemeliharaan'=>'Perbaikan AC Kantor','barang_id'=>$barangs[11]->id,'ruangan_id'=>null,'jenis'=>'insidental','tanggal_mulai'=>'2025-11-10','tanggal_selesai'=>null,'penanggung_jawab'=>'Teknisi Eksternal','status'=>'aktif','catatan'=>'Menunggu teknisi','created_at'=>now(),'updated_at'=>now()],
         ]);
 

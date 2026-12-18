@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Pagination;
 use App\Models\ActivityLog;
 use App\Models\Barang;
 use App\Models\BarangLabel;
@@ -34,7 +35,7 @@ class PengadaanController extends Controller
             });
         }
 
-        $pengadaans = $query->paginate(10)->withQueryString();
+        $pengadaans = $query->paginate(Pagination::perPage(10))->withQueryString();
 
         return view('pengadaan.index', compact('pengadaans'));
     }
@@ -76,7 +77,7 @@ class PengadaanController extends Controller
 
         $stokNganggurDiGudang = BarangLabel::where('barang_id', $barang->id)
             ->where('gudang_id', $request->gudang_asal_id)
-            ->whereNull('ruangan_id')
+            ->whereNull('ruangan_id')->where('kondisi', '!=', 'rusak')
             ->count();
 
         if ($stokNganggurDiGudang < $request->jumlah) {
@@ -166,7 +167,7 @@ class PengadaanController extends Controller
 
         $stokNganggurDiGudang = BarangLabel::where('barang_id', $barang->id)
             ->where('gudang_id', $request->gudang_asal_id)
-            ->whereNull('ruangan_id')
+            ->whereNull('ruangan_id')->where('kondisi', '!=', 'rusak')
             ->count();
 
         if ($stokNganggurDiGudang < $request->jumlah) {
@@ -216,7 +217,8 @@ class PengadaanController extends Controller
 
                 $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                 if ($barang) {
-                    $barang->increment('jumlah', $pengadaan->jumlah);
+                    $barang->increment('jumlah', $pengadaan->jumlah
+                        - BarangLabel::where('pengadaan_id', $pengadaan->id)->where('kondisi', 'rusak')->whereNull('ruangan_id')->count());
                 }
                 $pengadaan->delete();
             });
@@ -290,7 +292,7 @@ class PengadaanController extends Controller
                     // Tandai Label Nganggur — HARUS dari gudang asal yang dipilih
                     $labelNganggur = BarangLabel::where('barang_id', $barang->id)
                         ->where('gudang_id', $pengadaan->gudang_asal_id)
-                        ->whereNull('ruangan_id')
+                        ->whereNull('ruangan_id')->where('kondisi', '!=', 'rusak')
                         ->orderBy('urutan')
                         ->lockForUpdate()
                         ->limit($pengadaan->jumlah)
@@ -320,7 +322,8 @@ class PengadaanController extends Controller
                     && $pengadaan->barang_id) {
                     $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                     if ($barang) {
-                        $barang->increment('jumlah', $pengadaan->jumlah);
+                        $barang->increment('jumlah', $pengadaan->jumlah
+                        - BarangLabel::where('pengadaan_id', $pengadaan->id)->where('kondisi', 'rusak')->whereNull('ruangan_id')->count());
                     }
 
                     BarangLabel::where('pengadaan_id', $pengadaan->id)
@@ -366,7 +369,7 @@ class PengadaanController extends Controller
         $result = $barangs->map(function ($b) use ($gudangId) {
             $stokDiGudang = BarangLabel::where('barang_id', $b->id)
                 ->where('gudang_id', $gudangId)
-                ->whereNull('ruangan_id')
+                ->whereNull('ruangan_id')->where('kondisi', '!=', 'rusak')
                 ->count();
 
             return [

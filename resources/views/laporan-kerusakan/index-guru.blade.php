@@ -22,20 +22,20 @@
         <th>Deskripsi</th>
         <th>Tanggal</th>
         <th>Status</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($laporans as $l)
         <tr>
-          <td data-label="Kode"><a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></td>
-          <td style="font-weight:700" data-label="Nama Barang">{{ $l->barang->nama_barang ?? '-' }}</td>
-          <td data-label="Ruangan">{{ $l->ruangan->nama_ruangan ?? '-' }}</td>
-          <td style="color:var(--text-muted)" data-label="Deskripsi">{{ Str::limit($l->deskripsi_kerusakan, 45) }}</td>
-          <td data-label="Tanggal">{{ $l->tanggal_lapor?->translatedFormat('d M Y') }}</td>
-          <td data-label="Status">{!! $l->status_badge !!}</td>
+          <td data-label="Kode"><div class="td-val"><a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="kode-link">{{ $l->kode_laporan }}</a></div></td>
+          <td style="font-weight:700" data-label="Nama Barang"><div class="td-val td-clip">{{ $l->barang->nama_barang ?? '-' }}</div></td>
+          <td data-label="Ruangan"><div class="td-val td-clip">{{ $l->ruangan->nama_ruangan ?? '-' }}</div></td>
+          <td style="color:var(--text-muted)" data-label="Deskripsi"><div class="td-val td-clip">{{ Str::limit($l->deskripsi_kerusakan, 45) }}</div></td>
+          <td data-label="Tanggal"><div class="td-val td-clip">{{ $l->tanggal_lapor?->translatedFormat('d M Y') }}</div></td>
+          <td data-label="Status"><div class="td-val">{!! $l->status_badge !!}</div></td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('pengajuan-laporan.show', $l->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -55,7 +55,7 @@
                   </button>
                 </form>
               @endif
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

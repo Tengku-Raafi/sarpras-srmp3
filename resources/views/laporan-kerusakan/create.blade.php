@@ -7,9 +7,6 @@
     <h1 class="page-title">Tambah Laporan Kerusakan</h1>
     <p class="page-subtitle">Catat kerusakan barang fasilitas sekolah</p>
   </div>
-  <a href="{{ route('laporan-kerusakan.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('laporan-kerusakan.store') }}" enctype="multipart/form-data" id="form-lk">
@@ -40,7 +37,7 @@
           @foreach($barangs as $b)
             <div class="cd-option {{ old('barang_id') == $b->id ? 'selected' : '' }}"
                  data-val="{{ $b->id }}" data-label="{{ $b->nama_barang }}" role="option">
-              <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+              <i class="bi bi-box-seam" style="color:var(--tx-navy);font-size:14px;opacity:.7"></i>
               <div>
                 <div>{{ $b->nama_barang }}</div>
                 <div class="cd-sub">{{ $b->kode_barang }}</div>
@@ -70,7 +67,7 @@
     <div class="col-md-6">
       <label class="form-label">Foto Kerusakan</label>
       <input type="file" name="foto" class="form-control" accept="image/*">
-      <div class="text-muted small mt-1">Opsional. Format: JPG/PNG, max 2MB</div>
+      <div class="text-muted small mt-1">Opsional. JPG/PNG/WEBP, maks 10 MB.</div>
     </div>
   </div>
 </div>

@@ -27,17 +27,11 @@
       <input type="hidden" name="kategori" value="{{ request('kategori') }}">
     @endif
 
-    <select name="kondisi" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Kondisi</option>
-      <option value="baik"            {{ request('kondisi')==='baik'?'selected':'' }}>Baik</option>
-      <option value="perlu_perbaikan" {{ request('kondisi')==='perlu_perbaikan'?'selected':'' }}>Perlu Perbaikan</option>
-      <option value="rusak"           {{ request('kondisi')==='rusak'?'selected':'' }}>Rusak</option>
-    </select>
+    <x-filter-dropdown name="kondisi" :selected="request('kondisi')"
+      :options="['' => 'Semua Kondisi', 'baik' => 'Baik', 'perlu_perbaikan' => 'Perlu Perbaikan', 'rusak' => 'Rusak']" />
 
-    <select name="sort" class="filter-select" onchange="this.form.submit()">
-      <option value="desc" {{ request('sort','desc')==='desc'?'selected':'' }}>Terbaru</option>
-      <option value="asc"  {{ request('sort')==='asc'?'selected':'' }}>Terlama</option>
-    </select>
+    <x-filter-dropdown name="sort" :selected="request('sort', 'desc')"
+      :options="['desc' => 'Terbaru', 'asc' => 'Terlama']" />
 
     <div class="table-toolbar-right">
       @if(auth()->user()->isAdmin())
@@ -68,22 +62,22 @@
         <th style="text-align:right">Total Unit</th>
         <th style="text-align:right">Keluar</th>
         <th style="text-align:right">Stok</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($barangs as $b)
         <tr>
-          <td data-label="Kode Barang"><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></td>
-          <td data-label="Nama Barang" style="font-weight:700">{{ $b->nama_barang }}</td>
-          @if(!$kategoriAktif)<td data-label="Kategori/Mitra">{{ $b->kategori->nama_kategori ?? '-' }}</td>@endif
-          <td data-label="Tanggal Masuk">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</td>
-          <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
-          <td data-label="Total Unit" style="text-align:right;font-weight:700">{{ number_format($b->total_unit) }} Unit</td>
-          <td data-label="Keluar" style="text-align:right">{{ number_format($b->unit_keluar) }} Unit</td>
-          <td data-label="Stok" style="text-align:right;font-weight:700;color:#27AE60">{{ number_format($b->total_unit - $b->unit_keluar) }} Unit</td>
+          <td data-label="Kode Barang"><div class="td-val"><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></div></td>
+          <td data-label="Nama Barang" style="font-weight:700"><div class="td-val td-clip">{{ $b->nama_barang }}</div></td>
+          @if(!$kategoriAktif)<td data-label="Kategori/Mitra"><div class="td-val td-clip">{{ $b->kategori->nama_kategori ?? '-' }}</div></td>@endif
+          <td data-label="Tanggal Masuk"><div class="td-val td-clip">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</div></td>
+          <td data-label="Kondisi"><div class="td-val">{!! $b->kondisi_badge !!}</div></td>
+          <td data-label="Total Unit" style="text-align:right;font-weight:700"><div class="td-val td-clip">{{ number_format($b->total_unit) }} Unit</div></td>
+          <td data-label="Keluar" style="text-align:right"><div class="td-val td-clip">{{ number_format($b->unit_keluar) }} Unit</div></td>
+          <td data-label="Stok" style="text-align:right;font-weight:700;color:#27AE60"><div class="td-val td-clip">{{ number_format($b->total_unit - $b->unit_keluar) }} Unit</div></td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('barang.show', $b->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -103,7 +97,7 @@
                   </button>
                 </form>
               @endif
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

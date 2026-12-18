@@ -7,9 +7,6 @@
     <h1 class="page-title">Edit Pengguna</h1>
     <p class="page-subtitle">{{ $user->name }}</p>
   </div>
-  <a href="{{ route('users.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <div class="row g-4 anim anim-2">
@@ -26,7 +23,8 @@
         <div class="col-12">
           <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
           <input type="text" name="name" class="form-control"
-                 value="{{ old('name', $user->name) }}" required>
+                 value="{{ old('name', $user->name) }}" placeholder="Contoh: Ahmad Fauzi" required autocapitalize="words" data-nama-orang>
+          <div class="small text-muted mt-1">Tanpa gelar. Contoh: <b>Ahmad Fauzi</b></div>
           @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
@@ -35,31 +33,23 @@
           <input type="email" name="email" class="form-control"
                  value="{{ old('email', $user->email) }}" required>
           @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          @include('partials.email-domain-hint')
         </div>
 
         <div class="col-md-6">
-          <label class="form-label">NIP <span class="text-muted small">(untuk ASN)</span></label>
-          <input type="text" name="nip" class="form-control"
-                 value="{{ old('nip', $user->nip) }}" placeholder="198xxx">
+          <label class="form-label">NIP <span class="text-danger">*</span></label>
+          <input type="text" name="nip" class="form-control" inputmode="numeric"
+                 value="{{ old('nip', $user->nip) }}" placeholder="NIP / NUPTK" required>
           @error('nip')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
         <div class="col-md-6">
-          <label class="form-label">NIK <span class="text-muted small">(nomor KTP)</span></label>
-          <input type="text" name="nik" class="form-control"
-                 value="{{ old('nik', $user->nik) }}" placeholder="16 digit nomor KTP">
-          @error('nik')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          <label class="form-label">No. HP <span class="text-danger">*</span></label>
+          <input type="text" name="no_hp" class="form-control" inputmode="tel"
+                 value="{{ old('no_hp', $user->no_hp) }}" placeholder="0812-3456-7890" required>
+          @error('no_hp')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
 
-        <div class="col-12">
-          <small class="text-muted">Isi salah satu: NIP atau NIK. Wajib untuk verifikasi lupa password.</small>
-        </div>
-
-        <div class="col-md-6">
-          <label class="form-label">No. HP <span class="text-muted small">(opsional)</span></label>
-          <input type="text" name="no_hp" class="form-control"
-                 value="{{ old('no_hp', $user->no_hp) }}" placeholder="08xx">
-        </div>
 
         <div class="col-12">
           <label class="form-label">Jenis Kelamin</label>
@@ -130,17 +120,17 @@
                 <div class="cd-menu-header">Tingkat Pemohon (akses aktivitas sendiri)</div>
                 <div class="cd-option {{ $roleAktif === 'guru' ? 'selected' : '' }}"
                      data-val="guru" data-label="Guru" role="option">
-                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  <i class="bi bi-person" style="color:var(--tx-soft);font-size:14px"></i>
                   Guru
                 </div>
                 <div class="cd-option {{ $roleAktif === 'wali' ? 'selected' : '' }}"
                      data-val="wali" data-label="Wali Asrama" role="option">
-                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  <i class="bi bi-person" style="color:var(--tx-soft);font-size:14px"></i>
                   Wali Asrama
                 </div>
                 <div class="cd-option {{ $roleAktif === 'staff' ? 'selected' : '' }}"
                      data-val="staff" data-label="Staff" role="option">
-                  <i class="bi bi-person" style="color:#6B7280;font-size:14px"></i>
+                  <i class="bi bi-person" style="color:var(--tx-soft);font-size:14px"></i>
                   Staff
                 </div>
               </div>
@@ -161,7 +151,7 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label">Password Baru</label>
-          <input type="password" name="password" class="form-control" placeholder="Min. 6 karakter">
+          <input type="password" name="password" class="form-control" placeholder="Min. 8 karakter, huruf + angka">
           @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
         </div>
         <div class="col-md-6">
@@ -190,7 +180,7 @@
         <div style="width:64px;height:64px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;margin:0 auto 12px">
           {{ strtoupper(substr($user->name, 0, 1)) }}
         </div>
-        <div style="font-size:16px;font-weight:700;color:#1a1a1a">{{ $user->name }}</div>
+        <div style="font-size:16px;font-weight:700;color:var(--tx-strong)">{{ $user->name }}</div>
         <div style="font-size:13px;color:var(--text-muted);margin-top:4px">{{ $user->email }}</div>
         <div style="margin-top:10px">
           @php
@@ -215,12 +205,10 @@
           <span class="detail-value">{{ $user->nip ?? '-' }}</span>
         </div>
         <div class="detail-row">
-          <span class="detail-label">NIK</span>
-          <span class="detail-value">{{ $user->nik ?? '-' }}</span>
-        </div>
-        <div class="detail-row">
           <span class="detail-label">No. HP</span>
-          <span class="detail-value">{{ $user->no_hp ?? '-' }}</span>
+          <span class="detail-value">{{ $user->no_hp ?? '-' }}
+            @if($user->no_hp)
+            @endif</span>
         </div>
         <div class="detail-row">
           <span class="detail-label">Bergabung</span>
@@ -237,6 +225,7 @@
 </div>
 
 @push('scripts')
+<script src="{{ asset('js/nama-orang.js') }}"></script>
 <script src="{{ asset('js/custom-dropdown.js') }}"></script>
 <script>
 initDropdown('cd-role-trigger', 'cd-role-menu', 'cd-role-display', 'cd-role-val');

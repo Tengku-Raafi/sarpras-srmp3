@@ -8,9 +8,6 @@
     <h1 class="page-title">Tambah Pengadaan Barang</h1>
     <p class="page-subtitle">Pilih barang dari mitra — stok otomatis berkurang saat selesai</p>
   </div>
-  <a href="{{ route('pengadaan.index') }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('pengadaan.store') }}" id="form-pengadaan">
@@ -42,7 +39,7 @@
           @foreach($kategoris as $k)
             <div class="cd-option {{ old('kategori_id') == $k->id ? 'selected' : '' }}"
                  data-val="{{ $k->id }}" data-label="{{ $k->nama_kategori }}" role="option">
-              <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+              <i class="bi bi-building" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
               <span>{{ $k->nama_kategori }}</span>
               <span class="cd-check">✓</span>
             </div>
@@ -71,14 +68,14 @@
           <div class="cd-menu-header">Gudang Asal (Opsional)</div>
           <div class="cd-option {{ !old('gudang_asal_id') ? 'selected' : '' }}"
                data-val="" data-label="Tanpa Gudang (Stok Langsung)" role="option">
-            <i class="bi bi-slash-circle" style="color:#9CA3AF;font-size:15px;opacity:.7"></i>
+            <i class="bi bi-slash-circle" style="color:var(--text-muted);font-size:15px;opacity:.7"></i>
             <span>Tanpa Gudang (Stok Langsung)</span>
             <span class="cd-check">✓</span>
           </div>
           @foreach($gudangs as $g)
             <div class="cd-option {{ old('gudang_asal_id') == $g->id ? 'selected' : '' }}"
                  data-val="{{ $g->id }}" data-label="{{ $g->nama_gudang }}" role="option">
-              <i class="bi bi-building" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+              <i class="bi bi-building" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
               <span>{{ $g->nama_gudang }}</span>
               <span class="cd-check">✓</span>
             </div>
@@ -121,7 +118,7 @@
           @foreach($ruangans as $r)
             <div class="cd-option {{ old('ruangan_id') == $r->id ? 'selected' : '' }}"
                  data-val="{{ $r->id }}" data-label="{{ $r->nama_ruangan }}" role="option">
-              <i class="bi bi-door-open" style="color:#1B2E4A;font-size:15px;opacity:.7"></i>
+              <i class="bi bi-door-open" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
               <div>
                 <div>{{ $r->nama_ruangan }}</div>
                 <div class="cd-sub">{{ $r->kode_ruangan }} &mdash; {{ ucfirst($r->jenis) }}</div>
@@ -361,7 +358,7 @@ barangPopup.innerHTML = `
     </div>
   </div>
   <div id="barang-list" style="overflow-y:auto;max-height:240px">
-    <div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Pilih mitra dulu</div>
+    <div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Pilih mitra dulu</div>
   </div>`;
 document.body.appendChild(barangPopup);
 
@@ -435,7 +432,7 @@ barangList.addEventListener('click', e => {
   const ck = opt.querySelector('.b-ck');
   if (ck) ck.style.opacity = '1';
   barangDisp.textContent   = opt.dataset.label;
-  barangDisp.style.color   = '#1a1a1a';
+  barangDisp.style.color   = 'var(--tx-strong)';
   barangDisp.style.fontWeight = '700';
   barangVal.value = opt.dataset.val;
   document.getElementById('jumlah').max = opt.dataset.stok;
@@ -463,11 +460,11 @@ async function loadBarang(kategoriId, gudangId) {
   barangDisp.style.fontWeight = '600';
   document.getElementById('stokInfo').textContent = '';
   document.getElementById('jumlah').removeAttribute('max');
-  barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Memuat...</div>';
+  barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Memuat...</div>';
 
   if (!kategoriId) {
     barangDisp.textContent = '-- Pilih mitra dulu --';
-    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF">Pilih mitra dulu</div>';
+    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)">Pilih mitra dulu</div>';
     return;
   }
 
@@ -477,7 +474,7 @@ async function loadBarang(kategoriId, gudangId) {
 
   if (data.length === 0) {
     barangDisp.textContent = '-- Tidak ada barang --';
-    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:#9CA3AF"><i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Tidak ada stok nganggur untuk pilihan mitra & gudang ini</div>';
+    barangList.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted)"><i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Tidak ada stok nganggur untuk pilihan mitra & gudang ini</div>';
     return;
   }
 
@@ -488,15 +485,15 @@ async function loadBarang(kategoriId, gudangId) {
     const isSelected = String(b.id) === oldBarangId;
     return `<div class="b-opt" data-val="${b.id}" data-label="${b.nama_barang}"
                  data-stok="${b.jumlah}" data-search="${(b.nama_barang+' '+b.kode_barang).toLowerCase()}"
-                 style="padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#374151;border-bottom:.5px solid #F3F4F6;background:${isSelected?'#FDECEA':''}">
-      <i class="bi bi-box-seam" style="color:#1B2E4A;font-size:14px;opacity:.7;flex-shrink:0"></i>
+                 style="padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--tx-body);border-bottom:.5px solid #F3F4F6;background:${isSelected?'#FDECEA':''}">
+      <i class="bi bi-box-seam" style="color:var(--tx-navy);font-size:14px;opacity:.7;flex-shrink:0"></i>
       <div style="flex:1;min-width:0">
         <div>${b.nama_barang}</div>
-        <div style="font-size:11px;color:#9CA3AF;font-weight:400">${b.kode_barang} — ${b.jumlah} tersedia</div>
+        <div style="font-size:11px;color:var(--text-muted);font-weight:400">${b.kode_barang} — ${b.jumlah} tersedia</div>
       </div>
       <span class="b-ck" style="color:#C0392B;font-size:15px;font-weight:800;opacity:${isSelected?1:0}">✓</span>
     </div>`;
-  }).join('') + '<div class="b-empty" style="display:none;padding:16px;text-align:center;font-size:13px;color:#9CA3AF"><i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Tidak ditemukan</div>';
+  }).join('') + '<div class="b-empty" style="display:none;padding:16px;text-align:center;font-size:13px;color:var(--text-muted)"><i class="bi bi-inbox" style="display:block;font-size:22px;margin-bottom:6px;opacity:.4"></i>Tidak ditemukan</div>';
 
   // Re-attach hover events
   barangList.querySelectorAll('.b-opt').forEach(opt => {
@@ -508,7 +505,7 @@ async function loadBarang(kategoriId, gudangId) {
     const sel = barangList.querySelector(`.b-opt[data-val="${oldBarangId}"]`);
     if (sel) {
       barangDisp.textContent = sel.dataset.label;
-      barangDisp.style.color = '#1a1a1a';
+      barangDisp.style.color = 'var(--tx-strong)';
       barangDisp.style.fontWeight = '700';
       barangVal.value = sel.dataset.val;
       document.getElementById('jumlah').max = sel.dataset.stok;

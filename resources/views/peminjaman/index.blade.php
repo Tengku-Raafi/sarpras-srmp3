@@ -11,12 +11,8 @@
 
 <div class="table-card anim anim-2">
   <form method="GET" class="table-toolbar">
-    <select name="status" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Status</option>
-      @foreach(['menunggu','disetujui','selesai','ditolak','batal'] as $s)
-        <option value="{{ $s }}" {{ request('status')===$s?'selected':'' }}>{{ ucfirst($s) }}</option>
-      @endforeach
-    </select>
+    <x-filter-dropdown name="status" :selected="request('status')"
+      :options="['' => 'Semua Status'] + collect(['menunggu','disetujui','selesai','ditolak','batal'])->mapWithKeys(fn($s) => [$s => ucfirst($s)])->all()" />
 
     <div class="table-toolbar-right">
       <a href="{{ route('peminjaman.excel') }}" class="btn-outline-custom btn-sm-custom"
@@ -35,7 +31,7 @@
     </div>
   </form>
 
-  <table class="table-cards">
+  <table class="table-cards tbl-peminjaman">
     <thead>
       <tr>
         <th>Kode</th>
@@ -45,21 +41,21 @@
         <th>Tgl Kembali</th>
         <th>Barang</th>
         <th>Status</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($peminjamans as $p)
         <tr>
-          <td data-label="Kode"><a href="{{ route('peminjaman.show', $p->id) }}" class="kode-link">{{ $p->kode_peminjaman }}</a></td>
-          <td style="font-weight:700" data-label="Nama Kegiatan">{{ $p->nama_kegiatan }}</td>
-          <td data-label="Peminjam">{{ $p->peminjam->name ?? '-' }}</td>
-          <td data-label="Tgl Pinjam">{{ $p->tanggal_pinjam?->translatedFormat('d M Y') }}</td>
-          <td data-label="Tgl Kembali">{{ $p->tanggal_kembali?->translatedFormat('d M Y') }}</td>
-          <td data-label="Barang">{{ $p->items->count() }} item</td>
-          <td data-label="Status">{!! $p->status_badge !!}</td>
+          <td data-label="Kode"><div class="td-val"><a href="{{ route('peminjaman.show', $p->id) }}" class="kode-link">{{ $p->kode_peminjaman }}</a></div></td>
+          <td style="font-weight:700" data-label="Nama Kegiatan"><div class="td-val td-clip clip-kegiatan" title="{{ $p->nama_kegiatan }}">{{ $p->nama_kegiatan }}</div></td>
+          <td data-label="Peminjam"><div class="td-val td-clip clip-peminjam" title="{{ $p->peminjam->name ?? '' }}">{{ $p->peminjam->name ?? '-' }}</div></td>
+          <td data-label="Tgl Pinjam" class="col-nowrap"><div class="td-val td-clip">{{ $p->tanggal_pinjam?->translatedFormat('d M Y') }}</div></td>
+          <td data-label="Tgl Kembali" class="col-nowrap"><div class="td-val td-clip">{{ $p->tanggal_kembali?->translatedFormat('d M Y') }}</div></td>
+          <td data-label="Barang"><div class="td-val td-clip">{{ $p->items->count() }} item</div></td>
+          <td data-label="Status"><div class="td-val">{!! $p->status_badge !!}</div></td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('peminjaman.show', $p->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -76,7 +72,7 @@
                   </button>
                 </form>
               @endif
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

@@ -7,9 +7,6 @@
     <h1 class="page-title">Edit Barang</h1>
     <p class="page-subtitle">Perbarui data <strong>{{ $barang->nama_barang }}</strong></p>
   </div>
-  <a href="{{ route('barang.show', $barang->id) }}" class="btn-outline-custom">
-    <i class="bi bi-arrow-left"></i> Kembali
-  </a>
 </div>
 
 <form method="POST" action="{{ route('barang.update', $barang->id) }}" id="form-edit-barang">
@@ -24,7 +21,7 @@
     <div class="col-md-3">
       <label class="form-label">Kode Barang</label>
       <input type="text" class="form-control" value="{{ $barang->kode_barang }}" disabled
-             style="background:#F9FAFB;color:#6B7280">
+             style="background:var(--field-off-bg);color:var(--tx-soft)">
     </div>
 
     <div class="col-md-5">
@@ -37,7 +34,7 @@
     <div class="col-md-4">
       <label class="form-label">Mitra Penyalur</label>
       <input type="text" class="form-control" value="{{ $barang->kategori->nama_kategori ?? '-' }}" disabled
-             style="background:#F9FAFB;color:#6B7280">
+             style="background:var(--field-off-bg);color:var(--tx-soft)">
     </div>
 
     <div class="col-md-3">
@@ -118,13 +115,16 @@
 
 {{-- Label per Unit --}}
 <div class="form-card anim anim-3" style="margin-top:16px">
-  <div class="d-flex justify-content-between align-items-center mb-2" style="flex-wrap:wrap;gap:8px">
-    <div class="form-section-title mb-0" style="border:none;padding:0">
-      <i class="bi bi-upc-scan me-2" style="color:var(--primary)"></i>Label per Unit
+  <div class="card-head mb-2">
+    <div class="card-head-title form-section-title mb-0" style="border:none;padding:0">
+      <i class="bi bi-upc-scan" style="color:var(--primary)"></i>
+      <span>Label per Unit</span>
     </div>
-    <button type="button" id="btn-reset-label" class="btn-outline-custom btn-sm-custom">
-      <i class="bi bi-arrow-clockwise"></i> Reset ke Default
-    </button>
+    <div class="card-head-side">
+      <button type="button" id="btn-reset-label" class="btn-outline-custom btn-sm-custom">
+        <i class="bi bi-arrow-clockwise"></i> Reset ke Default
+      </button>
+    </div>
   </div>
   <p class="page-subtitle" style="margin:0 0 12px">
     Form ini buat mengoreksi data yang sudah ada — jumlah unit cuma bisa dikurangi
@@ -279,7 +279,7 @@ function renderLabelList() {
         <div class="cd-wrap">
           <span class="label-unit-field-label">Lokasi</span>
           <input type="hidden" name="gudang_label[]" id="cd-unitgudang-val-${idx}" value="${gudang}">
-          <div class="cd-trigger" style="background:#F3F4F6;color:#6B7280;cursor:not-allowed" title="Unit ini sudah didistribusikan lewat pengadaan ke ruangan ini — lokasinya cuma bisa diubah lewat proses pengadaan (mis. batalkan pengadaannya), bukan lewat form edit barang.">
+          <div class="cd-trigger" style="background:var(--chip-bg);color:var(--tx-soft);cursor:not-allowed" title="Unit ini sudah didistribusikan lewat pengadaan ke ruangan ini — lokasinya cuma bisa diubah lewat proses pengadaan (mis. batalkan pengadaannya), bukan lewat form edit barang.">
             <span style="display:flex;align-items:center;gap:6px">
               <i class="bi bi-lock-fill" style="font-size:12px;opacity:.6"></i>
               Ruangan ${ruanganTerkunci}
@@ -299,14 +299,15 @@ function renderLabelList() {
           </div>
           <div class="cd-menu" id="cd-unitgudang-menu-${idx}" role="listbox">
             <div class="cd-menu-header">Gudang Unit</div>
+            ${SAVED_GUDANG[idx] ? '' : `
             <div class="cd-option ${!gudang ? 'selected' : ''}" data-val="" data-label="Tanpa Gudang" role="option">
-              <i class="bi bi-slash-circle" style="color:#9CA3AF;font-size:14px;opacity:.7"></i>
+              <i class="bi bi-slash-circle" style="color:var(--text-muted);font-size:14px;opacity:.7"></i>
               <span>Tanpa Gudang</span>
               <span class="cd-check">✓</span>
-            </div>
+            </div>`}
             ${GUDANGS.map(g => `
               <div class="cd-option ${gudang === g.id ? 'selected' : ''}" data-val="${g.id}" data-label="${g.nama}" role="option">
-                <i class="bi bi-building" style="color:#1B2E4A;font-size:14px;opacity:.7"></i>
+                <i class="bi bi-building" style="color:var(--tx-navy);font-size:14px;opacity:.7"></i>
                 <span>${g.nama}</span>
                 <span class="cd-check">✓</span>
               </div>

@@ -23,112 +23,43 @@
       <i class="bi bi-arrow-left"></i> Kembali ke Login
     </a>
 
-    <div class="text-center mb-4">
-      <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
-           style="width:60px;height:60px;background:#FEE2E2">
-        <i class="bi bi-lock" style="font-size:26px;color:#C0392B"></i>
+    @if(session('reset_sent'))
+      <div class="text-center mb-2">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+             style="width:60px;height:60px;background:#DCFCE7">
+          <i class="bi bi-check2-circle" style="font-size:28px;color:#16A34A"></i>
+        </div>
+        <h2 class="fw-bold mb-1" style="font-size:18px;color:#1a1a1a">Permintaan Terkirim</h2>
+        <p class="mb-0" style="font-size:13px;color:#888">
+          Permintaan reset password Anda sudah dikirim ke petugas sarpras.
+          Mohon tunggu respon dari petugas, biasanya melalui WhatsApp, untuk menerima password sementara Anda.
+          Setelah masuk, segera ganti password lewat menu Profil.
+        </p>
       </div>
-      <h2 class="fw-bold mb-1" style="font-size:18px;color:#1a1a1a">Reset Password</h2>
-      <p class="mb-0" style="font-size:13px;color:#888">Masukkan email dan password baru kamu</p>
-    </div>
-
-    @if(session('success'))
-      <div class="rounded-3 p-3 mb-3 d-flex gap-2 align-items-start"
-           style="background:#F0FDF4;border:1.5px solid #BBF7D0">
-        <i class="bi bi-check-circle-fill mt-1" style="color:#16A34A;flex-shrink:0"></i>
-        <span style="font-size:13px;color:#166534">{{ session('success') }}</span>
+    @else
+      <div class="text-center mb-3">
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+             style="width:60px;height:60px;background:#FEE2E2">
+          <i class="bi bi-lock" style="font-size:26px;color:#C0392B"></i>
+        </div>
+        <h2 class="fw-bold mb-1" style="font-size:18px;color:#1a1a1a">Lupa Password?</h2>
+        <p class="mb-0" style="font-size:13px;color:#888">
+          Masukkan email atau NIP akun Anda. Permintaan akan dikirim ke petugas sarpras, lalu Anda diberi password sementara.
+        </p>
       </div>
-    @endif
 
-    @if(session('error'))
-      <div class="rounded-3 p-3 mb-3 d-flex gap-2 align-items-start"
-           style="background:#FEF2F2;border:1.5px solid #FECACA">
-        <i class="bi bi-exclamation-circle-fill mt-1" style="color:#DC2626;flex-shrink:0"></i>
-        <span style="font-size:13px;color:#991B1B">{{ session('error') }}</span>
-      </div>
-    @endif
-
-    {{-- Step 1: Cek Email --}}
-    <div id="stepEmail" {{ session('email_verified') ? 'style=display:none' : '' }}>
-      <form method="POST" action="{{ route('password.check-email') }}">
+      <form method="POST" action="{{ route('password.request.store') }}">
         @csrf
         <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:13px">Email Akun</label>
-          <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                 placeholder="email@contoh.com"
-                 value="{{ old('email') }}" required autofocus
-                 style="border-radius:10px;padding:10px 14px;font-size:14px">
-          @error('email')
-            <div class="invalid-feedback">{{ $message }}</div>
-          @enderror
+          <label class="form-label fw-semibold" style="font-size:13.5px">Email atau NIP</label>
+          <input type="text" name="akun" value="{{ old('akun') }}" required autofocus autocomplete="username"
+                 class="form-control @error('akun') is-invalid @enderror" placeholder="nama@srmp3.sch.id atau NIP">
+          @error('akun')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
-        <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:13px">NIP / NIK</label>
-          <input type="text" name="identitas" class="form-control @error('identitas') is-invalid @enderror"
-                 placeholder="NIP atau NIK terdaftar"
-                 value="{{ old('identitas') }}" required
-                 style="border-radius:10px;padding:10px 14px;font-size:14px">
-          @error('identitas')
-            <div class="invalid-feedback">{{ $message }}</div>
-          @enderror
-          <small class="text-muted" style="font-size:11.5px">Untuk verifikasi identitas. Isi salah satu: NIP (untuk ASN) atau NIK (KTP). Hubungi petugas sarpras jika lupa.</small>
-        </div>
-        <button type="submit" class="btn w-100 fw-bold py-2"
-                style="background:#C0392B;color:white;border-radius:10px;font-size:14px">
-          Verifikasi Identitas
+        <button type="submit" class="btn w-100 fw-bold text-white" style="background:#C0392B;border-radius:10px;padding:10px">
+          Kirim Permintaan
         </button>
       </form>
-    </div>
-
-    {{-- Step 2: Set Password Baru --}}
-    @if(session('email_verified'))
-    <div id="stepReset">
-      <div class="rounded-3 p-3 mb-3 d-flex gap-2 align-items-center"
-           style="background:#EFF6FF;border:1.5px solid #BFDBFE">
-        <i class="bi bi-person-check-fill" style="color:#2563EB;flex-shrink:0"></i>
-        <span style="font-size:13px;color:#1E40AF">
-          Email <strong>{{ session('verified_email') }}</strong> ditemukan. Silakan set password baru.
-        </span>
-      </div>
-
-      <form method="POST" action="{{ route('password.reset-direct') }}">
-        @csrf
-        <input type="hidden" name="email" value="{{ session('verified_email') }}">
-        <input type="hidden" name="identitas" value="{{ session('verified_identitas') }}">
-        <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:13px">Password Baru</label>
-          <div class="position-relative">
-            <input type="password" name="password" id="newPassword"
-                   class="form-control @error('password') is-invalid @enderror"
-                   placeholder="Minimal 6 karakter" required
-                   style="border-radius:10px;padding:10px 14px;font-size:14px;padding-right:44px">
-            <button type="button" onclick="togglePass('newPassword','eyeNew')"
-                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#9CA3AF;font-size:16px">
-              <i class="bi bi-eye" id="eyeNew"></i>
-            </button>
-          </div>
-          @error('password')
-            <div class="text-danger small mt-1">{{ $message }}</div>
-          @enderror
-        </div>
-        <div class="mb-4">
-          <label class="form-label fw-semibold" style="font-size:13px">Konfirmasi Password</label>
-          <div class="position-relative">
-            <input type="password" name="password_confirmation" id="confirmPassword"
-                   class="form-control" placeholder="Ulangi password baru" required
-                   style="border-radius:10px;padding:10px 14px;font-size:14px;padding-right:44px">
-            <button type="button" onclick="togglePass('confirmPassword','eyeConfirm')"
-                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#9CA3AF;font-size:16px">
-              <i class="bi bi-eye" id="eyeConfirm"></i>
-            </button>
-          </div>
-        </div>
-        <button type="submit" class="btn w-100 fw-bold py-2"
-                style="background:#C0392B;color:white;border-radius:10px;font-size:14px">
-          <i class="bi bi-check-lg me-1"></i> Simpan Password Baru
-        </button>
-      </form>
-    </div>
     @endif
 
   </div>
@@ -139,17 +70,4 @@
 
 </div>
 
-<script>
-function togglePass(inputId, iconId) {
-  const input = document.getElementById(inputId);
-  const icon  = document.getElementById(iconId);
-  if (input.type === 'password') {
-    input.type = 'text';
-    icon.className = 'bi bi-eye-slash';
-  } else {
-    input.type = 'password';
-    icon.className = 'bi bi-eye';
-  }
-}
-</script>
 @endsection

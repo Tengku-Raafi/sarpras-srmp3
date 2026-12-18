@@ -23,57 +23,104 @@
 
   {{-- ── Kolom kiri: info inti barang ── --}}
   <div class="col-lg-5 anim anim-2">
-    <div class="form-card">
+    {{-- Informasi Barang (HP) --}}
+    @php
+      $miRows = [
+        ['icon'=>'bi-tags','label'=>'Mitra/Kategori','value'=>$barang->kategori->nama_kategori ?? '-'],
+        ['icon'=>'bi-calendar-event','label'=>'Tanggal Masuk','value'=>$barang->tanggal_masuk?->translatedFormat('d F Y') ?? '-'],
+      ];
+      if ($barang->harga_satuan) $miRows[] = ['icon'=>'bi-cash-coin','label'=>'Harga Satuan','value'=>'Rp '.number_format($barang->harga_satuan, 0, ',', '.')];
+      if ($barang->keterangan) $miRows[] = ['icon'=>'bi-card-text','label'=>'Keterangan','value'=>$barang->keterangan,'block'=>mb_strlen($barang->keterangan) > 28];
+      $miRows[] = ['icon'=>'bi-clock-history','label'=>'Ditambahkan','value'=>$barang->created_at->translatedFormat('d F Y, H:i')];
+    @endphp
+    @include('partials.info-mobile', [
+      'title' => 'Informasi Barang',
+      'icon'  => 'bi-box-seam',
+      'hero'  => ['icon'=>'bi-box-seam','title'=>$barang->nama_barang,'code'=>$barang->kode_barang,'badge'=>$barang->kondisi_badge],
+      'stats' => [
+        ['num'=>number_format($barang->labels->count()),'label'=>'Total Unit'],
+        ['num'=>number_format($barang->labels->whereNotNull('ruangan_id')->count()),'label'=>'Sudah Keluar'],
+        ['num'=>number_format($barang->labels->whereNull('ruangan_id')->count()),'label'=>'Stok Tersedia','tone'=>'green'],
+      ],
+      'rows'  => $miRows,
+    ])
+
+    <div class="form-card mi-desk">
       <div class="form-section-title">
         <i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>Informasi Barang
       </div>
-      <div class="detail-row">
-        <span class="detail-label">Kode Barang</span>
-        <span class="detail-value" style="color:var(--primary);font-weight:800">{{ $barang->kode_barang }}</span>
+      @php
+        $totalUnit = $barang->labels->count();
+        $keluarUnit = $barang->labels->whereNotNull('ruangan_id')->count();
+        $tersediaUnit = $barang->labels->whereNull('ruangan_id')->count();
+      @endphp
+      <div class="inf-stats">
+        <div class="inf-stat"><div class="inf-stat-num">{{ number_format($totalUnit) }}</div><div class="inf-stat-lbl">Total Unit</div></div>
+        <div class="inf-stat"><div class="inf-stat-num is-blue">{{ number_format($keluarUnit) }}</div><div class="inf-stat-lbl">Sudah Keluar</div></div>
+        <div class="inf-stat"><div class="inf-stat-num is-green">{{ number_format($tersediaUnit) }}</div><div class="inf-stat-lbl">Tersedia</div></div>
       </div>
-      <div class="detail-row">
-        <span class="detail-label">Nama Barang</span>
-        <span class="detail-value">{{ $barang->nama_barang }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">Mitra/Kategori</span>
-        <span class="detail-value">{{ $barang->kategori->nama_kategori ?? '-' }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">Total Unit</span>
-        <span class="detail-value" style="font-weight:800;font-size:15px">{{ number_format($barang->labels->count()) }} Unit</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">Sudah Keluar</span>
-        <span class="detail-value">{{ number_format($barang->labels->whereNotNull('ruangan_id')->count()) }} Unit</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">Stok Tersedia</span>
-        <span class="detail-value" style="font-weight:800;font-size:15px;color:#27AE60">{{ number_format($barang->labels->whereNull('ruangan_id')->count()) }} Unit</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">Kondisi</span>
-        <span class="detail-value">{!! $barang->kondisi_badge !!}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">Tanggal Masuk</span>
-        <span class="detail-value">{{ $barang->tanggal_masuk?->translatedFormat('d F Y') ?? '-' }}</span>
-      </div>
-      @if($barang->harga_satuan)
-        <div class="detail-row">
-          <span class="detail-label">Harga Satuan</span>
-          <span class="detail-value">Rp {{ number_format($barang->harga_satuan, 0, ',', '.') }}</span>
+
+      <div class="inf-list">
+        <div class="inf-item">
+          <div class="inf-ico"><i class="bi bi-upc-scan"></i></div>
+          <div class="inf-body">
+            <div class="inf-label">Kode Barang</div>
+            <div class="inf-value is-kode">{{ $barang->kode_barang }}</div>
+          </div>
         </div>
-      @endif
-      @if($barang->keterangan)
-        <div class="detail-row">
-          <span class="detail-label">Keterangan</span>
-          <span class="detail-value">{{ $barang->keterangan }}</span>
+        <div class="inf-item">
+          <div class="inf-ico"><i class="bi bi-box-seam"></i></div>
+          <div class="inf-body">
+            <div class="inf-label">Nama Barang</div>
+            <div class="inf-value">{{ $barang->nama_barang }}</div>
+          </div>
         </div>
-      @endif
-      <div class="detail-row">
-        <span class="detail-label">Ditambahkan</span>
-        <span class="detail-value">{{ $barang->created_at->translatedFormat('d F Y, H:i') }}</span>
+        <div class="inf-item">
+          <div class="inf-ico"><i class="bi bi-tags"></i></div>
+          <div class="inf-body">
+            <div class="inf-label">Mitra/Kategori</div>
+            <div class="inf-value">{{ $barang->kategori->nama_kategori ?? '-' }}</div>
+          </div>
+        </div>
+        <div class="inf-item">
+          <div class="inf-ico"><i class="bi bi-shield-check"></i></div>
+          <div class="inf-body">
+            <div class="inf-label">Kondisi</div>
+          </div>
+          <div class="inf-side">{!! $barang->kondisi_badge !!}</div>
+        </div>
+        <div class="inf-item">
+          <div class="inf-ico"><i class="bi bi-calendar-event"></i></div>
+          <div class="inf-body">
+            <div class="inf-label">Tanggal Masuk</div>
+            <div class="inf-value">{{ $barang->tanggal_masuk?->translatedFormat('d F Y') ?? '-' }}</div>
+          </div>
+        </div>
+        @if($barang->harga_satuan)
+          <div class="inf-item">
+            <div class="inf-ico"><i class="bi bi-cash-coin"></i></div>
+            <div class="inf-body">
+              <div class="inf-label">Harga Satuan</div>
+              <div class="inf-value">Rp {{ number_format($barang->harga_satuan, 0, ',', '.') }}</div>
+            </div>
+          </div>
+        @endif
+        @if($barang->keterangan)
+          <div class="inf-item is-top">
+            <div class="inf-ico"><i class="bi bi-card-text"></i></div>
+            <div class="inf-body">
+              <div class="inf-label">Keterangan</div>
+              <div class="inf-value is-desc">{{ $barang->keterangan }}</div>
+            </div>
+          </div>
+        @endif
+        <div class="inf-item">
+          <div class="inf-ico"><i class="bi bi-clock-history"></i></div>
+          <div class="inf-body">
+            <div class="inf-label">Ditambahkan</div>
+            <div class="inf-value">{{ $barang->created_at->translatedFormat('d F Y, H:i') }}</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -82,23 +129,27 @@
       <div class="form-section-title">
         <i class="bi bi-exclamation-triangle me-2" style="color:var(--primary)"></i>Riwayat Laporan Kerusakan
       </div>
-      <div style="max-height:340px;overflow-y:auto">
+      <div class="riw-list">
         @forelse($barang->laporanKerusakan as $l)
-          <div style="padding:10px 0;border-bottom:1px solid var(--border)">
-            <div style="font-size:13px;font-weight:700;margin-bottom:3px">
-              {{ Str::limit($l->deskripsi_kerusakan, 50) }}
+          @php
+            $bisaBuka = in_array(auth()->user()->role, ['admin', 'petugas_sarpras']);
+            $tag = $bisaBuka ? 'a' : 'div';
+          @endphp
+          <{{ $tag }} class="riw-item {{ $bisaBuka ? 'is-link' : '' }}" @if($bisaBuka) href="{{ route('laporan-kerusakan.show', $l->id) }}" @endif>
+            <div class="riw-top">
+              <div class="riw-title">{{ Str::limit($l->deskripsi_kerusakan, 60) }}</div>
+              <div class="riw-status">{!! $l->status_badge !!}</div>
             </div>
-            <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:2px">
+            <div class="riw-meta">
               @if($l->barangLabel)
-                <i class="bi bi-tag" style="opacity:.6"></i> {{ $l->barangLabel->kode_label }}
+                <span class="riw-chip riw-code" title="{{ $l->barangLabel->kode_label }}"><i class="bi bi-upc-scan"></i>{{ $l->barangLabel->kode_label }}</span>
               @endif
               @if($l->ruangan)
-                &nbsp;•&nbsp;<i class="bi bi-door-open" style="opacity:.6"></i> {{ $l->ruangan->nama_ruangan }}
+                <span class="riw-chip"><i class="bi bi-door-open"></i>{{ $l->ruangan->nama_ruangan }}</span>
               @endif
+              <span class="riw-chip riw-date"><i class="bi bi-calendar3"></i>{{ $l->created_at->translatedFormat('d M Y') }}</span>
             </div>
-            <div style="font-size:11.5px;color:var(--text-muted)">{{ $l->created_at->translatedFormat('d M Y') }}</div>
-            <div style="margin-top:4px">{!! $l->status_badge !!}</div>
-          </div>
+          </{{ $tag }}>
         @empty
           <div style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px">
             <i class="bi bi-check2-circle" style="font-size:24px;display:block;margin-bottom:6px;opacity:.35"></i>
@@ -130,17 +181,22 @@
 
     {{-- Label per unit --}}
     <div class="form-card">
-      <div class="d-flex justify-content-between align-items-center mb-2" style="flex-wrap:wrap;gap:8px">
-        <div class="form-section-title mb-0" style="border:none;padding:0">
-          <i class="bi bi-upc-scan me-2" style="color:var(--primary)"></i>Label per Unit
-          <span class="badge-status ms-2" style="background:#F3F4F6;color:#374151">
+      <div class="card-head mb-2">
+        <div class="card-head-title form-section-title mb-0" style="border:none;padding:0">
+          <i class="bi bi-upc-scan" style="color:var(--primary)"></i>
+          <span>Label per Unit</span>
+          <span class="badge-status" style="background:var(--chip-bg);color:var(--tx-body)">
             {{ $barang->labels->count() }} unit
           </span>
         </div>
         @if($barang->labels->count() && auth()->user()->isAdmin())
-          <a href="{{ route('barang.print-label', $barang->id) }}" class="btn-outline-custom btn-sm-custom">
-            <i class="bi bi-printer"></i> Cetak
-          </a>
+          <div class="card-head-side">
+            @if(auth()->user()->isAdmin())
+            <a href="{{ route('barang.print-label', $barang->id) }}" class="btn-outline-custom btn-sm-custom">
+              <i class="bi bi-printer"></i> Cetak
+            </a>
+            @endif
+          </div>
         @endif
       </div>
 
@@ -153,7 +209,7 @@
               'baik' => '#16A34A', 'perlu_perbaikan' => '#D97706', 'rusak' => '#DC2626', default => '#9CA3AF',
           };
         @endphp
-        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:11.5px;color:#6B7280">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:11.5px;color:var(--tx-soft)">
           @if($jmlBaik)
             <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16A34A;margin-right:4px"></span>{{ $jmlBaik }} Baik</span>
           @endif
@@ -204,11 +260,13 @@
 
     {{-- Riwayat distribusi --}}
     <div class="table-card mt-3">
-      <div class="table-toolbar">
-        <span style="font-size:14px;font-weight:700">
-          <i class="bi bi-arrow-down-circle me-2" style="color:var(--primary)"></i>
-          Riwayat Distribusi ke Ruangan
-          <span class="badge-status ms-2" style="background:#F3F4F6;color:#374151">
+      <div class="table-toolbar card-head">
+        <span class="card-head-title" style="font-size:14px;font-weight:700">
+          <i class="bi bi-arrow-down-circle" style="color:var(--primary)"></i>
+          <span>Riwayat Distribusi<span class="hide-sm"> ke Ruangan</span></span>
+        </span>
+        <span class="card-head-side">
+          <span class="badge-status" style="background:var(--chip-bg);color:var(--tx-body)">
             {{ $barang->pengadaan->count() }} distribusi
           </span>
         </span>
@@ -228,20 +286,20 @@
             @forelse($barang->pengadaan as $d)
               <tr>
                 <td data-label="Kode">
-                  <a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
+                  <div class="td-val"><a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
                     {{ $d->kode_pengadaan }}
-                  </a>
+                  </a></div>
                 </td>
                 <td style="font-weight:700" data-label="Ruangan Tujuan">
-                  {{ $d->ruangan->nama_ruangan ?? '-' }}
+                  <div class="td-val td-clip">{{ $d->ruangan->nama_ruangan ?? '-' }}
                   @if($d->ruangan)
                     <div style="font-size:11px;color:var(--text-muted)">{{ $d->ruangan->kode_ruangan }}</div>
-                  @endif
+                  @endif</div>
                 </td>
-                <td data-label="Jumlah">{{ number_format($d->jumlah) }} Unit</td>
-                <td data-label="Tanggal">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</td>
+                <td data-label="Jumlah"><div class="td-val td-clip">{{ number_format($d->jumlah) }} Unit</div></td>
+                <td data-label="Tanggal"><div class="td-val td-clip">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</div></td>
                 <td style="color:var(--text-muted);font-size:12.5px" data-label="Keterangan">
-                  {{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}
+                  <div class="td-val td-clip">{{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}</div>
                 </td>
               </tr>
             @empty

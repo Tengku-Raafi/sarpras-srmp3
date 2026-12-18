@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Support\SafeValueBinder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\ServiceProvider;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -22,5 +24,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Paksa semua nama bulan/hari (format('F'), format('l'), dst),
         Carbon::setLocale('id');
+
+        // Semua export Excel: teks dari pengguna tidak boleh jadi rumus
+        Cell::setValueBinder(new SafeValueBinder());
     }
 }

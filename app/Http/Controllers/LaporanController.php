@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Pagination;
 use App\Models\Barang;
 use App\Models\Kategori;
 use App\Support\LaporanExcelBuilder;
@@ -47,7 +48,7 @@ class LaporanController extends Controller
         $tableQuery = (clone $baseQuery)->with('kategori')->withCount('labels as total_unit');
         if ($request->filled('kondisi')) $tableQuery->where('kondisi', $request->kondisi);
 
-        $barangs   = $tableQuery->latest()->paginate(10)->withQueryString();
+        $barangs   = $tableQuery->latest()->paginate(Pagination::perPage(10))->withQueryString();
         $kategoris = Kategori::orderBy('nama_kategori')->get();
 
         return view($view, compact('stats', 'barangs', 'kategoris'));

@@ -22,10 +22,10 @@
   /* ── KOP SEKOLAH ── */
   .kop-tbl { width:100%; border-collapse:collapse; margin-bottom:6px; }
   .kop-tbl td { vertical-align:middle; padding:0; }
-  .kop-logo-cell { width:78px; text-align:center; }
-  .kop-logo-cell img { width:66px; height:66px; object-fit:contain; }
+  .kop-logo-cell { width:110px; text-align:center; }
+  .kop-logo-cell img { width:105px; height:auto; }
   .kop-text-cell { text-align:center; padding-left:6px; }
-  .kop-nama { font-size:16pt; font-weight:bold; letter-spacing:.3px; line-height:1.25; text-transform:uppercase; }
+  .kop-nama { font-size:14.5pt; font-weight:bold; letter-spacing:0; line-height:1.25; text-transform:uppercase; }
   .kop-alamat { font-size:9.5pt; margin-top:4px; line-height:1.5; }
   .garis-tebal { border:none; border-top:2.5px solid #000; margin:6px 0 0; }
   .garis-tipis  { border:none; border-top:1px solid #000; margin:2px 0 16px; }
@@ -70,13 +70,18 @@
   .tgl-wrap { font-size:11.5pt; line-height:1.9; margin-bottom:14px; }
 
   /* ── TANDA TANGAN ── */
-  .ttd-section { margin-top:18px; page-break-inside:avoid; }
+  .ttd-section { page-break-inside:avoid; }
+  /* Tanda tangan + footer menempel di dasar halaman (surat pendek).
+     Surat panjang: mengalir biasa di bawah isi supaya tidak bertabrakan. */
+  .bawah-pojok { position:absolute; left:25mm; right:25mm; bottom:25mm; }
+  .bawah-flow  { margin-top:44px; }
   .ttd-wrap { width:100%; border-collapse:collapse; }
   .ttd-wrap td { vertical-align:top; text-align:center; font-size:11pt; padding:0 8%; width:50%; }
   .ttd-label   { line-height:1.7; }
-  .ttd-space   { height:70px; }
+  .ttd-space   { height:96px; }
   .ttd-nama    { font-weight:bold; text-decoration:underline; }
   .ttd-nip     { font-size:10pt; margin-top:2px; }
+  .ttd-kosong  { display:inline-block; width:150px; height:11pt; border-bottom:1px dotted #000; }
 
   /* ── STATUS ── */
   .s-menunggu { color:#854D0E; font-weight:bold; }
@@ -207,6 +212,7 @@
     Demikian laporan ini dibuat untuk dipergunakan sebagaimana mestinya.
   </div>
 
+  <div class="{{ (mb_strlen($laporan->deskripsi_kerusakan) + mb_strlen($laporan->catatan_petugas ?? '')) > 200 ? 'bawah-flow' : 'bawah-pojok' }}">
   {{-- ── TANDA TANGAN ── --}}
   {{-- Kiri: pihak yang melakukan pelaporan. Kanan: petugas sarpras (akun
        petugas sarpras pertama yang terdaftar), lengkap dengan NIP-nya. --}}
@@ -216,18 +222,18 @@
         <td>
           <div class="ttd-label">Hormat kami,</div>
           <div class="ttd-space"></div>
-          <div class="ttd-nama">{{ $laporan->pelapor->name ?? '(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)' }}</div>
-          <div class="ttd-nip">NIP/NIS. {{ $laporan->pelapor->nip ?? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' }}</div>
+          <div class="ttd-nama">@if(!empty($laporan->pelapor->name)){{ $laporan->pelapor->name }}@else<span class="ttd-kosong"></span>@endif</div>
+          <div class="ttd-nip">NIP/NIS. @if(!empty($laporan->pelapor->nip)){{ $laporan->pelapor->nip }}@else<span class="ttd-kosong"></span>@endif</div>
         </td>
         <td>
           <div class="ttd-label">Pekanbaru, {{ now()->isoFormat('D MMMM Y') }}</div>
           <div class="ttd-space"></div>
           @if($petugasSarpras)
             <div class="ttd-nama">{{ $petugasSarpras->name }}</div>
-            <div class="ttd-nip">NIP. {{ $petugasSarpras->nip ?? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' }}</div>
+            <div class="ttd-nip">NIP. @if(!empty($petugasSarpras->nip)){{ $petugasSarpras->nip }}@else<span class="ttd-kosong"></span>@endif</div>
           @else
-            <div class="ttd-nama">( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</div>
-            <div class="ttd-nip">NIP. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</div>
+            <div class="ttd-nama"><span class="ttd-kosong"></span></div>
+            <div class="ttd-nip">NIP. <span class="ttd-kosong"></span></div>
           @endif
           <div style="font-size:9.5pt;color:#555;margin-top:2px">Penanggung Jawab Inventaris</div>
         </td>
@@ -240,6 +246,7 @@
     Dicetak otomatis oleh Sistem Informasi Sarpras {{ $schoolSetting->nama_sekolah }} &nbsp;|&nbsp; {{ now()->format('d/m/Y H:i') }} WIB
   </div>
 
+  </div>
 </div>
 </body>
 </html>

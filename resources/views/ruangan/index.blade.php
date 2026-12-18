@@ -16,15 +16,10 @@
 
 <div class="table-card anim anim-2">
   <form method="GET" class="table-toolbar">
-    <select name="jenis" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Jenis</option>
-      <option value="sekolah" {{ request('jenis')==='sekolah'?'selected':'' }}>Sekolah</option>
-      <option value="asrama"  {{ request('jenis')==='asrama'?'selected':'' }}>Asrama</option>
-    </select>
-    <select name="sort" class="filter-select" onchange="this.form.submit()">
-      <option value="desc" {{ request('sort','desc')==='desc'?'selected':'' }}>Terbaru</option>
-      <option value="asc"  {{ request('sort')==='asc'?'selected':'' }}>Terlama</option>
-    </select>
+    <x-filter-dropdown name="jenis" :selected="request('jenis')"
+      :options="['' => 'Semua Jenis', 'sekolah' => 'Sekolah', 'asrama' => 'Asrama']" />
+    <x-filter-dropdown name="sort" :selected="request('sort', 'desc')"
+      :options="['desc' => 'Terbaru', 'asc' => 'Terlama']" />
 
     <div class="table-toolbar-right">
       @if(auth()->user()->isAdmin())
@@ -55,16 +50,16 @@
         <th>Nama Ruangan</th>
         <th>Jenis</th>
         <th>Kapasitas</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($ruangans as $r)
         <tr>
-          <td data-label="Kode Ruangan"><a href="{{ route('ruangan.show', $r->id) }}" class="kode-link">{{ $r->kode_ruangan }}</a></td>
-          <td style="font-weight:700" data-label="Nama Ruangan">{{ $r->nama_ruangan }}</td>
+          <td data-label="Kode Ruangan"><div class="td-val"><a href="{{ route('ruangan.show', $r->id) }}" class="kode-link">{{ $r->kode_ruangan }}</a></div></td>
+          <td style="font-weight:700" data-label="Nama Ruangan"><div class="td-val td-clip">{{ $r->nama_ruangan }}</div></td>
           <td data-label="Jenis">
-            @if($r->jenis === 'sekolah')
+            <div class="td-val">@if($r->jenis === 'sekolah')
               <span class="badge-status" style="background:#EBF5FB;color:#1A5276">
                 <i class="bi bi-building me-1"></i>Sekolah
               </span>
@@ -72,11 +67,11 @@
               <span class="badge-status" style="background:#EAFAF1;color:#1E8449">
                 <i class="bi bi-house me-1"></i>Asrama
               </span>
-            @endif
+            @endif</div>
           </td>
-          <td data-label="Kapasitas">{{ $r->kapasitas ? number_format($r->kapasitas).' orang' : '-' }}</td>
+          <td data-label="Kapasitas"><div class="td-val td-clip">{{ $r->kapasitas ? number_format($r->kapasitas).' orang' : '-' }}</div></td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('ruangan.show', $r->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -96,7 +91,7 @@
                   </button>
                 </form>
               @endif
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

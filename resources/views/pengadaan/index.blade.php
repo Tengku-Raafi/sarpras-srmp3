@@ -14,18 +14,11 @@
 
 <div class="table-card anim anim-2">
   <form method="GET" class="table-toolbar">
-    <select name="status" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Status</option>
-      <option value="diajukan"   {{ request('status')==='diajukan'?'selected':'' }}>Diajukan</option>
-      <option value="diproses"   {{ request('status')==='diproses'?'selected':'' }}>Diproses</option>
-      <option value="selesai"    {{ request('status')==='selesai'?'selected':'' }}>Selesai</option>
-      <option value="dibatalkan" {{ request('status')==='dibatalkan'?'selected':'' }}>Dibatalkan</option>
-    </select>
+    <x-filter-dropdown name="status" :selected="request('status')"
+      :options="['' => 'Semua Status', 'diajukan' => 'Diajukan', 'diproses' => 'Diproses', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan']" />
 
-    <select name="sort" class="filter-select" onchange="this.form.submit()">
-      <option value="desc" {{ request('sort','desc')==='desc'?'selected':'' }}>Terbaru</option>
-      <option value="asc"  {{ request('sort')==='asc'?'selected':'' }}>Terlama</option>
-    </select>
+    <x-filter-dropdown name="sort" :selected="request('sort', 'desc')"
+      :options="['desc' => 'Terbaru', 'asc' => 'Terlama']" />
 
     <div class="table-toolbar-right">
       <a href="{{ route('pengadaan.excel') }}" class="btn-outline-custom btn-sm-custom"
@@ -53,35 +46,35 @@
         <th>Jumlah</th>
         <th>Tgl Pengadaan</th>
         <th>Status</th>
-        <th>Aksi</th>
+        <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($pengadaans as $p)
         <tr>
-          <td data-label="Kode"><a href="{{ route('pengadaan.show', $p->id) }}" class="kode-link">{{ $p->kode_pengadaan }}</a></td>
+          <td data-label="Kode"><div class="td-val"><a href="{{ route('pengadaan.show', $p->id) }}" class="kode-link">{{ $p->kode_pengadaan }}</a></div></td>
           <td data-label="Nama Barang" style="font-weight:700">
-            {{ $p->nama_barang }}
+            <div class="td-val td-clip">{{ $p->nama_barang }}
             @if($p->barang?->kode_barang)
               <span style="display:block;font-size:11px;color:var(--text-muted);font-weight:600">{{ $p->barang->kode_barang }}</span>
-            @endif
+            @endif</div>
           </td>
-          <td data-label="Kategori/Mitra">{{ $p->kategori->nama_kategori ?? '-' }}</td>
+          <td data-label="Kategori/Mitra"><div class="td-val td-clip">{{ $p->kategori->nama_kategori ?? '-' }}</div></td>
           <td data-label="Ruangan Tujuan">
-            @if($p->ruangan)
-              <span style="font-size:12.5px;font-weight:700;color:#1B2E4A">
+            <div class="td-val td-clip">@if($p->ruangan)
+              <span style="font-size:12.5px;font-weight:700;color:var(--tx-navy)">
                 {{ $p->ruangan->nama_ruangan }}
               </span>
               <div style="font-size:11px;color:var(--text-muted)">{{ $p->ruangan->kode_ruangan }}</div>
             @else
               <span style="color:var(--text-muted)">-</span>
-            @endif
+            @endif</div>
           </td>
-          <td data-label="Jumlah">{{ number_format($p->jumlah) }} Unit</td>
-          <td data-label="Tgl Pengadaan">{{ $p->tanggal_pengadaan?->translatedFormat('d M Y') ?? '-' }}</td>
-          <td data-label="Status">{!! $p->status_badge !!}</td>
+          <td data-label="Jumlah"><div class="td-val td-clip">{{ number_format($p->jumlah) }} Unit</div></td>
+          <td data-label="Tgl Pengadaan"><div class="td-val td-clip">{{ $p->tanggal_pengadaan?->translatedFormat('d M Y') ?? '-' }}</div></td>
+          <td data-label="Status"><div class="td-val">{!! $p->status_badge !!}</div></td>
           <td class="td-aksi" data-label="Aksi">
-            <div class="action-btns">
+            <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('pengadaan.show', $p->id) }}" class="btn-icon btn-view" title="Detail">
                 <i class="bi bi-eye"></i>
               </a>
@@ -155,7 +148,7 @@
                   </button>
                 @endif
               </form>
-            </div>
+            </div></div>
           </td>
         </tr>
       @empty

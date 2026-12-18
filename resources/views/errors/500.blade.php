@@ -162,7 +162,7 @@
       <a href="javascript:location.reload()" class="btn-retry">
         <i class="bi bi-arrow-clockwise"></i> Coba Lagi
       </a>
-      <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn-dashboard">
+      <a href="{{ url('/') }}" class="btn-dashboard">
         <i class="bi bi-grid-1x2-fill"></i> Dashboard
       </a>
     </div>

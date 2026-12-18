@@ -17,8 +17,34 @@
 <div class="row g-4 anim anim-2">
   <div class="col-lg-6">
 
+    {{-- INFO PEMINJAMAN (HP) --}}
+    @php
+      $miRows = [
+    ['icon'=>'bi-person','label'=>'Peminjam','value'=>$peminjaman->peminjam->name ?? '-'],
+        ['icon'=>'bi-clipboard-check','label'=>'Nama Kegiatan','value'=>$peminjaman->nama_kegiatan,'block'=>true],
+        ['icon'=>'bi-calendar-event','label'=>'Tanggal Pinjam','value'=>$peminjaman->tanggal_pinjam?->translatedFormat('d F Y') ?? '-'],
+        ['icon'=>'bi-calendar-check','label'=>'Tanggal Kembali','value'=>$peminjaman->tanggal_kembali?->translatedFormat('d F Y') ?? '-'],
+      ];
+      if ($peminjaman->catatan) $miRows[] = ['icon'=>'bi-chat-left-text','label'=>'Catatan','value'=>$peminjaman->catatan,'block'=>true];
+      if ($peminjaman->konfirmator) {
+        $miRows[] = ['icon'=>'bi-person-check','label'=>'Dikonfirmasi Oleh','value'=>$peminjaman->konfirmator->name];
+        $miRows[] = ['icon'=>'bi-clock','label'=>'Waktu Konfirmasi','value'=>$peminjaman->dikonfirmasi_at?->translatedFormat('d M Y, H:i') ?? '-'];
+      }
+      $miRows[] = ['icon'=>'bi-clock-history','label'=>'Dicatat','value'=>$peminjaman->created_at->translatedFormat('d M Y, H:i')];
+    @endphp
+    @include('partials.info-mobile', [
+      'title' => 'Informasi Peminjaman',
+      'icon'  => 'bi-bag-check',
+      'hero'  => ['icon'=>'bi-bag-check','title'=>$peminjaman->nama_kegiatan,'code'=>$peminjaman->kode_peminjaman,'badge'=>$peminjaman->status_badge],
+      'stats' => [
+        ['num'=>$peminjaman->items->count(),'label'=>'Jenis Barang'],
+        ['num'=>$peminjaman->items->sum('jumlah'),'label'=>'Total Unit','tone'=>'red'],
+      ],
+      'rows'  => $miRows,
+    ])
+
     {{-- INFO PEMINJAMAN --}}
-    <div class="form-card">
+    <div class="form-card mi-desk">
       <div class="form-section-title">
         <i class="bi bi-bag-check me-2" style="color:var(--primary)"></i>Informasi Peminjaman
       </div>
@@ -161,27 +187,31 @@
       <div class="form-section-title">
         <i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>Daftar Barang ({{ $peminjaman->items->count() }} item)
       </div>
-      @forelse($peminjaman->items as $item)
-        <div class="detail-row">
-          <span class="detail-label">
-            {{ $item->barang->nama_barang ?? '-' }}
+      <div class="brg-list">
+      @foreach($peminjaman->items as $item)
+        <div class="brg-item">
+          <div class="brg-ico"><i class="bi bi-box-seam"></i></div>
+          <div class="brg-info">
+            <div class="brg-nama">{{ $item->barang->nama_barang ?? '-' }}</div>
             @if($item->barang?->kode_barang)
-              <span style="display:block;font-size:11.5px;color:var(--text-muted);font-weight:600">{{ $item->barang->kode_barang }}</span>
+              <div class="brg-kode">{{ $item->barang->kode_barang }}</div>
             @endif
-          </span>
-          <span class="detail-value">
-            {{ $item->jumlah }} unit
+          </div>
+          <div class="brg-qty">
+            <span class="brg-jml">{{ $item->jumlah }} unit</span>
             @if($item->kondisi_kembali)
-              &nbsp;•&nbsp;{{ ucfirst(str_replace('_', ' ', $item->kondisi_kembali)) }}
+              <span class="brg-kondisi">{{ ucfirst(str_replace('_', ' ', $item->kondisi_kembali)) }}</span>
             @endif
-          </span>
+          </div>
         </div>
-      @empty
+      @endforeach
+      </div>
+      @if($peminjaman->items->isEmpty())
         <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">
           <i class="bi bi-box-seam" style="font-size:28px;display:block;margin-bottom:8px;opacity:.35"></i>
           Tidak ada barang tercatat
         </div>
-      @endforelse
+      @endif
     </div>
   </div>
 </div>

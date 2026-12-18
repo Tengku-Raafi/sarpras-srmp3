@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\NamaOrang;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -11,7 +13,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'nip', 'nik', 'no_hp', 'jenis_kelamin',
+        'name', 'email', 'password', 'role', 'nip', 'no_hp', 'jenis_kelamin', 'foto',
     ];
 
     protected $hidden = [
@@ -26,6 +28,26 @@ class User extends Authenticatable
     // Role: petugas_sarpras, wakil_kepala, administrator, guru, wali, staff
     public const ADMIN_ROLES = ['petugas_sarpras', 'wakil_kepala', 'administrator'];
     public const PEMOHON_ROLES = ['guru', 'wali', 'staff'];
+
+    // Nama selalu tersimpan rapi: kapital hanya di awal kata
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            set: fn ($value) => NamaOrang::normalize($value),
+        );
+    }
+
+    // URL foto profil (null jika belum pasang foto -> tampil huruf awal nama)
+    public function getFotoUrlAttribute(): ?string
+    {
+        return $this->foto ? asset('storage/' . $this->foto) : null;
+    }
+
+    // Huruf awal nama untuk avatar default
+    public function getInisialAttribute(): string
+    {
+        return strtoupper(mb_substr(trim($this->name ?? '?'), 0, 1));
+    }
 
     // Cek Admin
     public function isAdmin(): bool

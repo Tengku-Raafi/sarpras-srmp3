@@ -50,7 +50,15 @@
     const v = input.validity;
     const label = (input.getAttribute('data-label') || input.previousElementSibling?.textContent || 'Field ini').trim().replace('*', '').trim();
 
-    if (v.valueMissing)   return `${label} wajib diisi.`;
+    if (v.valueMissing) {
+      if (input.dataset.pesan) return input.dataset.pesan;
+      const nama = label === 'Field ini' ? 'kolom ini' : label;
+      if (input.tagName === 'SELECT') return `${nama} belum dipilih. Silakan pilih salah satu dari daftar.`;
+      if (input.type === 'file') return `${nama} belum diunggah. Silakan pilih file terlebih dahulu.`;
+      if (input.type === 'radio' || input.type === 'checkbox') return `${nama} belum dipilih. Silakan centang salah satu pilihan.`;
+      const contoh = /^(contoh|cth|misal)/i.test(input.placeholder || '') ? ` ${input.placeholder}` : '';
+      return `${nama} masih kosong. Silakan isi ${nama} terlebih dahulu.${contoh}`;
+    }
     if (v.typeMismatch && input.type === 'email') return 'Format email tidak valid.';
     if (v.tooShort)       return `${label} minimal ${input.minLength} karakter.`;
     if (v.tooLong)        return `${label} maksimal ${input.maxLength} karakter.`;
@@ -108,6 +116,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form').forEach(function (form) {
       // Matikan popup bawaan browser, kita pakai pesan sendiri
+      if (form.hasAttribute('data-chat')) return;
       form.setAttribute('novalidate', 'novalidate');
 
       // Validasi saat submit

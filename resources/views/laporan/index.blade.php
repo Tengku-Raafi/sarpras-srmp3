@@ -34,21 +34,11 @@
 
 <div class="table-card anim anim-3" style="margin-top:20px">
   <form method="GET" class="table-toolbar" id="filterForm">
-    <select name="kategori" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Mitra</option>
-      @foreach($kategoris as $k)
-        <option value="{{ $k->id }}" {{ request('kategori')==$k->id?'selected':'' }}>
-          {{ $k->nama_kategori }}
-        </option>
-      @endforeach
-    </select>
+    <x-filter-dropdown name="kategori" :selected="request('kategori')"
+      :options="['' => 'Semua Mitra'] + $kategoris->pluck('nama_kategori', 'id')->all()" />
 
-    <select name="kondisi" class="filter-select" onchange="this.form.submit()">
-      <option value="">Semua Kondisi</option>
-      <option value="baik"            {{ request('kondisi')==='baik'?'selected':'' }}>Baik</option>
-      <option value="perlu_perbaikan" {{ request('kondisi')==='perlu_perbaikan'?'selected':'' }}>Perlu Perbaikan</option>
-      <option value="rusak"           {{ request('kondisi')==='rusak'?'selected':'' }}>Rusak</option>
-    </select>
+    <x-filter-dropdown name="kondisi" :selected="request('kondisi')"
+      :options="['' => 'Semua Kondisi', 'baik' => 'Baik', 'perlu_perbaikan' => 'Perlu Perbaikan', 'rusak' => 'Rusak']" />
 
     <div class="table-toolbar-right">
       <a href="{{ route('laporan.excel', request()->query()) }}"
@@ -84,13 +74,13 @@
     <tbody>
       @forelse($barangs as $b)
         <tr>
-          <td data-label="Kode Barang"><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></td>
-          <td style="font-weight:700" data-label="Nama Barang">{{ $b->nama_barang }}</td>
-          <td data-label="Mitra / Kategori">{{ $b->kategori->nama_kategori ?? '-' }}</td>
-          <td data-label="Kondisi">{!! $b->kondisi_badge !!}</td>
-          <td data-label="Jumlah">{{ number_format($b->total_unit ?? $b->jumlah) }} Unit</td>
-          <td data-label="Harga Satuan">{{ $b->harga_satuan ? 'Rp ' . number_format($b->harga_satuan, 0, ',', '.') : '-' }}</td>
-          <td data-label="Tgl Masuk">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</td>
+          <td data-label="Kode Barang"><div class="td-val"><a href="{{ route('barang.show', $b->id) }}" class="kode-link">{{ $b->kode_barang }}</a></div></td>
+          <td style="font-weight:700" data-label="Nama Barang"><div class="td-val td-clip">{{ $b->nama_barang }}</div></td>
+          <td data-label="Mitra / Kategori"><div class="td-val td-clip">{{ $b->kategori->nama_kategori ?? '-' }}</div></td>
+          <td data-label="Kondisi"><div class="td-val">{!! $b->kondisi_badge !!}</div></td>
+          <td data-label="Jumlah"><div class="td-val td-clip">{{ number_format($b->total_unit ?? $b->jumlah) }} Unit</div></td>
+          <td data-label="Harga Satuan"><div class="td-val td-clip">{{ $b->harga_satuan ? 'Rp ' . number_format($b->harga_satuan, 0, ',', '.') : '-' }}</div></td>
+          <td data-label="Tgl Masuk"><div class="td-val td-clip">{{ $b->tanggal_masuk?->translatedFormat('d M Y') ?? '-' }}</div></td>
         </tr>
       @empty
         <tr>

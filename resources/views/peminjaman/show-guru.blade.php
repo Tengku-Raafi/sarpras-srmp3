@@ -15,8 +15,33 @@
 <div class="row g-4 anim anim-2">
   <div class="col-lg-6">
 
+    {{-- INFO PEMINJAMAN (HP) --}}
+    @php
+      $miRows = [
+        ['icon'=>'bi-clipboard-check','label'=>'Nama Kegiatan','value'=>$peminjaman->nama_kegiatan,'block'=>true],
+        ['icon'=>'bi-calendar-event','label'=>'Tanggal Pinjam','value'=>$peminjaman->tanggal_pinjam?->translatedFormat('d F Y') ?? '-'],
+        ['icon'=>'bi-calendar-check','label'=>'Tanggal Kembali','value'=>$peminjaman->tanggal_kembali?->translatedFormat('d F Y') ?? '-'],
+      ];
+      if ($peminjaman->catatan) $miRows[] = ['icon'=>'bi-chat-left-text','label'=>'Catatan','value'=>$peminjaman->catatan,'block'=>true];
+      if ($peminjaman->konfirmator) {
+        $miRows[] = ['icon'=>'bi-person-check','label'=>'Dikonfirmasi Oleh','value'=>$peminjaman->konfirmator->name];
+        $miRows[] = ['icon'=>'bi-clock','label'=>'Waktu Konfirmasi','value'=>$peminjaman->dikonfirmasi_at?->translatedFormat('d M Y, H:i') ?? '-'];
+      }
+      $miRows[] = ['icon'=>'bi-clock-history','label'=>'Diajukan','value'=>$peminjaman->created_at->translatedFormat('d M Y, H:i')];
+    @endphp
+    @include('partials.info-mobile', [
+      'title' => 'Informasi Peminjaman',
+      'icon'  => 'bi-bag-check',
+      'hero'  => ['icon'=>'bi-bag-check','title'=>$peminjaman->nama_kegiatan,'code'=>$peminjaman->kode_peminjaman,'badge'=>$peminjaman->status_badge],
+      'stats' => [
+        ['num'=>$peminjaman->items->count(),'label'=>'Jenis Barang'],
+        ['num'=>$peminjaman->items->sum('jumlah'),'label'=>'Total Unit','tone'=>'red'],
+      ],
+      'rows'  => $miRows,
+    ])
+
     {{-- INFO PEMINJAMAN --}}
-    <div class="form-card">
+    <div class="form-card mi-desk">
       <div class="form-section-title">
         <i class="bi bi-bag-check me-2" style="color:var(--primary)"></i>Informasi Peminjaman
       </div>
@@ -78,6 +103,30 @@
       </a>
     </div>
 
+    {{-- INGATKAN PETUGAS --}}
+    @if($peminjaman->status === 'menunggu')
+      <div class="form-card mt-3">
+        <div class="form-section-title">
+          <i class="bi bi-bell me-2" style="color:var(--primary)"></i>Belum Ditanggapi?
+        </div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+          Kirim pengingat ke chat petugas, lengkap dengan detail peminjaman ini.
+        </p>
+        @if($ingatkanLagi)
+          <button type="button" class="btn-outline-custom w-100 justify-content-center" disabled style="opacity:.6;cursor:not-allowed">
+            <i class="bi bi-check2-circle"></i> Sudah diingatkan · bisa lagi {{ $ingatkanLagi->diffForHumans(null, true) }} lagi
+          </button>
+        @else
+          <form method="POST" action="{{ route('peminjaman-barang.ingatkan', $peminjaman->id) }}">
+            @csrf
+            <button type="submit" class="btn-primary-custom w-100 justify-content-center">
+              <i class="bi bi-bell-fill"></i> Ingatkan Petugas
+            </button>
+          </form>
+        @endif
+      </div>
+    @endif
+
     {{-- BATALKAN --}}
     @if($peminjaman->status === 'menunggu')
       <div class="mt-3">
@@ -103,22 +152,31 @@
       <div class="form-section-title">
         <i class="bi bi-box-seam me-2" style="color:var(--primary)"></i>Daftar Barang ({{ $peminjaman->items->count() }} item)
       </div>
-      @forelse($peminjaman->items as $item)
-        <div class="detail-row">
-          <span class="detail-label">{{ $item->barang->nama_barang ?? '-' }}</span>
-          <span class="detail-value">
-            {{ $item->jumlah }} unit
-            @if($item->kondisi_kembali)
-              &nbsp;•&nbsp;{{ ucfirst(str_replace('_', ' ', $item->kondisi_kembali)) }}
+      <div class="brg-list">
+      @foreach($peminjaman->items as $item)
+        <div class="brg-item">
+          <div class="brg-ico"><i class="bi bi-box-seam"></i></div>
+          <div class="brg-info">
+            <div class="brg-nama">{{ $item->barang->nama_barang ?? '-' }}</div>
+            @if($item->barang?->kode_barang)
+              <div class="brg-kode">{{ $item->barang->kode_barang }}</div>
             @endif
-          </span>
+          </div>
+          <div class="brg-qty">
+            <span class="brg-jml">{{ $item->jumlah }} unit</span>
+            @if($item->kondisi_kembali)
+              <span class="brg-kondisi">{{ ucfirst(str_replace('_', ' ', $item->kondisi_kembali)) }}</span>
+            @endif
+          </div>
         </div>
-      @empty
+      @endforeach
+      </div>
+      @if($peminjaman->items->isEmpty())
         <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">
           <i class="bi bi-box-seam" style="font-size:28px;display:block;margin-bottom:8px;opacity:.35"></i>
           Tidak ada barang tercatat
         </div>
-      @endforelse
+      @endif
     </div>
   </div>
 </div>

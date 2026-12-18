@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Pagination;
 use App\Models\ActivityLog;
 use App\Models\PengadaanBarang;
 use App\Models\Ruangan;
@@ -20,7 +21,7 @@ class RuanganController extends Controller
             ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
                                                             ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
             ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc')
-            ->paginate(10)
+            ->paginate(Pagination::perPage(10))
             ->withQueryString();
 
         return view('ruangan.index', compact('ruangans'));
