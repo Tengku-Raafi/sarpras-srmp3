@@ -1007,3 +1007,12 @@ table td.td-aksi .action-btns { justify-content: center; }
   /* Ringkasan angka di Detail Barang tetap, hanya diberi jarak ke daftar */
   .mi-desk .inf-stats { margin-bottom: 8px; }
 }
+
+
+/* ── Bar progres navigasi ── */
+#navProgress {
+  position: fixed; top: 0; left: 0; z-index: 99999; height: 3px; width: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, #C0392B, #E67E73);
+  box-shadow: 0 0 8px rgba(192,57,43,.45);
+  border-radius: 0 3px 3px 0;
+}

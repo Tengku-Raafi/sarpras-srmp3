@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>@yield('title') — Sarpras SRMP 3</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ asset('vendor/nunito/nunito.css') }}" rel="stylesheet">
 
   <style>
     *, body { font-family: 'Nunito', sans-serif; }
@@ -96,7 +96,7 @@
 </head>
 <body>
   @yield('content')
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
   @stack('scripts')
   <script src="{{ asset('js/form-validation.js') }}"></script>
   <script src="{{ asset('js/input-format.js') }}"></script>

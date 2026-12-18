@@ -146,8 +146,8 @@
 </form>
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+<script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ asset('vendor/flatpickr/l10n/id.js') }}"></script>
 <script src="{{ asset('js/custom-dropdown.js') }}"></script>
 <script>
 flatpickr('#tanggal_masuk', {

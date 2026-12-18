@@ -89,13 +89,22 @@ class BarangController extends Controller
             $data['kode_barang'] = Barang::generateKode();
             $barang = Barang::create($data);
 
+            // Satu INSERT per 200 unit (bukan satu per unit) supaya simpan barang banyak tetap cepat
+            $waktu = now();
+            $baris = [];
             foreach ($labels as $i => $kodeLabel) {
-                $barang->labels()->create([
+                $baris[] = [
+                    'barang_id'  => $barang->id,
                     'urutan'     => $i + 1,
                     'kode_label' => $kodeLabel,
                     'kondisi'    => $data['kondisi'],
                     'gudang_id'  => $gudangId,
-                ]);
+                    'created_at' => $waktu,
+                    'updated_at' => $waktu,
+                ];
+            }
+            foreach (array_chunk($baris, 200) as $bagian) {
+                \App\Models\BarangLabel::insert($bagian);
             }
 
             return $barang;

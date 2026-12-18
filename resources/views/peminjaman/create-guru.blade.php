@@ -88,8 +88,8 @@
   .item-row .b-trigger{padding-left:10px;padding-right:8px}
   .item-row .b-trigger>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+<script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ asset('vendor/flatpickr/l10n/id.js') }}"></script>
 <script>
 const today    = new Date(); today.setHours(0,0,0,0);
 const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);

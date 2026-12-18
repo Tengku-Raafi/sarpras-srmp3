@@ -425,7 +425,7 @@
   // Pembaruan otomatis: 2 detik saat chat terbuka, 10 detik saat tertutup (untuk badge), langsung saat tab dibuka lagi
   let busy = false;
   const poll = async () => { if (busy || document.hidden) return; busy = true; try { await load(); } finally { busy = false; } };
-  const loop = () => { poll(); setTimeout(loop, open ? 2000 : 10000); };
+  const loop = () => { poll(); setTimeout(loop, open ? 3000 : 20000); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   window.addEventListener('online', poll);
   loop();
