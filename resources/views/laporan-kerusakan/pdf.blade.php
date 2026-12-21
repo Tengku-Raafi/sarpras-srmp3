@@ -27,14 +27,14 @@
 <table class="report-table">
   <thead>
     <tr>
-      <th style="width:30px;text-align:center">No</th>
-      <th style="width:90px">Kode Laporan</th>
-      <th>Nama Barang</th>
-      <th style="width:100px">Pelapor</th>
-      <th style="width:180px">Deskripsi Kerusakan</th>
-      <th style="width:60px;text-align:right">Jml Rusak</th>
-      <th style="width:75px;text-align:center">Tgl Lapor</th>
-      <th style="width:80px;text-align:center">Status</th>
+      <th style="width:5%;text-align:center">No</th>
+      <th style="width:15%">Kode Laporan</th>
+      <th style="width:15%">Nama Barang</th>
+      <th style="width:12%">Pelapor</th>
+      <th style="width:24%">Deskripsi Kerusakan</th>
+      <th style="width:7%;text-align:right">Jml Rusak</th>
+      <th style="width:11%;text-align:center">Tgl Lapor</th>
+      <th style="width:11%;text-align:center">Status</th>
     </tr>
   </thead>
   <tbody>
@@ -51,12 +51,12 @@
       @endphp
       <tr>
         <td style="text-align:center">{{ $i + 1 }}</td>
-        <td style="color:#C0392B;font-weight:bold">{{ $l->kode_laporan }}</td>
+        <td class="nowrap" style="color:#C0392B;font-weight:bold">{{ $l->kode_laporan }}</td>
         <td style="font-weight:600">{{ $l->barang->nama_barang ?? '-' }}</td>
         <td>{{ $l->pelapor->name ?? '-' }}</td>
         <td style="color:#6B7280">{{ \Str::limit($l->deskripsi_kerusakan, 70) }}</td>
-        <td style="text-align:right">{{ number_format($l->jumlah_rusak) }} unit</td>
-        <td style="text-align:center">{{ $l->tanggal_lapor?->format('d/m/Y') ?? '-' }}</td>
+        <td class="nowrap" style="text-align:right">{{ number_format($l->jumlah_rusak) }}</td>
+        <td class="nowrap" style="text-align:center">{{ $l->tanggal_lapor?->format('d/m/Y') ?? '-' }}</td>
         <td style="text-align:center">
           <span class="badge {{ $badgeClass }}">{{ ucfirst($l->status ?? '-') }}</span>
         </td>

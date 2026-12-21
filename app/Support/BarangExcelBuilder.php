@@ -103,6 +103,8 @@ class BarangExcelBuilder
         $sheet->freezePane('A' . ($headerRow + 1));
         $sheet->setAutoFilter("A{$headerRow}:J{$lastRow}");
 
+        ExcelReportStyle::pageSetup($sheet, $headerRow);
+
         return $spreadsheet;
     }
 
@@ -123,7 +125,7 @@ class BarangExcelBuilder
             $numCol     = Coordinate::stringFromColumnIndex($group * 2 + 2); // 2,4,6,... -> B,D,F,...
 
             $sheet->setCellValue("{$textCol}{$row}", $label->kode_label);
-            $sheet->setCellValue("{$numCol}{$row}", $label->urutan);
+            $sheet->setCellValue("{$numCol}{$row}", $label->nomor);
 
             $sheet->getStyle("{$textCol}{$row}")->applyFromArray([
                 'font'      => ['name' => 'Times New Roman', 'size' => 11, 'bold' => true, 'italic' => true],
@@ -157,7 +159,7 @@ class BarangExcelBuilder
 
         $sheet->getPageSetup()
             ->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)
-            ->setPaperSize(PageSetup::PAPERSIZE_LEGAL);
+            ->setPaperSize(PageSetup::PAPERSIZE_A4);
 
         return $spreadsheet;
     }

@@ -70,7 +70,7 @@
                     </tr>
                     <tr>
                         <td class="field-value kode" colspan="2">{{ $label->kode_label }}</td>
-                        <td class="field-value no">{{ str_pad($label->urutan, 2, '0', STR_PAD_LEFT) }}</td>
+                        <td class="field-value no">{{ str_pad($label->nomor, 2, '0', STR_PAD_LEFT) }}</td>
                         <td class="qr-cell" rowspan="1">
                             @php
                                 $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(200)->margin(0)

@@ -87,6 +87,8 @@ class LaporanExcelBuilder
         $sheet->freezePane('A' . ($headerRow + 1));
         $sheet->setAutoFilter("A{$headerRow}:H{$lastRow}");
 
+        ExcelReportStyle::pageSetup($sheet, $headerRow);
+
         return $spreadsheet;
     }
 }

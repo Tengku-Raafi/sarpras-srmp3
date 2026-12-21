@@ -1,6 +1,6 @@
 <style>
 
-  @page { size: A4 portrait; margin: 15mm; }
+  @page { margin: 10mm; }
 
   * { font-family: 'Times New Roman', serif; font-size: 11pt; box-sizing: border-box; }
   body { margin: 0; color: #1a1a1a; }
@@ -29,4 +29,18 @@
   .badge-abu    { background: #F3F4F6; color: #374151; }
 
   .report-footer { margin-top: 18px; font-size: 10pt; color: #9CA3AF; text-align: center; border-top: 1px solid #EAECF0; padding-top: 9px; }
+
+  /* A4 tegak (portrait): dipakai bersama semua laporan tabel supaya seragam */
+  .report-header { padding: 9px 0; margin-bottom: 6px; }
+  .report-header h1 { font-size: 12.5pt; }
+  .report-subtitle { font-size: 9.5pt; margin: 0 0 6px; }
+  .report-summary { font-size: 9pt; padding: 6px 0; margin-bottom: 8px; }
+  .report-footer { font-size: 9pt; }
+  table.report-table th, table.report-table td, table.report-table td * { font-size: 8pt; }
+  table.report-table th { padding: 5px 3px; text-align: center; vertical-align: middle; }
+  table.report-table td { padding: 4px; }
+  table.report-table .nowrap { white-space: nowrap; }
+  table.report-table .badge { padding: 1px 4px; }
+  table.report-table thead { display: table-header-group; }
+  table.report-table tr { page-break-inside: avoid; }
 </style>

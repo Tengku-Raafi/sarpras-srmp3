@@ -13,6 +13,10 @@
   }
 
   const formatters = {
+    harga_satuan(raw) {                                  // 100000 -> 100.000
+      const d = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 13);
+      return d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    },
     no_hp(raw) {
       let d = raw.replace(/\D/g, '');
       if (d.startsWith('62')) d = '0' + d.slice(2);      // 62812... -> 0812...

@@ -10,7 +10,6 @@
   $totalSekolah   = $ruangans->where('jenis','sekolah')->count();
   $totalAsrama    = $ruangans->where('jenis','asrama')->count();
   $totalAreaLuar  = $ruangans->where('jenis','area_luar')->count();
-  $totalKapasitas = $ruangans->sum('kapasitas');
 
   $jenisLabel = match(request('jenis')) {
       'sekolah' => 'Jenis: Sekolah',
@@ -20,8 +19,7 @@
   };
 
   $infoLine    = $jenisLabel . '  |  Tanggal Export: ' . date('d/m/Y H:i') . ' WIB';
-  $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  Area Luar: {$totalAreaLuar}  |  " .
-                 'Total Kapasitas: ' . number_format($totalKapasitas) . ' orang';
+  $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  Area Luar: {$totalAreaLuar}";
 @endphp
 
 @include('partials.pdf-report-header', [
@@ -33,13 +31,13 @@
 <table class="report-table">
   <thead>
     <tr>
-      <th style="width:30px;text-align:center">No</th>
-      <th style="width:100px">Kode Ruangan</th>
-      <th>Nama Ruangan</th>
-      <th style="width:90px;text-align:center">Jenis</th>
-      <th style="width:90px;text-align:right">Kapasitas</th>
-      <th style="width:110px;text-align:right">Jumlah Distribusi</th>
-      <th style="width:160px">Keterangan</th>
+      <th style="width:5%;text-align:center">No</th>
+      <th style="width:17%">Kode Ruangan</th>
+      <th style="width:22%">Nama Ruangan</th>
+      <th style="width:11%;text-align:center">Jenis</th>
+      <th style="width:16%">Bangunan</th>
+      <th style="width:11%;text-align:right">Distribusi</th>
+      <th style="width:18%">Keterangan</th>
     </tr>
   </thead>
   <tbody>
@@ -57,8 +55,8 @@
             <span class="badge badge-hijau">Asrama</span>
           @endif
         </td>
-        <td style="text-align:right">{{ $r->kapasitas ? number_format($r->kapasitas).' orang' : '-' }}</td>
-        <td style="text-align:right">{{ number_format($r->pengadaan_count ?? 0) }} distribusi</td>
+        <td>{{ $r->bangunan ?: '-' }}</td>
+        <td class="nowrap" style="text-align:right">{{ number_format($r->pengadaan_count ?? 0) }}</td>
         <td style="color:#6B7280">{{ $r->keterangan ? \Str::limit($r->keterangan, 60) : '-' }}</td>
       </tr>
     @empty

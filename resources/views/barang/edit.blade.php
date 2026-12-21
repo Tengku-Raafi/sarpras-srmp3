@@ -103,8 +103,8 @@
   <div class="row g-3">
     <div class="col-md-6">
       <label class="form-label">Harga Satuan (Rp)</label>
-      <input type="number" name="harga_satuan" class="form-control"
-             value="{{ old('harga_satuan', $barang->harga_satuan) }}" min="0">
+      <input type="text" inputmode="numeric" name="harga_satuan" class="form-control"
+             value="{{ old('harga_satuan', $barang->harga_satuan !== null ? (int) round($barang->harga_satuan) : '') }}">
     </div>
     <div class="col-12">
       <label class="form-label">Keterangan</label>
@@ -163,6 +163,7 @@ const OLD_LABELS   = @json(old('label', []));
 const OLD_KONDISI  = @json(old('label_kondisi', []));
 const OLD_GUDANG   = @json(old('gudang_label', []));
 const SAVED_LABELS  = @json($barang->labels->pluck('kode_label')->values());
+const SAVED_NOMOR = @json($barang->labels->map(fn($l) => $l->nomor)->values());
 const SAVED_KONDISI = @json($barang->labels->pluck('kondisi')->values());
 const SAVED_GUDANG  = @json($barang->labels->pluck('gudang_id')->values());
 // Unit yang udah didistribusikan (ruangan_id terisi) — gudangnya dikunci di
@@ -202,7 +203,7 @@ function defaultLabel(urutan) {
   const nama  = (document.getElementById('nama_barang').value || 'BARANG').trim().toUpperCase().replace(/\s+/g, '');
   const mitra = (currentMitraName() || 'MITRA').toUpperCase().replace(/\s+/g, '');
   const tahun = currentTahun();
-  const nomor = String(urutan).padStart(2, '0');
+  const nomor = String(SAVED_NOMOR[urutan - 1] ?? urutan).padStart(2, '0');
   return `${nama}/${mitra}/SRMP 3 PKU/${tahun}/${nomor}`;
 }
 

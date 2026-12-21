@@ -47,7 +47,10 @@ class DashboardController extends Controller
             ->get()
             ->groupBy('ruangan_id')
             ->map(fn($items) => [
-                'nama'   => $items->first()->ruangan->nama_ruangan ?? '-',
+                // Nama bangunan ikut ditulis supaya "Ruang Tengah" tiap asrama tidak tertukar
+                'nama'   => $items->first()->ruangan?->bangunan
+                    ? $items->first()->ruangan->nama_ruangan . ' (' . $items->first()->ruangan->bangunan . ')'
+                    : ($items->first()->ruangan->nama_ruangan ?? '-'),
                 'jumlah' => $items->sum('jumlah'),
             ])
             ->sortByDesc('jumlah')
@@ -56,7 +59,7 @@ class DashboardController extends Controller
 
         if (empty($distribusiRuanganAll)) {
             $distribusiRuanganAll = Ruangan::all()
-                ->map(fn($r) => ['nama' => $r->nama_ruangan, 'jumlah' => 0])
+                ->map(fn($r) => ['nama' => $r->bangunan ? "{$r->nama_ruangan} ({$r->bangunan})" : $r->nama_ruangan, 'jumlah' => 0])
                 ->values()
                 ->toArray();
         }

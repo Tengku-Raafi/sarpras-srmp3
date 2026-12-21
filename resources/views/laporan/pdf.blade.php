@@ -27,21 +27,21 @@
 <table class="report-table">
   <thead>
     <tr>
-      <th style="width:30px;text-align:center">No</th>
-      <th style="width:90px">Kode Barang</th>
-      <th>Nama Barang</th>
-      <th style="width:110px">Mitra/Kategori</th>
-      <th style="width:100px;text-align:center">Kondisi</th>
-      <th style="width:80px;text-align:right">Jumlah</th>
-      <th style="width:100px;text-align:right">Harga Satuan</th>
-      <th style="width:80px;text-align:center">Tanggal Masuk</th>
+      <th style="width:5%;text-align:center">No</th>
+      <th style="width:14%">Kode Barang</th>
+      <th style="width:22%">Nama Barang</th>
+      <th style="width:14%">Mitra</th>
+      <th style="width:14%;text-align:center">Kondisi</th>
+      <th style="width:8%;text-align:right">Jumlah</th>
+      <th style="width:11%;text-align:right">Harga Satuan</th>
+      <th style="width:12%;text-align:center">Tgl. Masuk</th>
     </tr>
   </thead>
   <tbody>
     @forelse($barangs as $i => $b)
       <tr>
         <td style="text-align:center">{{ $i + 1 }}</td>
-        <td style="color:#C0392B;font-weight:bold">{{ $b->kode_barang }}</td>
+        <td class="nowrap" style="color:#C0392B;font-weight:bold">{{ $b->kode_barang }}</td>
         <td style="font-weight:600">{{ $b->nama_barang }}</td>
         <td>{{ $b->kategori->nama_kategori ?? '-' }}</td>
         <td style="text-align:center">
@@ -53,9 +53,9 @@
             <span class="badge badge-merah">Rusak</span>
           @endif
         </td>
-        <td style="text-align:right">{{ number_format($b->total_unit ?? $b->jumlah) }} unit</td>
-        <td style="text-align:right">{{ $b->harga_satuan ? 'Rp '.number_format($b->harga_satuan,0,',','.') : '-' }}</td>
-        <td style="text-align:center">{{ $b->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
+        <td class="nowrap" style="text-align:right">{{ number_format($b->total_unit ?? $b->jumlah) }}</td>
+        <td class="nowrap" style="text-align:right">{{ $b->harga_satuan ? 'Rp '.number_format($b->harga_satuan,0,',','.') : '-' }}</td>
+        <td class="nowrap" style="text-align:center">{{ $b->tanggal_masuk?->format('d/m/Y') ?? '-' }}</td>
       </tr>
     @empty
       <tr><td colspan="8" style="text-align:center;padding:20px;color:#9CA3AF">Tidak ada data</td></tr>

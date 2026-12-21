@@ -188,7 +188,7 @@
 
         <div class="row-detail">
           <span class="lbl">No urut unit</span>
-          <span class="val">{{ str_pad($label->urutan, 2, '0', STR_PAD_LEFT) }}</span>
+          <span class="val">{{ str_pad($label->nomor, 2, '0', STR_PAD_LEFT) }}</span>
         </div>
         <div class="row-detail">
           <span class="lbl">Kode Barang</span>

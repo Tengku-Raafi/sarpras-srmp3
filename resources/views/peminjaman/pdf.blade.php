@@ -27,14 +27,14 @@
 <table class="report-table">
   <thead>
     <tr>
-      <th style="width:30px;text-align:center">No</th>
-      <th style="width:90px">Kode</th>
-      <th>Nama Kegiatan</th>
-      <th style="width:110px">Peminjam</th>
-      <th style="width:150px">Barang Dipinjam</th>
-      <th style="width:75px;text-align:center">Tgl Pinjam</th>
-      <th style="width:75px;text-align:center">Tgl Kembali</th>
-      <th style="width:80px;text-align:center">Status</th>
+      <th style="width:5%;text-align:center">No</th>
+      <th style="width:15%">Kode</th>
+      <th style="width:17%">Nama Kegiatan</th>
+      <th style="width:13%">Peminjam</th>
+      <th style="width:18.5%">Barang Dipinjam</th>
+      <th style="width:10.5%;text-align:center">Tgl Pinjam</th>
+      <th style="width:10.5%;text-align:center">Tgl Kembali</th>
+      <th style="width:10.5%;text-align:center">Status</th>
     </tr>
   </thead>
   <tbody>
@@ -55,12 +55,12 @@
       @endphp
       <tr>
         <td style="text-align:center">{{ $i + 1 }}</td>
-        <td style="color:#C0392B;font-weight:bold">{{ $p->kode_peminjaman }}</td>
+        <td class="nowrap" style="color:#C0392B;font-weight:bold">{{ $p->kode_peminjaman }}</td>
         <td style="font-weight:600">{{ $p->nama_kegiatan }}</td>
         <td>{{ $p->peminjam->name ?? '-' }}</td>
         <td style="color:#6B7280">{{ \Str::limit($barangList, 60) }}</td>
-        <td style="text-align:center">{{ $p->tanggal_pinjam?->format('d/m/Y') ?? '-' }}</td>
-        <td style="text-align:center">{{ $p->tanggal_kembali?->format('d/m/Y') ?? '-' }}</td>
+        <td class="nowrap" style="text-align:center">{{ $p->tanggal_pinjam?->format('d/m/Y') ?? '-' }}</td>
+        <td class="nowrap" style="text-align:center">{{ $p->tanggal_kembali?->format('d/m/Y') ?? '-' }}</td>
         <td style="text-align:center">
           <span class="badge {{ $badgeClass }}">{{ ucfirst($p->status ?? '-') }}</span>
         </td>

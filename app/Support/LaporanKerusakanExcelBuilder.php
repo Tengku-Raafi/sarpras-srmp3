@@ -78,6 +78,8 @@ class LaporanKerusakanExcelBuilder
         $sheet->freezePane('A' . ($headerRow + 1));
         $sheet->setAutoFilter("A{$headerRow}:K{$lastRow}");
 
+        ExcelReportStyle::pageSetup($sheet, $headerRow);
+
         return $spreadsheet;
     }
 }

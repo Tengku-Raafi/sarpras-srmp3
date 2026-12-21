@@ -25,7 +25,8 @@ class RuanganController extends Controller
             ->when($request->filled('search'), function ($q) use ($request) {
                 $q->where(function ($w) use ($request) {
                     $w->where('nama_ruangan', 'like', '%' . $request->search . '%')
-                      ->orWhere('kode_ruangan', 'like', '%' . $request->search . '%');
+                      ->orWhere('kode_ruangan', 'like', '%' . $request->search . '%')
+                      ->orWhere('bangunan', 'like', '%' . $request->search . '%');
                 });
             });
     }
@@ -50,6 +51,7 @@ class RuanganController extends Controller
         $data = $request->validate([
             'kode_ruangan' => 'required|string|max:50|unique:ruangans',
             'nama_ruangan' => 'required|string|max:255',
+            'bangunan'     => 'nullable|string|max:100',
             'jenis'        => 'required|in:sekolah,asrama,area_luar',
             'kapasitas'    => 'nullable|integer|min:1',
             'keterangan'   => 'nullable|string',
@@ -89,6 +91,7 @@ class RuanganController extends Controller
         $data = $request->validate([
             'kode_ruangan' => 'required|string|max:50|unique:ruangans,kode_ruangan,'.$id,
             'nama_ruangan' => 'required|string|max:255',
+            'bangunan'     => 'nullable|string|max:100',
             'jenis'        => 'required|in:sekolah,asrama,area_luar',
             'kapasitas'    => 'nullable|integer|min:1',
             'keterangan'   => 'nullable|string',
@@ -179,7 +182,7 @@ class RuanganController extends Controller
      */
     public function exportDbrAll(Request $request)
     {
-        $request->validate(['dokumen' => 'nullable|in:dbr,dbl,semua']);
+        $request->validate(['dokumen' => 'nullable|in:dbr,dbl,semua', 'bangunan' => 'nullable|string|max:100']);
         $dokumen = $request->input('dokumen', 'semua');
 
         $jenisDokumen = match ($dokumen) {
@@ -190,9 +193,12 @@ class RuanganController extends Controller
 
         $ruangans = $this->queryFilter($request)
             ->whereIn('jenis', $jenisDokumen)
+            ->when($request->filled('bangunan'), fn($q) => $q->where('bangunan', $request->bangunan))
             ->orderByRaw("CASE WHEN jenis = 'area_luar' THEN 1 ELSE 0 END")
-            ->orderBy('nama_ruangan')
-            ->get();
+            ->get()
+            // Urut alami per bangunan: Kamar 2 sebelum Kamar 10
+            ->sortBy(fn($r) => ($r->jenis === 'area_luar' ? '1' : '0') . '|' . $r->bangunan . '|' . $r->nama_ruangan, SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         if ($ruangans->isEmpty()) {
             return back()->with('error', match ($dokumen) {
@@ -221,7 +227,8 @@ class RuanganController extends Controller
         $writer = new Xlsx($spreadsheet);
         $prefix = ['dbr' => 'dbr', 'dbl' => 'dbl', 'semua' => 'dbr-dbl'][$dokumen];
         $label  = ['dbr' => 'DBR', 'dbl' => 'DBL', 'semua' => 'DBR & DBL'][$dokumen];
-        $slug   = $request->filled('jenis') ? $request->jenis : 'semua';
+        $slug   = $request->filled('bangunan') ? Str::slug($request->bangunan)
+            : ($request->filled('jenis') ? $request->jenis : 'semua');
         $namaFile = "{$prefix}_{$slug}_" . date('Ymd') . '.xlsx';
 
         ActivityLog::catat('exported', 'Ruangan', "Mengekspor {$label} seluruh ruangan ({$ruangans->count()} ruangan) ke Excel");
@@ -240,7 +247,7 @@ class RuanganController extends Controller
             ->get();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('ruangan.pdf', compact('ruangans'))
-                  ->setPaper('a4', 'landscape');
+                  ->setPaper('a4', 'portrait');
 
         $slug = $request->filled('jenis') ? $request->jenis : 'semua';
         return $pdf->download("ruangan_{$slug}_" . date('Ymd') . '.pdf');

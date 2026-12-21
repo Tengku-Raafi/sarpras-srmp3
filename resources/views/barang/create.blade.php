@@ -23,7 +23,8 @@
     <div class="col-md-6">
       <label class="form-label">Nama Barang <span class="text-danger">*</span></label>
       <input type="text" name="nama_barang" id="nama_barang" class="form-control"
-             value="{{ old('nama_barang') }}" placeholder="Contoh: Meja Belajar Siswa" required>
+             value="{{ old('nama_barang') }}" placeholder="Contoh: Meja Belajar Siswa" list="saran-nama" autocomplete="off" required>
+      <datalist id="saran-nama"></datalist>
       @error('nama_barang')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
     </div>
 
@@ -170,8 +171,8 @@
   <div class="row g-3">
     <div class="col-md-6">
       <label class="form-label">Harga Satuan (Rp)</label>
-      <input type="number" name="harga_satuan" class="form-control"
-             value="{{ old('harga_satuan') }}" placeholder="Contoh: 500000" min="0">
+      <input type="text" inputmode="numeric" name="harga_satuan" class="form-control"
+             value="{{ old('harga_satuan') }}" placeholder="Contoh: 500.000">
     </div>
     <div class="col-12">
       <label class="form-label">Keterangan</label>
@@ -199,6 +200,7 @@
     (misal Jumlah label mengikuti jumlah barang di atas.
   </p>
   @error('label')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+  <div id="info-nomor" class="small mb-2" style="color:var(--tx-soft)" aria-live="polite"></div>
   <div id="label-list" style="max-height:50vh;overflow-y:auto;padding-right:6px"></div>
 </div>
 
@@ -219,7 +221,7 @@ const fpMasuk = flatpickr('#tanggal_masuk', {
   locale: 'id', dateFormat: 'Y-m-d',
   defaultDate: '{{ old('tanggal_masuk', date('Y-m-d')) }}',
   disableMobile: true,
-  onChange: () => renderLabelList(),
+  onChange: () => { renderLabelList(); muatNomor(); },
 });
 
 initDropdown('cd-mitra-trigger', 'cd-mitra-menu', 'cd-mitra-display', 'cd-mitra-val');
@@ -229,7 +231,47 @@ validateDropdownsOnSubmit('form-barang', ['cd-mitra-val', 'cd-kondisi-val']);
 
 // ── Label per unit ──────────────────────────────────────────
 const OLD_LABELS = @json(old('label', []));
-let labelValues = OLD_LABELS.map(v => ({ value: v, edited: true }));
+const OLD_MANUAL = @json(old('label_manual', []));
+let labelValues = OLD_LABELS.map((v, i) => ({ value: v, edited: OLD_MANUAL[i] === '1' }));
+
+const NAMA_BARANG = @json($namaBarang);
+let nomorTerakhir = 0;
+let timerNomor, permintaanNomor = 0;
+
+function currentMitraId() {
+  return document.querySelector('[name="kategori_id"]')?.value || '';
+}
+
+function isiSaranNama() {
+  const list = document.getElementById('saran-nama');
+  list.innerHTML = '';
+  NAMA_BARANG.filter(b => String(b.kategori_id) === currentMitraId())
+    .forEach(b => list.appendChild(new Option(b.nama_barang)));
+}
+
+// Ambil nomor terakhir untuk nama + mitra + tahun yang sedang diisi
+function muatNomor() {
+  clearTimeout(timerNomor);
+  timerNomor = setTimeout(async () => {
+    const urut  = ++permintaanNomor;
+    const nama  = document.getElementById('nama_barang').value.trim();
+    const mitra = currentMitraId();
+    let terakhir = 0;
+    if (nama && mitra) {
+      try {
+        const q = new URLSearchParams({ nama, kategori_id: mitra, tahun: currentTahun() });
+        const res = await fetch(`{{ route('barang.nomor-label') }}?${q}`, { headers: { Accept: 'application/json' } });
+        if (res.ok) terakhir = (await res.json()).terakhir;
+      } catch (e) { /* nomor tetap ditentukan server saat disimpan */ }
+    }
+    if (urut !== permintaanNomor) return;
+    nomorTerakhir = terakhir;
+    document.getElementById('info-nomor').textContent = terakhir
+      ? `Barang ini sudah punya label sampai nomor ${terakhir}, jadi dilanjutkan dari ${terakhir + 1}.`
+      : '';
+    renderLabelList();
+  }, 300);
+}
 
 function currentMitraName() {
   const locked = document.querySelector('.cd-locked .cd-selected');
@@ -247,7 +289,7 @@ function defaultLabel(urutan) {
   const nama  = (document.getElementById('nama_barang').value || 'BARANG').trim().toUpperCase().replace(/\s+/g, '');
   const mitra = (currentMitraName() || 'MITRA').toUpperCase().replace(/\s+/g, '');
   const tahun = currentTahun();
-  const nomor = String(urutan).padStart(2, '0');
+  const nomor = String(nomorTerakhir + urutan).padStart(2, '0');
   return `${nama}/${mitra}/SRMP 3 PKU/${tahun}/${nomor}`;
 }
 
@@ -268,6 +310,7 @@ function renderLabelList() {
       <span style="flex-shrink:0;width:64px;font-size:12.5px;font-weight:700;color:var(--tx-soft)">Unit ${i}</span>
       <input type="text" name="label[]" class="form-control label-input" data-idx="${idx}"
              value="${val.replace(/"/g, '&quot;')}" required>
+      <input type="hidden" name="label_manual[]" value="${labelValues[idx].edited ? '1' : '0'}">
     `;
     wrap.appendChild(row);
   }
@@ -276,13 +319,14 @@ function renderLabelList() {
     inp.addEventListener('input', () => {
       const idx = +inp.dataset.idx;
       labelValues[idx] = { value: inp.value, edited: true };
+      inp.nextElementSibling.value = '1';
     });
   });
 }
 
-document.getElementById('nama_barang').addEventListener('input', renderLabelList);
+document.getElementById('nama_barang').addEventListener('input', () => { renderLabelList(); muatNomor(); });
 document.getElementById('jumlah').addEventListener('input', renderLabelList);
-document.getElementById('cd-mitra-menu')?.addEventListener('click', () => setTimeout(renderLabelList, 0));
+document.getElementById('cd-mitra-menu')?.addEventListener('click', () => setTimeout(() => { isiSaranNama(); renderLabelList(); muatNomor(); }, 0));
 
 document.getElementById('btn-reset-label').addEventListener('click', () => {
   labelValues = [];
@@ -290,6 +334,8 @@ document.getElementById('btn-reset-label').addEventListener('click', () => {
 });
 
 renderLabelList();
+isiSaranNama();
+muatNomor();
 </script>
 @endpush
 

@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Support\Pagination;
 use App\Models\ActivityLog;
 use App\Models\Barang;
+use App\Models\BarangLabel;
 use App\Models\Gudang;
 use App\Models\Kategori;
 use App\Support\BarangExcelBuilder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class BarangController extends Controller
@@ -57,11 +60,82 @@ class BarangController extends Controller
         $kategoriAktif = $request->filled('kategori') ? Kategori::find($request->kategori) : null;
         $gudangs       = Gudang::orderBy('nama_gudang')->get();
 
-        return view('barang.create', compact('kategoris', 'kategoriAktif', 'gudangs'));
+        // Saran nama barang per mitra, supaya jenis yang sama tidak diketik beda-beda
+        $namaBarang = Barang::select('kategori_id', 'nama_barang')->distinct()->orderBy('nama_barang')->get();
+
+        return view('barang.create', compact('kategoris', 'kategoriAktif', 'gudangs', 'namaBarang'));
+    }
+
+    public function nomorLabel(Request $request)
+    {
+        $data = $request->validate([
+            'nama'        => 'required|string|max:255',
+            'kategori_id' => 'required|exists:kategoris,id',
+            'tahun'       => 'required|digits:4',
+        ]);
+
+        $mitra = Kategori::findOrFail($data['kategori_id'])->nama_kategori;
+
+        return response()->json([
+            'terakhir' => Barang::nomorTerakhir(Barang::prefixLabel($data['nama'], $mitra, $data['tahun'])),
+        ]);
+    }
+
+    // Label otomatis diberi nomor lanjutan di server; label ketikan manual dicek tidak kembar
+    private function susunLabel(array $data, array $labels, array $manual): array
+    {
+        $mitra  = Kategori::findOrFail($data['kategori_id'])->nama_kategori;
+        $prefix = Barang::prefixLabel($data['nama_barang'], $mitra, date('Y', strtotime($data['tanggal_masuk'])));
+
+        $hasil = [];
+        $dipakai = [];
+
+        foreach ($labels as $i => $kode) {
+            if (($manual[$i] ?? '0') !== '1') {
+                continue;
+            }
+            $kunci = mb_strtolower($kode);
+            if (isset($dipakai[$kunci]) || BarangLabel::kodeTerpakai($kode)) {
+                throw ValidationException::withMessages(['label' => "Label {$kode} sudah dipakai. Ganti nomornya."]);
+            }
+            $dipakai[$kunci] = true;
+            $hasil[$i] = ['kode' => $kode, 'nomor' => BarangLabel::nomorDariKode($kode) ?? $i + 1];
+        }
+
+        $nomor = Barang::nomorTerakhir($prefix);
+        foreach (array_keys($labels) as $i) {
+            if (isset($hasil[$i])) {
+                continue;
+            }
+            do {
+                $nomor++;
+                $kode = $prefix . str_pad((string) $nomor, 2, '0', STR_PAD_LEFT);
+            } while (isset($dipakai[mb_strtolower($kode)]));
+
+            if (mb_strlen($kode) > 191) {
+                throw ValidationException::withMessages(['label' => 'Nama barang terlalu panjang untuk dijadikan label.']);
+            }
+            $hasil[$i] = ['kode' => $kode, 'nomor' => $nomor];
+        }
+
+        ksort($hasil);
+
+        return $hasil;
+    }
+
+    // "100.000" dari form dikembalikan jadi angka biasa sebelum divalidasi
+    private function rapikanHarga(Request $request): void
+    {
+        $harga = (string) $request->input('harga_satuan');
+        if (preg_match('/^\d{1,3}(\.\d{3})+$/', $harga)) {
+            $request->merge(['harga_satuan' => str_replace('.', '', $harga)]);
+        }
     }
 
     public function store(Request $request)
     {
+        $this->rapikanHarga($request);
+
         $request->merge([
             'gudang_id' => $request->filled('gudang_id') ? $request->gudang_id : null,
         ]);
@@ -77,26 +151,31 @@ class BarangController extends Controller
             'keterangan'    => 'nullable|string',
             'label'         => 'required|array|size:' . (int) $request->input('jumlah', 1),
             'label.*'       => 'required|string|max:191',
+            'label_manual'  => 'nullable|array',
         ], [
             'label.size' => 'Jumlah label harus sama dengan jumlah barang (:size unit).',
         ]);
 
         $labels   = $data['label'];
         $gudangId = $data['gudang_id'];
-        unset($data['label'], $data['gudang_id']);
+        $manual   = $data['label_manual'] ?? [];
+        unset($data['label'], $data['gudang_id'], $data['label_manual']);
 
-        $barang = DB::transaction(function () use ($data, $labels, $gudangId) {
+        // Dikunci supaya dua orang yang menyimpan bersamaan tidak mendapat nomor yang sama
+        $barang = Cache::lock('simpan-label-barang', 30)->block(10, fn () => DB::transaction(function () use ($data, $labels, $gudangId, $manual) {
+            $labels = $this->susunLabel($data, $labels, $manual);
             $data['kode_barang'] = Barang::generateKode();
             $barang = Barang::create($data);
 
             // Satu INSERT per 200 unit (bukan satu per unit) supaya simpan barang banyak tetap cepat
             $waktu = now();
             $baris = [];
-            foreach ($labels as $i => $kodeLabel) {
+            foreach ($labels as $i => $label) {
                 $baris[] = [
                     'barang_id'  => $barang->id,
                     'urutan'     => $i + 1,
-                    'kode_label' => $kodeLabel,
+                    'nomor_label' => $label['nomor'],
+                    'kode_label' => $label['kode'],
                     'kondisi'    => $data['kondisi'],
                     'gudang_id'  => $gudangId,
                     'created_at' => $waktu,
@@ -108,7 +187,7 @@ class BarangController extends Controller
             }
 
             return $barang;
-        });
+        }));
 
         ActivityLog::catat('created', 'Barang', "Menambahkan barang '{$barang->nama_barang}' ({$data['jumlah']} unit)");
 
@@ -140,6 +219,7 @@ class BarangController extends Controller
     public function update(Request $request, $id)
     {
         $barang = Barang::findOrFail($id);
+        $this->rapikanHarga($request);
 
         $request->merge([
             'gudang_label' => collect($request->input('gudang_label', []))
@@ -187,6 +267,19 @@ class BarangController extends Controller
             ]);
         }
 
+        // Hanya label yang diubah yang dicek, supaya data lama tetap bisa disimpan
+        $lama = $barang->labels()->get()->keyBy('urutan');
+        $hitung = array_count_values(array_map('mb_strtolower', $labels));
+        foreach ($labels as $i => $kode) {
+            $unit = $lama->get($i + 1);
+            if ($unit && $unit->kode_label === $kode) {
+                continue;
+            }
+            if ($hitung[mb_strtolower($kode)] > 1 || BarangLabel::kodeTerpakai($kode, $unit?->id)) {
+                return back()->withInput()->withErrors(['label' => "Label {$kode} sudah dipakai. Ganti nomornya."]);
+            }
+        }
+
         try {
             DB::transaction(function () use ($barang, $data, $labels, $labelKondisi, $labelGudang) {
                 // `jumlah` dari form cuma dipakai buat nentuin jumlah baris
@@ -212,6 +305,7 @@ class BarangController extends Controller
                         ['urutan' => $i + 1],
                         [
                             'kode_label' => $kodeLabel,
+                            'nomor_label' => BarangLabel::nomorDariKode($kodeLabel) ?? $labelLama?->nomor_label ?? $i + 1,
                             'kondisi'    => $labelKondisi[$i],
                             'gudang_id'  => $sudahDidistribusi
                                 ? $labelLama->gudang_id
@@ -333,7 +427,7 @@ class BarangController extends Controller
             ->get();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('barang.pdf', compact('barangs', 'kategoriAktif'))
-                  ->setPaper('a4', 'landscape');
+                  ->setPaper('a4', 'portrait');
 
         $slug     = $kategoriAktif ? strtolower(str_replace(' ', '_', $kategoriAktif->nama_kategori)) : 'semua';
         return $pdf->download("barang_{$slug}_" . date('Ymd') . '.pdf');

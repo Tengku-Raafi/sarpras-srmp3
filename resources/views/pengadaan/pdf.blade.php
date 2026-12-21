@@ -26,26 +26,26 @@
 <table class="report-table">
   <thead>
     <tr>
-      <th style="width:30px;text-align:center">No</th>
-      <th style="width:90px">Kode</th>
-      <th>Nama Barang</th>
-      <th style="width:110px">Kategori/Mitra</th>
-      <th style="width:120px">Ruangan Tujuan</th>
-      <th style="width:70px;text-align:right">Jumlah</th>
-      <th style="width:80px;text-align:center">Tgl Pengadaan</th>
-      <th style="width:90px;text-align:center">Status</th>
+      <th style="width:5%;text-align:center">No</th>
+      <th style="width:16%">Kode</th>
+      <th style="width:20.5%">Nama Barang</th>
+      <th style="width:13%">Mitra</th>
+      <th style="width:16%">Ruangan Tujuan</th>
+      <th style="width:8%;text-align:right">Jumlah</th>
+      <th style="width:11%;text-align:center">Tanggal</th>
+      <th style="width:10.5%;text-align:center">Status</th>
     </tr>
   </thead>
   <tbody>
     @forelse($pengadaans as $i => $p)
       <tr>
         <td style="text-align:center">{{ $i + 1 }}</td>
-        <td style="color:#C0392B;font-weight:bold">{{ $p->kode_pengadaan }}</td>
+        <td class="nowrap" style="color:#C0392B;font-weight:bold">{{ $p->kode_pengadaan }}</td>
         <td style="font-weight:600">{{ $p->nama_barang }}</td>
         <td>{{ $p->kategori->nama_kategori ?? '-' }}</td>
         <td>{{ $p->ruangan->nama_ruangan ?? '-' }}</td>
-        <td style="text-align:right">{{ number_format($p->jumlah) }} unit</td>
-        <td style="text-align:center">{{ $p->tanggal_pengadaan?->format('d/m/Y') ?? '-' }}</td>
+        <td class="nowrap" style="text-align:right">{{ number_format($p->jumlah) }}</td>
+        <td class="nowrap" style="text-align:center">{{ $p->tanggal_pengadaan?->format('d/m/Y') ?? '-' }}</td>
         <td style="text-align:center">
           @php
             $badgeClass = match($p->status) {

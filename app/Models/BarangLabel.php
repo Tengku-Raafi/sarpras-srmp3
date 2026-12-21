@@ -12,6 +12,7 @@ class BarangLabel extends Model
         'ruangan_id',
         'pengadaan_id',
         'urutan',
+        'nomor_label',
         'kode_label',
         'kondisi',
     ];
@@ -34,6 +35,26 @@ class BarangLabel extends Model
     public function pengadaan()
     {
         return $this->belongsTo(PengadaanBarang::class, 'pengadaan_id');
+    }
+
+    // Nomor yang tercetak di stiker (beda dari urutan unit di dalam satu data barang)
+    public function getNomorAttribute(): int
+    {
+        return (int) ($this->nomor_label ?? $this->urutan);
+    }
+
+    // Angka paling belakang pada kode label, null kalau tidak berakhiran /angka
+    public static function nomorDariKode(string $kode): ?int
+    {
+        return preg_match('/\/(\d{1,9})\s*$/', $kode, $m) ? (int) $m[1] : null;
+    }
+
+    // Apakah kode label sudah dipakai unit lain (huruf besar/kecil dianggap sama)
+    public static function kodeTerpakai(string $kode, ?int $kecualiId = null): bool
+    {
+        return self::whereRaw('LOWER(kode_label) = ?', [mb_strtolower($kode)])
+            ->when($kecualiId, fn ($q) => $q->where('id', '!=', $kecualiId))
+            ->exists();
     }
 
     public function getKondisiBadgeAttribute(): string

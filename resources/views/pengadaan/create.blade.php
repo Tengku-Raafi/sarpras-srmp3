@@ -348,6 +348,7 @@ const barangVal   = document.getElementById('barang-val');
 const barangArrow = barangTrig.querySelector('.cd-arrow');
 
 const barangPopup = document.createElement('div');
+barangPopup.className = 'b-popup';
 barangPopup.style.cssText = 'position:fixed;z-index:99999;display:none;background:white;border:1.5px solid #EAECF0;border-radius:12px;box-shadow:0 8px 32px rgba(27,46,74,.14);overflow:hidden';
 barangPopup.innerHTML = `
   <div style="padding:8px 10px;background:linear-gradient(135deg,#1B2E4A,#2E5090)">

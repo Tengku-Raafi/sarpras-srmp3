@@ -59,8 +59,8 @@ class GudangController extends Controller
             return (object) [
                 'barang'          => $barang,
                 'jumlah'          => $labels->count(),
-                'urutan_dari'     => $labels->min('urutan'),
-                'urutan_sampai'   => $labels->max('urutan'),
+                'urutan_dari'     => $labels->min('nomor'),
+                'urutan_sampai'   => $labels->max('nomor'),
                 'masih_di_gudang' => $masihDiGudang,
                 'sudah_keluar'    => $labels->count() - $masihDiGudang,
                 'kondisi_badge'   => $this->kondisiTerburukBadge($labels),

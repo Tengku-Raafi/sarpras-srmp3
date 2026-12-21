@@ -125,6 +125,21 @@ class ExcelReportStyle
         ]);
     }
 
+    /** Pengaturan cetak semua laporan tabel: A4 tegak, pas selebar 1 halaman. */
+    public static function pageSetup(Worksheet $sheet, int $headerRow): void
+    {
+        $sheet->getPageSetup()
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_PORTRAIT)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0)
+            ->setHorizontalCentered(true)
+            ->setRowsToRepeatAtTopByStartAndEnd($headerRow, $headerRow);
+
+        // Margin dalam inci (0.4 inci = sekitar 1 cm)
+        $sheet->getPageMargins()->setTop(0.4)->setBottom(0.4)->setLeft(0.3)->setRight(0.3);
+    }
+
     private static function colLetter(int $n): string
     {
         return Coordinate::stringFromColumnIndex($n);

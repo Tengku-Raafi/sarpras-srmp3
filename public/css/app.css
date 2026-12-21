@@ -221,7 +221,7 @@
     .school-modal-name { font-size:15px; font-weight:800; color:white; line-height:1.3; }
     .school-modal-short { font-size:12px; color:rgba(255,255,255,.7); margin-top:3px; }
     .school-modal-body { padding:20px; }
-    .school-modal-desc { font-size:13px; color:var(--tx-soft); line-height:1.7; margin-bottom:14px; text-align:justify; }
+    .school-modal-desc { font-size:13px; color:var(--tx-soft); line-height:1.7; margin-bottom:14px; }
     .school-modal-info { display:flex; flex-direction:column; gap:8px; border-top:1px solid #EAECF0; padding-top:14px; margin-bottom:16px; }
     .school-modal-info-row { display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--tx-soft); }
     .school-modal-info-row i { color:#C0392B; width:16px; flex-shrink:0; }
@@ -431,3 +431,7 @@
 [data-theme="dark"] .tujuan-stat--gudang .tujuan-stat-num { color:#93C5FD; }
 [data-theme="dark"] .tujuan-stat--keluar .tujuan-stat-num { color:#FCD34D; }
 [data-theme="dark"] .tujuan-head-sub, [data-theme="dark"] .tujuan-stat-label, [data-theme="dark"] .tujuan-list-title { color:#A7B4C8; }
+
+/* Mode gelap: tombol/chip ungu (mis. Pindahkan) ikut translusen seperti tombol aksi lain */
+[data-theme="dark"] [style*="background:#ede9fe" i] { background:rgba(139,92,246,.2) !important; color:#C4B5FD !important; }
+[data-theme="dark"] a.btn-icon[style*="background:#ede9fe" i]:hover { background:#7C3AED !important; color:#fff !important; }

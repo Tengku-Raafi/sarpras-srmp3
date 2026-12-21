@@ -45,7 +45,13 @@ class RuanganDbrExcelBuilder
 
     private static function isiSheet(Worksheet $sheet, Ruangan $ruangan, Collection $distribusi): void
     {
-        $sheet->setTitle(self::uniqueSheetTitle($sheet->getParent(), $ruangan->nama_ruangan));
+        $sheet->setTitle(self::uniqueSheetTitle(
+            $sheet->getParent(),
+            // Nama sheet Excel maksimal 31 huruf, jadi awalan "Asrama" dibuang
+            $ruangan->bangunan
+                ? preg_replace('/^Asrama\s+/i', '', $ruangan->bangunan) . ' - ' . $ruangan->nama_ruangan
+                : $ruangan->nama_ruangan
+        ));
 
         self::columnWidths($sheet);
         self::kopSurat($sheet);
@@ -188,7 +194,7 @@ class RuanganDbrExcelBuilder
         $sheet->mergeCells('F9:G9');
         $sheet->setCellValue('F9', 'Nama Bagunan/Gedung');
         $sheet->mergeCells('H9:I9');
-        $sheet->setCellValue('H9', ': ' . $ruangan->nama_ruangan);
+        $sheet->setCellValue('H9', ': ' . ($ruangan->bangunan ?: $ruangan->nama_ruangan));
 
         $sheet->mergeCells('A10:B10');
         $sheet->setCellValue('A10', 'Kode Sekolah Rakyat');
@@ -197,7 +203,7 @@ class RuanganDbrExcelBuilder
         $sheet->mergeCells('F10:G10');
         $sheet->setCellValue('F10', 'Nama Ruangan/Nomer');
         $sheet->mergeCells('H10:I10');
-        $sheet->setCellValue('H10', ': ' . $ruangan->kode_ruangan);
+        $sheet->setCellValue('H10', ': ' . ($ruangan->bangunan ? $ruangan->nama_ruangan : $ruangan->kode_ruangan));
 
         foreach (['A9', 'F9', 'A10', 'F10'] as $cell) {
             $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);

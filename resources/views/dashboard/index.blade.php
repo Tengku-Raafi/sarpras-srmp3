@@ -231,7 +231,7 @@ document.querySelectorAll('.stat-value').forEach(el => {
 // Chart 1: Kondisi Barang
 const totalKondisi = kondisiData.baik + kondisiData.perbaikan + kondisiData.rusak;
 const c1 = themeColors();
-new Chart(document.getElementById('chartKondisi'), {
+const chartKondisi = new Chart(document.getElementById('chartKondisi'), {
   type: 'bar',
   data: {
     labels: ['Baik', 'Perlu Perbaikan', 'Rusak'],
@@ -303,7 +303,7 @@ function buildRuanganChart(data) {
   chartRuangan = new Chart(canvas, {
     type: 'bar',
     data: {
-      labels: data.map(r => r.nama),
+      labels: data.map(r => r.nama.replace(/\)$/, '').split(' (')), // bangunan di baris kedua
       datasets: [{
         label: 'Jumlah Barang',
         data: data.map(r => r.jumlah),
@@ -341,6 +341,22 @@ function buildRuanganChart(data) {
     }
   });
 }
+
+// Warna garis & teks ikut berubah saat mode gelap/terang diganti tanpa muat ulang
+function terapkanTema() {
+  const c = themeColors();
+  [chartKondisi, chartRuangan].forEach(chart => {
+    if (!chart) return;
+    chart.options.scales.y.grid.color = c.grid;
+    chart.options.scales.x.ticks.color = c.tick;
+    chart.options.scales.y.ticks.color = c.tick;
+    chart.update('none');
+  });
+}
+const pantauTema = new MutationObserver(terapkanTema);
+[document.documentElement, document.body].forEach(el =>
+  pantauTema.observe(el, { attributes: true, attributeFilter: ['data-theme'] })
+);
 
 // Tampilan awal: top 5 ruangan dengan barang terbanyak
 buildRuanganChart(ruanganTop5);

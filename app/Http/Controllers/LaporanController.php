@@ -66,7 +66,7 @@ class LaporanController extends Controller
 
         $pdf = app('dompdf.wrapper')
             ->loadView('laporan.pdf', compact('barangs', 'kategoriAktif'))
-            ->setPaper('a4', 'landscape');
+            ->setPaper('a4', 'portrait');
 
         $slug = $kategoriAktif ? strtolower(str_replace(' ', '_', $kategoriAktif->nama_kategori)) : 'semua';
         return $pdf->download("laporan-sarpras_{$slug}_" . date('Ymd') . '.pdf');

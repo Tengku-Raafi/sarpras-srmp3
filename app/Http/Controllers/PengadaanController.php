@@ -437,7 +437,7 @@ class PengadaanController extends Controller
 
         $pdf = app('dompdf.wrapper')
             ->loadView('pengadaan.pdf', compact('pengadaans'))
-            ->setPaper('a4', 'landscape');
+            ->setPaper('a4', 'portrait');
 
         return $pdf->download('pengadaan_'.date('Ymd').'.pdf');
     }

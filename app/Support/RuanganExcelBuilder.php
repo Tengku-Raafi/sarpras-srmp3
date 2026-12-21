@@ -21,7 +21,6 @@ class RuanganExcelBuilder
         $totalSekolah   = $ruangans->where('jenis', 'sekolah')->count();
         $totalAsrama    = $ruangans->where('jenis', 'asrama')->count();
         $totalAreaLuar  = $ruangans->where('jenis', 'area_luar')->count();
-        $totalKapasitas = $ruangans->sum('kapasitas');
 
         $jenisLabel = match ($jenisAktif) {
             'sekolah' => 'Jenis: Sekolah',
@@ -30,10 +29,9 @@ class RuanganExcelBuilder
             default   => 'Semua Jenis Ruangan',
         };
         $infoLine    = $jenisLabel . '     |     Tanggal Export: ' . date('d/m/Y H:i') . ' WIB';
-        $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  Area Luar: {$totalAreaLuar}  |  " .
-            'Total Kapasitas: ' . number_format($totalKapasitas) . ' orang';
+        $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  Area Luar: {$totalAreaLuar}";
 
-        $headers = ['No', 'Kode Ruangan', 'Nama Ruangan', 'Jenis', 'Kapasitas', 'Jumlah Distribusi', 'Keterangan'];
+        $headers = ['No', 'Kode Ruangan', 'Nama Ruangan', 'Jenis', 'Bangunan', 'Jumlah Distribusi', 'Keterangan'];
 
         $headerRow = ExcelReportStyle::reportHeader(
             $sheet,
@@ -57,12 +55,7 @@ class RuanganExcelBuilder
             $sheet->setCellValue("F$row", $r->pengadaan_count ?? 0);
             $sheet->setCellValue("G$row", $r->keterangan ?: '-');
 
-            if ($r->kapasitas) {
-                $sheet->setCellValue("E$row", $r->kapasitas);
-                $sheet->getStyle("E$row")->getNumberFormat()->setFormatCode('#,##0" orang"');
-            } else {
-                $sheet->setCellValue("E$row", '-');
-            }
+            $sheet->setCellValue("E$row", $r->bangunan ?: '-');
 
             ExcelReportStyle::dataRow($sheet, $row, count($headers), $i % 2 === 1);
             ExcelReportStyle::badgeCell($sheet, "D$row", $jenisLabelCell, $r->jenis);
@@ -71,12 +64,11 @@ class RuanganExcelBuilder
             $sheet->getStyle("B$row")->getFont()->setBold(true);
             $sheet->getStyle("B$row")->getFont()->setColor(new Color('FF' . ExcelReportStyle::MERAH));
             $sheet->getStyle("C$row")->getFont()->setBold(true);
-            $sheet->getStyle("E$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $sheet->getStyle("F$row")->getNumberFormat()->setFormatCode('#,##0" distribusi"');
             $sheet->getStyle("F$row")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         }
 
-        $widths = [5, 16, 32, 14, 14, 18, 30];
+        $widths = [5, 16, 32, 14, 22, 18, 30];
         foreach ($cols as $i => $col) {
             $sheet->getColumnDimension($col)->setWidth($widths[$i]);
         }
@@ -84,6 +76,8 @@ class RuanganExcelBuilder
         $lastRow = $headerRow + $ruangans->count();
         $sheet->freezePane('A' . ($headerRow + 1));
         $sheet->setAutoFilter("A{$headerRow}:G{$lastRow}");
+
+        ExcelReportStyle::pageSetup($sheet, $headerRow);
 
         return $spreadsheet;
     }

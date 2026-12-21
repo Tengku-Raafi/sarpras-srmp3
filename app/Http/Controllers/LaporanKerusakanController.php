@@ -375,7 +375,7 @@ class LaporanKerusakanController extends Controller
             'isHtml5ParserEnabled'     => true,
         ]);
         $pdf->loadView('laporan-kerusakan.pdf', compact('laporans','filterStatus'));
-        $pdf->setPaper('a4','portrait');
+        $pdf->setPaper('a4', 'portrait');
 
         return $pdf->download('laporan-kerusakan-'.date('Ymd').'.pdf');
     }

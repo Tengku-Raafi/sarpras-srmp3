@@ -204,7 +204,7 @@ class PeminjamanController extends Controller
         $request->validate([
             'nama_kegiatan' => 'required|string|max:255',
             'tanggal_pinjam' => 'required|date|after_or_equal:today',
-            'tanggal_kembali' => 'required|date|after:tanggal_pinjam',
+            'tanggal_kembali' => 'required|date|after_or_equal:tanggal_pinjam',
             'catatan' => 'nullable|string',
             'barang_ids' => 'required|array|min:1',
             'barang_ids.*' => 'required|exists:barangs,id',

@@ -92,19 +92,17 @@
 <script src="{{ asset('vendor/flatpickr/l10n/id.js') }}"></script>
 <script>
 const today    = new Date(); today.setHours(0,0,0,0);
-const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
 const fpPinjam = flatpickr('#tanggal_pinjam', {
   locale:'id', dateFormat:'Y-m-d', minDate:today, disableMobile:true,
   defaultDate:'{{ old("tanggal_pinjam", date("Y-m-d")) }}' || today,
   onChange(sel) {
     if (!sel[0]) return;
-    const minK = new Date(sel[0]); minK.setDate(minK.getDate()+1);
-    fpKembali.set('minDate', minK);
-    if (fpKembali.selectedDates[0] && fpKembali.selectedDates[0] <= sel[0]) fpKembali.setDate(minK);
+    fpKembali.set('minDate', sel[0]);
+    if (fpKembali.selectedDates[0] && fpKembali.selectedDates[0] < sel[0]) fpKembali.setDate(sel[0]);
   }
 });
 const fpKembali = flatpickr('#tanggal_kembali', {
-  locale:'id', dateFormat:'Y-m-d', minDate:tomorrow, disableMobile:true,
+  locale:'id', dateFormat:'Y-m-d', minDate:fpPinjam.selectedDates[0] || today, disableMobile:true,
   defaultDate:'{{ old("tanggal_kembali") }}' || null,
 });
 

@@ -14,11 +14,11 @@
       <a href="{{ route('ruangan.edit', $ruangan->id) }}" class="btn-primary-custom">
         <i class="bi bi-pencil"></i> Edit
       </a>
-    @endif
     <a href="{{ route('ruangan.export.dbr', $ruangan->id) }}" class="btn-outline-custom"
        style="color:#2563EB;border-color:#BFDBFE">
       <i class="bi bi-file-earmark-spreadsheet"></i> {{ $ruangan->jenis === 'area_luar' ? 'Export DBL' : 'Export DBR' }}
     </a>
+    @endif
     <a href="{{ route('ruangan.index') }}" class="btn-outline-custom">
       <i class="bi bi-arrow-left"></i> Kembali
     </a>
@@ -47,10 +47,9 @@
       'icon'  => 'bi-building',
       'hero'  => ['icon'=>'bi-door-open','title'=>$ruangan->nama_ruangan,'code'=>$ruangan->kode_ruangan,'badge'=>$miJenis],
       'stats' => [
-        ['num'=>$ruangan->kapasitas ? number_format($ruangan->kapasitas) : '-','label'=>'Kapasitas (orang)','tone'=>'blue'],
         ['num'=>number_format($distribusi->count()),'label'=>'Distribusi'],
       ],
-      'rows'  => $miRows,
+      'rows'  => array_merge([['icon'=>'bi-buildings','label'=>'Bangunan','value'=>$ruangan->bangunan ?: '-']], $miRows),
     ])
 
     <div class="form-card mi-desk">
@@ -84,8 +83,8 @@
         </span>
       </div>
       <div class="detail-row">
-        <span class="detail-label">Kapasitas</span>
-        <span class="detail-value">{{ $ruangan->kapasitas ? number_format($ruangan->kapasitas).' orang' : '-' }}</span>
+        <span class="detail-label">Bangunan</span>
+        <span class="detail-value">{{ $ruangan->bangunan ?: '-' }}</span>
       </div>
       <div class="detail-row">
         <span class="detail-label">Keterangan</span>

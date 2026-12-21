@@ -39,7 +39,6 @@ class KeamananAksesTest extends TestCase
     /** Pengecualian yang SENGAJA terbuka untuk semua pengguna yang sudah login. */
     private const BOLEH_SEMUA_LOGIN = [
         'barang.index', 'barang.show', 'ruangan.index', 'ruangan.show',
-        'ruangan.export.dbr', // export DBR/DBL satu ruangan (sudah begitu sejak awal)
     ];
 
     private function semuaRute(): array

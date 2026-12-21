@@ -100,6 +100,26 @@ class Barang extends Model
         }
     }
 
+    // Bagian depan label, sampai sebelum nomor
+    public static function prefixLabel(string $namaBarang, string $namaMitra, string $tahun): string
+    {
+        $nama  = strtoupper(preg_replace('/\s+/', '', $namaBarang));
+        $mitra = strtoupper(preg_replace('/\s+/', '', $namaMitra));
+
+        return "{$nama}/{$mitra}/SRMP 3 PKU/{$tahun}/";
+    }
+
+    // Nomor terbesar yang sudah dipakai untuk nama + mitra + tahun yang sama
+    public static function nomorTerakhir(string $prefix): int
+    {
+        $pola = '/^' . preg_quote($prefix, '/') . '(\d{1,9})$/iu';
+
+        return (int) BarangLabel::where('kode_label', 'like', $prefix . '%')
+            ->pluck('kode_label')
+            ->map(fn ($kode) => preg_match($pola, $kode, $m) ? (int) $m[1] : 0)
+            ->max();
+    }
+
     public static function generateLabelDefault(string $namaBarang, string $namaMitra, string $tahun, int $urutan): string
     {
         $nama  = strtoupper(preg_replace('/\s+/', '', $namaBarang));

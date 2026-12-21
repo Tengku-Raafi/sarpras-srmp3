@@ -72,7 +72,7 @@
         <th>Kode Ruangan</th>
         <th>Nama Ruangan</th>
         <th>Jenis</th>
-        <th>Kapasitas</th>
+        <th>Bangunan</th>
         <th class="th-aksi">Aksi</th>
       </tr>
     </thead>
@@ -96,7 +96,7 @@
               </span>
             @endif</div>
           </td>
-          <td data-label="Kapasitas"><div class="td-val td-clip">{{ $r->kapasitas ? number_format($r->kapasitas).' orang' : '-' }}</div></td>
+          <td data-label="Bangunan"><div class="td-val td-clip">{{ $r->bangunan ?: '-' }}</div></td>
           <td class="td-aksi" data-label="Aksi">
             <div class="td-val td-val--actions"><div class="action-btns">
               <a href="{{ route('ruangan.show', $r->id) }}" class="btn-icon btn-view" title="Detail">

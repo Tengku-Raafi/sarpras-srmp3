@@ -25,6 +25,15 @@
     </div>
 
     <div class="col-md-4">
+      <label class="form-label">Bangunan</label>
+      <input type="text" name="bangunan" class="form-control" list="saran-bangunan" autocomplete="off"
+             value="{{ old('bangunan', $ruangan->bangunan) }}" placeholder="Contoh: Asrama Puri 1" maxlength="100">
+      <datalist id="saran-bangunan">
+        @foreach(\App\Models\Ruangan::daftarBangunan() as $b)<option value="{{ $b }}">@endforeach
+      </datalist>
+    </div>
+
+    <div class="col-md-4">
       <label class="form-label">Nama Ruangan <span class="text-danger">*</span></label>
       <input type="text" name="nama_ruangan" class="form-control"
              value="{{ old('nama_ruangan', $ruangan->nama_ruangan) }}" required>
@@ -63,12 +72,6 @@
           </div>
         </div>
       </div>
-    </div>
-
-    <div class="col-md-4">
-      <label class="form-label">Kapasitas (orang)</label>
-      <input type="number" name="kapasitas" class="form-control"
-             value="{{ old('kapasitas', $ruangan->kapasitas) }}" min="1">
     </div>
 
     <div class="col-12">

@@ -612,3 +612,36 @@
   }
   .table-cards td[colspan] > i { margin-bottom: 4px !important; }
 }
+
+/* Mode gelap: panah buka-tutup kartu dibuat kontras (merah solid, ikon putih tebal) */
+[data-theme="dark"] .collapsible-card .collapse-arrow { background: #C0392B; color: #FFFFFF !important; -webkit-text-stroke: .6px currentColor; }
+[data-theme="dark"] .collapsible-card .collapse-hint  { color: #FCA5A5; }
+
+/* ── HP: tombol aksi di header halaman dibuat selebar layar ── */
+@media (max-width: 768px) {
+  .page-header > a[class*="btn-"],
+  .page-header > button[class*="btn-"],
+  .page-header > form,
+  .page-header > .d-flex { width: 100%; }
+  .page-header > a[class*="btn-"],
+  .page-header > button[class*="btn-"],
+  .page-header > form > button,
+  .page-header > .d-flex > a,
+  .page-header > .d-flex > button { justify-content: center; min-height: 44px; }
+  .page-header > form > button { width: 100%; }
+  .page-header > .d-flex { flex-direction: row; flex-wrap: nowrap; gap: 8px; }
+  .page-header > .d-flex > * { flex: 1 1 0 !important; min-width: 0; margin: 0; }
+  .page-header > .d-flex > a,
+  .page-header > .d-flex > button,
+  .page-header > .d-flex > form > button { padding-left: 6px; padding-right: 6px; font-size: 12.5px; gap: 5px; text-align: center; line-height: 1.25; }
+  .page-header > .d-flex > form > button { width: 100%; height: 100%; justify-content: center; }
+}
+
+/* ── HP: semua kartu tabel, label di kiri dan isi rata kanan ── */
+@media (max-width: 768px) {
+  .table-cards td[data-label] { text-align: right !important; }
+  .table-cards td[data-label]::before { text-align: left; }
+  .table-cards td[data-label] > .td-val { flex: 1 1 0 !important; min-width: 0; margin-left: auto; text-align: right !important; }
+  .table-cards td[data-label] > .td-val * { text-align: right !important; text-align-last: right !important; }
+  .table-cards td[data-label] > .td-val > div[style*="flex"] { justify-content: flex-end !important; }
+}
