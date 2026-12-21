@@ -50,7 +50,16 @@ class RuanganDbrExcelBuilder
         self::columnWidths($sheet);
         self::kopSurat($sheet);
         $headerRow  = self::identitas($sheet, $ruangan);
-        $dataEndRow = self::tabelBarang($sheet, $headerRow, $distribusi);
+
+        // Area Luar memakai dokumen DBL (Daftar Barang Luar Ruangan), bukan DBR.
+        $areaLuar = $ruangan->jenis === 'area_luar';
+        if ($areaLuar) {
+            $sheet->setCellValue('A7', 'DAFTAR BARANG LUAR RUANGAN (DBL)');
+            $sheet->setCellValue('F9', 'Area/Lokasi');
+            $sheet->setCellValue('F10', 'Kode Lokasi');
+        }
+
+        $dataEndRow = self::tabelBarang($sheet, $headerRow, $distribusi, $areaLuar);
         self::tandaTangan($sheet, $dataEndRow, $ruangan);
         self::pageSetup($sheet);
     }
@@ -198,7 +207,7 @@ class RuanganDbrExcelBuilder
     }
 
     /** Tabel header (2 baris) + baris data barang. Mengembalikan baris terakhir data (bisa header row saja jika kosong). */
-    private static function tabelBarang(Worksheet $sheet, int $headerRow, Collection $distribusi): int
+    private static function tabelBarang(Worksheet $sheet, int $headerRow, Collection $distribusi, bool $areaLuar = false): int
     {
         $row2 = $headerRow + 1;
 
@@ -250,7 +259,7 @@ class RuanganDbrExcelBuilder
         if ($distribusi->isEmpty()) {
             $row = $row2 + 1;
             $sheet->mergeCells("A{$row}:I{$row}");
-            $sheet->setCellValue("A{$row}", 'Belum ada barang yang didistribusikan ke ruangan ini.');
+            $sheet->setCellValue("A{$row}", ($areaLuar ? 'Belum ada barang yang didistribusikan ke lokasi ini.' : 'Belum ada barang yang didistribusikan ke ruangan ini.'));
             $sheet->getStyle("A{$row}")->applyFromArray([
                 'font'      => ['italic' => true, 'color' => ['rgb' => '6B7280']],
                 'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],

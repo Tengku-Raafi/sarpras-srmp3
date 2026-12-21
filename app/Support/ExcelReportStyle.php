@@ -22,7 +22,7 @@ class ExcelReportStyle
     {
         return match ($key) {
             'baik', 'hijau', 'selesai', 'aktif', 'asrama'                  => ['bg' => 'DCFCE7', 'fg' => '166534'],
-            'perlu_perbaikan', 'kuning', 'proses', 'menunggu', 'diajukan'  => ['bg' => 'FEF3C7', 'fg' => '92400E'],
+            'perlu_perbaikan', 'kuning', 'area_luar', 'proses', 'menunggu', 'diajukan'  => ['bg' => 'FEF3C7', 'fg' => '92400E'],
             'rusak', 'merah', 'ditolak', 'batal', 'dibatalkan'             => ['bg' => 'FEE2E2', 'fg' => '991B1B'],
             'sekolah', 'biru', 'diproses', 'disetujui'                     => ['bg' => 'EBF5FB', 'fg' => '1A5276'],
             default                                                        => ['bg' => 'F3F4F6', 'fg' => '374151'],

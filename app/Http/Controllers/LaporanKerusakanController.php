@@ -64,6 +64,35 @@ class LaporanKerusakanController extends Controller
         };
     }
 
+    // Unit yang baru dilaporkan langsung berstatus "perlu perbaikan" (tidak menunggu konfirmasi petugas)
+    private function tandaiPerluPerbaikan(?int $labelId): void
+    {
+        if (!$labelId) return;
+
+        $label = BarangLabel::find($labelId);
+        if (!$label || $label->kondisi !== 'baik') return; // jangan menimpa unit yang sudah rusak
+
+        $label->update(['kondisi' => 'perlu_perbaikan']);
+        $label->barang?->recalcKondisiFromLabels();
+    }
+
+    // Laporan dihapus / unit diganti: unit kembali "baik" bila tidak ada laporan lain yang masih berjalan
+    private function pulihkanBilaTakAdaLaporanAktif(?int $labelId): void
+    {
+        if (!$labelId) return;
+
+        $masihAda = LaporanKerusakan::where('barang_label_id', $labelId)
+            ->whereIn('status', ['menunggu', 'diproses', 'ditunda'])
+            ->exists();
+        if ($masihAda) return;
+
+        $label = BarangLabel::find($labelId);
+        if (!$label || $label->kondisi !== 'perlu_perbaikan') return;
+
+        $label->update(['kondisi' => 'baik']);
+        $label->barang?->recalcKondisiFromLabels();
+    }
+
     // Cascading Ruangan-Barang-Label
     public function barangByRuangan($ruanganId)
     {
@@ -132,7 +161,14 @@ class LaporanKerusakanController extends Controller
             $data['foto'] = $this->uploadFoto($request->file('foto'), 'kerusakan');
         }
 
+        $labelLama = $laporan->barang_label_id;
         $laporan->update($data);
+
+        $labelBaru = $laporan->barang_label_id;
+        if ($labelLama != $labelBaru && in_array($laporan->status, ['menunggu', 'diproses', 'ditunda'])) {
+            $this->tandaiPerluPerbaikan($labelBaru ? (int) $labelBaru : null);
+            $this->pulihkanBilaTakAdaLaporanAktif($labelLama ? (int) $labelLama : null);
+        }
 
         return redirect()->route('laporan-kerusakan.index')
             ->with('success', 'Laporan berhasil diperbarui.');
@@ -152,7 +188,9 @@ class LaporanKerusakanController extends Controller
         $this->deleteFoto($laporan->foto);
         $this->deleteFoto($laporan->foto_perbaikan);
 
+        $labelId = $laporan->barang_label_id;
         $laporan->delete();
+        $this->pulihkanBilaTakAdaLaporanAktif($labelId);
 
         return redirect()->route('laporan-kerusakan.index')
             ->with('success', 'Laporan berhasil dihapus.');
@@ -244,11 +282,14 @@ class LaporanKerusakanController extends Controller
                 ['nama_gudang' => 'Gudang Barang Rusak'],
                 ['keterangan' => 'Unit yang tidak bisa diperbaiki lagi, menunggu penghapusan aset.']
             );
-            $sudahRusak = $label->kondisi === 'rusak';
+            $sudahRusak      = $label->kondisi === 'rusak';
+            $sebelumnyaDiRuangan = $label->ruangan_id !== null;
             $label->update(['kondisi' => 'rusak', 'gudang_id' => $gudang->id, 'ruangan_id' => null]);
 
-            // Stok yang bisa dipinjam berkurang 1 (hanya unit ini), unit label lain tidak disentuh
-            if (!$sudahRusak && $label->barang && $label->barang->jumlah > 0) {
+            // Stok (jumlah) hanya berisi unit nganggur di gudang. Unit yang sedang
+            // ditempatkan di ruangan sudah dikurangi saat pengadaan diterima, jadi
+            // tidak dikurangi lagi di sini — kalau tidak, stok terhitung dobel.
+            if (!$sudahRusak && !$sebelumnyaDiRuangan && $label->barang && $label->barang->jumlah > 0) {
                 $label->barang->decrement('jumlah');
             }
             $label->barang?->recalcKondisiFromLabels();
@@ -412,6 +453,8 @@ class LaporanKerusakanController extends Controller
                     'tanggal_lapor'       => now()->toDateString(),
                     'status'              => 'menunggu',
                 ]);
+
+                $this->tandaiPerluPerbaikan((int) $labelId);
             }
             return $dibuat;
         });
@@ -512,7 +555,13 @@ class LaporanKerusakanController extends Controller
             $data['foto'] = $this->uploadFoto($request->file('foto'), 'kerusakan');
         }
 
+        $labelLama = $laporan->barang_label_id;
         $laporan->update($data);
+
+        if ((int) $labelLama !== (int) $data['barang_label_id']) {
+            $this->tandaiPerluPerbaikan((int) $data['barang_label_id']);
+            $this->pulihkanBilaTakAdaLaporanAktif($labelLama);
+        }
 
         return redirect()->route('pengajuan-laporan.index')
             ->with('success', 'Laporan berhasil diperbarui.');
@@ -524,7 +573,9 @@ class LaporanKerusakanController extends Controller
             ->where('status','menunggu')->findOrFail($id);
 
         $this->deleteFoto($laporan->foto);
+        $labelId = $laporan->barang_label_id;
         $laporan->delete();
+        $this->pulihkanBilaTakAdaLaporanAktif($labelId);
 
         return redirect()->route('pengajuan-laporan.index')
             ->with('success', 'Laporan berhasil dihapus.');

@@ -6,7 +6,7 @@
   <div>
     <h1 class="page-title">{{ $ruangan->nama_ruangan }}</h1>
     <p class="page-subtitle">{{ $ruangan->kode_ruangan }} &nbsp;·&nbsp;
-      {{ $ruangan->jenis === 'sekolah' ? 'Ruangan Sekolah' : 'Ruangan Asrama' }}
+      {{ $ruangan->jenis === 'area_luar' ? 'Area Luar' : 'Ruangan ' . $ruangan->jenis_label }}
     </p>
   </div>
   <div class="d-flex gap-2">
@@ -15,6 +15,10 @@
         <i class="bi bi-pencil"></i> Edit
       </a>
     @endif
+    <a href="{{ route('ruangan.export.dbr', $ruangan->id) }}" class="btn-outline-custom"
+       style="color:#2563EB;border-color:#BFDBFE">
+      <i class="bi bi-file-earmark-spreadsheet"></i> {{ $ruangan->jenis === 'area_luar' ? 'Export DBL' : 'Export DBR' }}
+    </a>
     <a href="{{ route('ruangan.index') }}" class="btn-outline-custom">
       <i class="bi bi-arrow-left"></i> Kembali
     </a>
@@ -27,11 +31,13 @@
   <div class="col-lg-4 anim anim-2">
     {{-- Info Ruangan (HP) --}}
     @php
-      $miJenis = $ruangan->jenis === 'sekolah'
-        ? '<span class="badge-status" style="background:#EBF5FB;color:#1A5276"><i class="bi bi-building me-1"></i>Sekolah</span>'
-        : '<span class="badge-status" style="background:#EAFAF1;color:#1E8449"><i class="bi bi-house me-1"></i>Asrama</span>';
+      $miJenis = match ($ruangan->jenis) {
+        'sekolah'   => '<span class="badge-status" style="background:#EBF5FB;color:#1A5276"><i class="bi bi-building me-1"></i>Sekolah</span>',
+        'area_luar' => '<span class="badge-status" style="background:#FEF3C7;color:#92400E"><i class="bi bi-tree me-1"></i>Area Luar</span>',
+        default     => '<span class="badge-status" style="background:#EAFAF1;color:#1E8449"><i class="bi bi-house me-1"></i>Asrama</span>',
+      };
       $miRows = [
-        ['icon'=>'bi-diagram-3','label'=>'Jenis','value'=>$ruangan->jenis === 'sekolah' ? 'Ruangan Sekolah' : 'Ruangan Asrama'],
+        ['icon'=>'bi-diagram-3','label'=>'Jenis','value'=>$ruangan->jenis === 'area_luar' ? 'Area Luar' : 'Ruangan ' . $ruangan->jenis_label],
         ['icon'=>'bi-card-text','label'=>'Keterangan','value'=>$ruangan->keterangan ?? '-','block'=>mb_strlen($ruangan->keterangan ?? '') > 28],
         ['icon'=>'bi-clock-history','label'=>'Ditambahkan','value'=>$ruangan->created_at->translatedFormat('d F Y')],
       ];
@@ -65,6 +71,10 @@
           @if($ruangan->jenis === 'sekolah')
             <span class="badge-status" style="background:#EBF5FB;color:#1A5276">
               <i class="bi bi-building me-1"></i>Sekolah
+            </span>
+          @elseif($ruangan->jenis === 'area_luar')
+            <span class="badge-status" style="background:#FEF3C7;color:#92400E">
+              <i class="bi bi-tree me-1"></i>Area Luar
             </span>
           @else
             <span class="badge-status" style="background:#EAFAF1;color:#1E8449">

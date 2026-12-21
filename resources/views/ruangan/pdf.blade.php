@@ -9,16 +9,18 @@
 @php
   $totalSekolah   = $ruangans->where('jenis','sekolah')->count();
   $totalAsrama    = $ruangans->where('jenis','asrama')->count();
+  $totalAreaLuar  = $ruangans->where('jenis','area_luar')->count();
   $totalKapasitas = $ruangans->sum('kapasitas');
 
   $jenisLabel = match(request('jenis')) {
       'sekolah' => 'Jenis: Sekolah',
       'asrama'  => 'Jenis: Asrama',
+      'area_luar' => 'Jenis: Area Luar',
       default   => 'Semua Jenis Ruangan',
   };
 
   $infoLine    = $jenisLabel . '  |  Tanggal Export: ' . date('d/m/Y H:i') . ' WIB';
-  $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  " .
+  $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  Area Luar: {$totalAreaLuar}  |  " .
                  'Total Kapasitas: ' . number_format($totalKapasitas) . ' orang';
 @endphp
 
@@ -49,6 +51,8 @@
         <td style="text-align:center">
           @if($r->jenis === 'sekolah')
             <span class="badge badge-biru">Sekolah</span>
+          @elseif($r->jenis === 'area_luar')
+            <span class="badge badge-kuning">Area Luar</span>
           @else
             <span class="badge badge-hijau">Asrama</span>
           @endif

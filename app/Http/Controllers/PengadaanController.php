@@ -210,6 +210,12 @@ class PengadaanController extends Controller
             $statusSebelum  = $pengadaan->status;
 
             DB::transaction(function () use ($pengadaan) {
+                // Hitung unit rusak SEBELUM label dilepas dari pengadaan (setelah dilepas,
+                // pengadaan_id jadi null sehingga hitungan ini selalu 0). Unit rusak tetap
+                // di Gudang Barang Rusak, jadi tidak ikut dikembalikan ke stok.
+                $jumlahRusak = BarangLabel::where('pengadaan_id', $pengadaan->id)
+                    ->where('kondisi', 'rusak')->whereNull('ruangan_id')->count();
+
                 // Lepas unit dari ruangan, balikin jadi stok nganggur di gudang
                 BarangLabel::where('pengadaan_id', $pengadaan->id)
                     ->lockForUpdate()
@@ -217,8 +223,7 @@ class PengadaanController extends Controller
 
                 $barang = Barang::lockForUpdate()->find($pengadaan->barang_id);
                 if ($barang) {
-                    $barang->increment('jumlah', $pengadaan->jumlah
-                        - BarangLabel::where('pengadaan_id', $pengadaan->id)->where('kondisi', 'rusak')->whereNull('ruangan_id')->count());
+                    $barang->increment('jumlah', $pengadaan->jumlah - $jumlahRusak);
                 }
                 $pengadaan->delete();
             });

@@ -13,6 +13,12 @@
         <i class="bi bi-pencil"></i> Edit
       </a>
     @endif
+    @if($pengadaan->status === 'selesai')
+      <a href="{{ route('pengadaan.pindah', $pengadaan->id) }}" class="btn-outline-custom"
+         style="color:#6D28D9;border-color:#DDD6FE">
+        <i class="bi bi-arrow-left-right"></i> Pindahkan
+      </a>
+    @endif
     @if(in_array($pengadaan->status, ['diproses', 'selesai']))
       <a href="{{ route('pengadaan.print-label', $pengadaan->id) }}" class="btn-outline-custom">
         <i class="bi bi-upc-scan"></i> Cetak Label

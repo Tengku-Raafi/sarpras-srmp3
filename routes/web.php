@@ -8,6 +8,7 @@ use App\Http\Controllers\{
     PeminjamanController,
     LaporanController,
     PengadaanController,
+    PerpindahanBarangController,
     RuanganController,
     KategoriController,
     UserController,
@@ -148,6 +149,8 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         Route::resource('pengadaan', PengadaanController::class);
         Route::patch('/pengadaan/{id}/status', [PengadaanController::class, 'updateStatus'])->name('pengadaan.status');
         Route::get('/pengadaan/{id}/cetak-label', [PengadaanController::class, 'printLabel'])->name('pengadaan.print-label');
+        Route::get('/pengadaan/{id}/pindah',  [PerpindahanBarangController::class, 'create'])->name('pengadaan.pindah');
+        Route::post('/pengadaan/{id}/pindah', [PerpindahanBarangController::class, 'store'])->name('pengadaan.pindah.store');
 
         // Laporan rekap
         Route::get('/laporan',              [LaporanController::class, 'index'])->name('laporan.index');

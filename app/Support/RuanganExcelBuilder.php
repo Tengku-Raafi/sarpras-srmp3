@@ -20,15 +20,17 @@ class RuanganExcelBuilder
 
         $totalSekolah   = $ruangans->where('jenis', 'sekolah')->count();
         $totalAsrama    = $ruangans->where('jenis', 'asrama')->count();
+        $totalAreaLuar  = $ruangans->where('jenis', 'area_luar')->count();
         $totalKapasitas = $ruangans->sum('kapasitas');
 
         $jenisLabel = match ($jenisAktif) {
             'sekolah' => 'Jenis: Sekolah',
             'asrama'  => 'Jenis: Asrama',
+            'area_luar' => 'Jenis: Area Luar',
             default   => 'Semua Jenis Ruangan',
         };
         $infoLine    = $jenisLabel . '     |     Tanggal Export: ' . date('d/m/Y H:i') . ' WIB';
-        $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  " .
+        $summaryLine = "Total: {$ruangans->count()} ruangan  |  Sekolah: {$totalSekolah}  |  Asrama: {$totalAsrama}  |  Area Luar: {$totalAreaLuar}  |  " .
             'Total Kapasitas: ' . number_format($totalKapasitas) . ' orang';
 
         $headers = ['No', 'Kode Ruangan', 'Nama Ruangan', 'Jenis', 'Kapasitas', 'Jumlah Distribusi', 'Keterangan'];
@@ -47,7 +49,7 @@ class RuanganExcelBuilder
         foreach ($ruangans as $i => $r) {
             $row = $headerRow + 1 + $i;
 
-            $jenisLabelCell = $r->jenis === 'sekolah' ? 'Sekolah' : 'Asrama';
+            $jenisLabelCell = \App\Models\Ruangan::JENIS[$r->jenis] ?? ucfirst($r->jenis);
 
             $sheet->setCellValue("A$row", $i + 1);
             $sheet->setCellValue("B$row", $r->kode_ruangan);

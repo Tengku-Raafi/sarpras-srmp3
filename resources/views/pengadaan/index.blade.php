@@ -119,6 +119,13 @@
                 </form>
               @endif
 
+              @if($p->status === 'selesai')
+                <a href="{{ route('pengadaan.pindah', $p->id) }}" class="btn-icon" title="Pindahkan ke ruangan lain"
+                   style="background:#EDE9FE;color:#6D28D9">
+                  <i class="bi bi-arrow-left-right"></i>
+                </a>
+              @endif
+
               @if($p->status === 'diajukan')
                 <a href="{{ route('pengadaan.edit', $p->id) }}" class="btn-icon btn-edit" title="Edit">
                   <i class="bi bi-pencil"></i>

@@ -87,7 +87,7 @@ class KeamananAkunTest extends TestCase
         }
 
         $this->assertTrue(Hash::check('Lama1234', $u->fresh()->password));
-        $this->get('/forgot-password')->assertOk()->assertSee('Hubungi petugas sarpras');
+        $this->get('/forgot-password')->assertOk()->assertSee('dikirim ke petugas sarpras');
     }
 
     public function test_login_dikunci_setelah_5_kali_salah(): void

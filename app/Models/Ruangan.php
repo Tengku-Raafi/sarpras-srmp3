@@ -10,6 +10,17 @@ class Ruangan extends Model
         'kode_ruangan', 'nama_ruangan', 'jenis', 'kapasitas', 'keterangan'
     ];
 
+    public const JENIS = [
+        'sekolah'   => 'Sekolah',
+        'asrama'    => 'Asrama',
+        'area_luar' => 'Area Luar',
+    ];
+
+    public function getJenisLabelAttribute(): string
+    {
+        return self::JENIS[$this->jenis] ?? ucwords(str_replace('_', ' ', (string) $this->jenis));
+    }
+
     // Riwayat Distribusi
     public function pengadaan()
     {

@@ -37,7 +37,7 @@
         <input type="hidden" name="jenis" id="cd-jenis-val" value="{{ $jenisAktif }}">
         <div class="cd-trigger" id="cd-jenis-trigger" tabindex="0" role="combobox" aria-expanded="false">
           <span id="cd-jenis-display" class="cd-selected">
-            {{ $jenisAktif === 'sekolah' ? 'Sekolah' : 'Asrama' }}
+            {{ \App\Models\Ruangan::JENIS[$jenisAktif] ?? 'Sekolah' }}
           </span>
           <i class="bi bi-chevron-down cd-arrow" style="font-size:14px"></i>
         </div>
@@ -53,6 +53,12 @@
                data-val="asrama" data-label="Asrama" role="option">
             <i class="bi bi-house-door" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
             <div><div>Asrama</div><div class="cd-sub">Kamar, aula asrama, dll.</div></div>
+            <span class="cd-check">✓</span>
+          </div>
+          <div class="cd-option {{ $jenisAktif === 'area_luar' ? 'selected' : '' }}"
+               data-val="area_luar" data-label="Area Luar" role="option">
+            <i class="bi bi-tree" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
+            <div><div>Area Luar</div><div class="cd-sub">Halaman, tandon, jemuran, dll.</div></div>
             <span class="cd-check">✓</span>
           </div>
         </div>

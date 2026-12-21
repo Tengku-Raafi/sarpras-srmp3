@@ -121,7 +121,7 @@
               <i class="bi bi-door-open" style="color:var(--tx-navy);font-size:15px;opacity:.7"></i>
               <div>
                 <div>{{ $r->nama_ruangan }}</div>
-                <div class="cd-sub">{{ $r->kode_ruangan }} &mdash; {{ ucfirst($r->jenis) }}</div>
+                <div class="cd-sub">{{ $r->kode_ruangan }} &mdash; {{ $r->jenis_label }}</div>
               </div>
               <span class="cd-check">✓</span>
             </div>

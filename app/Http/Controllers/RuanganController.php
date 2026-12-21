@@ -14,12 +14,25 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class RuanganController extends Controller
 {
+    /**
+     * Filter bersama (jenis + pencarian) untuk daftar & semua export.
+     * Pencarian dibungkus satu grup supaya "OR kode_ruangan" tidak menembus filter jenis.
+     */
+    private function queryFilter(Request $request)
+    {
+        return Ruangan::query()
+            ->when($request->filled('jenis'), fn($q) => $q->where('jenis', $request->jenis))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $q->where(function ($w) use ($request) {
+                    $w->where('nama_ruangan', 'like', '%' . $request->search . '%')
+                      ->orWhere('kode_ruangan', 'like', '%' . $request->search . '%');
+                });
+            });
+    }
+
     public function index(Request $request)
     {
-        $ruangans = Ruangan::query()
-            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
-            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
-                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+        $ruangans = $this->queryFilter($request)
             ->orderBy('created_at', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc')
             ->paginate(Pagination::perPage(10))
             ->withQueryString();
@@ -37,7 +50,7 @@ class RuanganController extends Controller
         $data = $request->validate([
             'kode_ruangan' => 'required|string|max:50|unique:ruangans',
             'nama_ruangan' => 'required|string|max:255',
-            'jenis'        => 'required|in:sekolah,asrama',
+            'jenis'        => 'required|in:sekolah,asrama,area_luar',
             'kapasitas'    => 'nullable|integer|min:1',
             'keterangan'   => 'nullable|string',
         ]);
@@ -76,7 +89,7 @@ class RuanganController extends Controller
         $data = $request->validate([
             'kode_ruangan' => 'required|string|max:50|unique:ruangans,kode_ruangan,'.$id,
             'nama_ruangan' => 'required|string|max:255',
-            'jenis'        => 'required|in:sekolah,asrama',
+            'jenis'        => 'required|in:sekolah,asrama,area_luar',
             'kapasitas'    => 'nullable|integer|min:1',
             'keterangan'   => 'nullable|string',
         ]);
@@ -113,10 +126,7 @@ class RuanganController extends Controller
     // Export Excel
     public function exportExcel(Request $request)
     {
-        $ruangans = Ruangan::withCount('pengadaan')
-            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
-            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
-                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+        $ruangans = $this->queryFilter($request)->withCount('pengadaan')
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -148,7 +158,7 @@ class RuanganController extends Controller
         $writer      = new Xlsx($spreadsheet);
 
         $slug     = Str::slug($ruangan->nama_ruangan);
-        $namaFile = "dbr_{$slug}_" . date('Ymd') . '.xlsx';
+        $namaFile = ($ruangan->jenis === 'area_luar' ? "dbl_{$slug}_" : "dbr_{$slug}_") . date('Ymd') . '.xlsx';
 
         ActivityLog::catat('exported', 'Ruangan', "Mengekspor DBR ruangan '{$ruangan->nama_ruangan}' ke Excel");
 
@@ -160,17 +170,36 @@ class RuanganController extends Controller
     }
 
     // Export DBR (Daftar Barang Ruangan) SEMUA ruangan sekaligus — 1 file, tiap ruangan jadi 1 sheet
+    /**
+     * Export DBR / DBL seluruh ruangan dalam 1 file (tiap ruangan 1 sheet).
+     * ?dokumen=dbr   -> hanya ruangan Sekolah & Asrama (DBR)
+     * ?dokumen=dbl   -> hanya Area Luar (DBL)
+     * ?dokumen=semua -> keduanya (default); DBR lebih dulu, lalu DBL
+     * Filter jenis/pencarian di halaman daftar tetap berlaku (irisan).
+     */
     public function exportDbrAll(Request $request)
     {
-        $ruangans = Ruangan::query()
-            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
-            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
-                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+        $request->validate(['dokumen' => 'nullable|in:dbr,dbl,semua']);
+        $dokumen = $request->input('dokumen', 'semua');
+
+        $jenisDokumen = match ($dokumen) {
+            'dbr'   => ['sekolah', 'asrama'],
+            'dbl'   => ['area_luar'],
+            default => ['sekolah', 'asrama', 'area_luar'],
+        };
+
+        $ruangans = $this->queryFilter($request)
+            ->whereIn('jenis', $jenisDokumen)
+            ->orderByRaw("CASE WHEN jenis = 'area_luar' THEN 1 ELSE 0 END")
             ->orderBy('nama_ruangan')
             ->get();
 
         if ($ruangans->isEmpty()) {
-            return back()->with('error', 'Tidak ada data ruangan untuk diekspor.');
+            return back()->with('error', match ($dokumen) {
+                'dbr'   => 'Tidak ada ruangan sekolah/asrama untuk diekspor sebagai DBR.',
+                'dbl'   => 'Tidak ada lokasi Area Luar untuk diekspor sebagai DBL.',
+                default => 'Tidak ada data ruangan untuk diekspor.',
+            });
         }
 
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
@@ -189,11 +218,13 @@ class RuanganController extends Controller
 
         $spreadsheet->setActiveSheetIndex(0);
 
-        $writer   = new Xlsx($spreadsheet);
-        $slug     = $request->filled('jenis') ? $request->jenis : 'semua';
-        $namaFile = "dbr_{$slug}_" . date('Ymd') . '.xlsx';
+        $writer = new Xlsx($spreadsheet);
+        $prefix = ['dbr' => 'dbr', 'dbl' => 'dbl', 'semua' => 'dbr-dbl'][$dokumen];
+        $label  = ['dbr' => 'DBR', 'dbl' => 'DBL', 'semua' => 'DBR & DBL'][$dokumen];
+        $slug   = $request->filled('jenis') ? $request->jenis : 'semua';
+        $namaFile = "{$prefix}_{$slug}_" . date('Ymd') . '.xlsx';
 
-        ActivityLog::catat('exported', 'Ruangan', "Mengekspor DBR seluruh ruangan ({$ruangans->count()} ruangan) ke Excel");
+        ActivityLog::catat('exported', 'Ruangan', "Mengekspor {$label} seluruh ruangan ({$ruangans->count()} ruangan) ke Excel");
 
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
@@ -202,13 +233,9 @@ class RuanganController extends Controller
         ]);
     }
 
-    // Export PDF
     public function exportPdf(Request $request)
     {
-        $ruangans = Ruangan::withCount('pengadaan')
-            ->when($request->filled('jenis'),  fn($q) => $q->where('jenis', $request->jenis))
-            ->when($request->filled('search'), fn($q) => $q->where('nama_ruangan', 'like', '%'.$request->search.'%')
-                                                            ->orWhere('kode_ruangan', 'like', '%'.$request->search.'%'))
+        $ruangans = $this->queryFilter($request)->withCount('pengadaan')
             ->orderBy('created_at', 'desc')
             ->get();
 

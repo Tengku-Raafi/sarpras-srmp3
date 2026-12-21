@@ -17,24 +17,47 @@
 <div class="table-card anim anim-2">
   <form method="GET" class="table-toolbar">
     <x-filter-dropdown name="jenis" :selected="request('jenis')"
-      :options="['' => 'Semua Jenis', 'sekolah' => 'Sekolah', 'asrama' => 'Asrama']" />
+      :options="['' => 'Semua Jenis', 'sekolah' => 'Sekolah', 'asrama' => 'Asrama', 'area_luar' => 'Area Luar']" />
     <x-filter-dropdown name="sort" :selected="request('sort', 'desc')"
       :options="['desc' => 'Terbaru', 'asc' => 'Terlama']" />
 
     <div class="table-toolbar-right">
       @if(auth()->user()->isAdmin())
-      <a href="{{ route('ruangan.export.excel', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
-         style="color:#16A34A;border-color:#BBF7D0">
-        <i class="bi bi-file-earmark-excel"></i> Excel
-      </a>
-      <a href="{{ route('ruangan.export.pdf', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
-         style="color:#C0392B;border-color:#FECACA">
-        <i class="bi bi-file-earmark-pdf"></i> PDF
-      </a>
-      <a href="{{ route('ruangan.export.dbr.all', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
-         style="color:#2563EB;border-color:#BFDBFE" title="Export DBR semua ruangan (1 file, tiap ruangan 1 sheet)">
-        <i class="bi bi-file-earmark-spreadsheet"></i> DBR Semua
-      </a>
+      <div class="export-group">
+        <a href="{{ route('ruangan.export.excel', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
+           style="color:#16A34A;border-color:#BBF7D0">
+          <i class="bi bi-file-earmark-excel"></i> Excel
+        </a>
+        <a href="{{ route('ruangan.export.pdf', request()->query()) }}" class="btn-outline-custom btn-sm-custom"
+           style="color:#C0392B;border-color:#FECACA">
+          <i class="bi bi-file-earmark-pdf"></i> PDF
+        </a>
+        {{-- DBR / DBL / gabungan dijadikan satu dropdown (menunya dipindah ke <body> saat dibuka supaya tidak terpotong tabel) --}}
+        <div class="dbx" data-dbx>
+          <button type="button" class="btn-outline-custom btn-sm-custom dbx-toggle" aria-haspopup="true" aria-expanded="false"
+                  style="color:#2563EB;border-color:#BFDBFE" title="Export DBR / DBL semua ruangan (1 file, tiap ruangan 1 sheet)">
+            <i class="bi bi-file-earmark-spreadsheet"></i> DBR/DBL <i class="bi bi-chevron-down dbx-caret"></i>
+          </button>
+          <ul class="dbx-menu" role="menu" hidden>
+            <li class="dbx-hint">1 file, tiap ruangan 1 sheet</li>
+            <li role="none">
+              <a role="menuitem" href="{{ route('ruangan.export.dbr.all', array_merge(request()->query(), ['dokumen' => 'dbr'])) }}">
+                <i class="bi bi-building" style="color:#2563EB"></i> DBR <span class="dbx-sub">Sekolah &amp; Asrama</span>
+              </a>
+            </li>
+            <li role="none">
+              <a role="menuitem" href="{{ route('ruangan.export.dbr.all', array_merge(request()->query(), ['dokumen' => 'dbl'])) }}">
+                <i class="bi bi-tree" style="color:#92400E"></i> DBL <span class="dbx-sub">Area Luar</span>
+              </a>
+            </li>
+            <li role="none">
+              <a role="menuitem" href="{{ route('ruangan.export.dbr.all', array_merge(request()->query(), ['dokumen' => 'semua'])) }}">
+                <i class="bi bi-files" style="color:#475569"></i> Gabungan <span class="dbx-sub">DBR + DBL</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
       @endif
       <div class="search-wrap">
         <i class="bi bi-search"></i>
@@ -62,6 +85,10 @@
             <div class="td-val">@if($r->jenis === 'sekolah')
               <span class="badge-status" style="background:#EBF5FB;color:#1A5276">
                 <i class="bi bi-building me-1"></i>Sekolah
+              </span>
+            @elseif($r->jenis === 'area_luar')
+              <span class="badge-status" style="background:#FEF3C7;color:#92400E">
+                <i class="bi bi-tree me-1"></i>Area Luar
               </span>
             @else
               <span class="badge-status" style="background:#EAFAF1;color:#1E8449">
@@ -107,4 +134,51 @@
 
   {{ $ruangans->links('partials.pagination') }}
 </div>
+
+@if(auth()->user()->isAdmin())
+@push('scripts')
+<script>
+(function () {
+  document.querySelectorAll('[data-dbx]').forEach(function (root) {
+    var btn  = root.querySelector('.dbx-toggle');
+    var menu = root.querySelector('.dbx-menu');
+    if (!btn || !menu) return;
+
+    function place() {
+      var r  = btn.getBoundingClientRect();
+      var w  = menu.offsetWidth, h = menu.offsetHeight;
+      var vw = document.documentElement.clientWidth;
+      // rata kanan tombol, tapi selalu tetap di dalam layar
+      var left = Math.min(Math.max(8, r.right - w), Math.max(8, vw - w - 8));
+      var top  = r.bottom + 6;
+      // tidak muat di bawah -> buka ke atas
+      if (top + h > window.innerHeight - 8 && r.top - 6 - h > 8) top = r.top - 6 - h;
+      menu.style.left = left + 'px';
+      menu.style.top  = top + 'px';
+    }
+    function open() {
+      document.body.appendChild(menu);   // keluar dari kartu tabel (overflow & stacking)
+      menu.hidden = false;
+      place();
+      btn.setAttribute('aria-expanded', 'true');
+      root.classList.add('is-open');
+    }
+    function close() {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      root.classList.remove('is-open');
+    }
+
+    btn.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden ? open() : close(); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) setTimeout(close, 0); });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { close(); btn.focus(); } });
+    window.addEventListener('resize', function () { if (!menu.hidden) place(); });
+    window.addEventListener('scroll', function () { if (!menu.hidden) close(); }, true);
+  });
+})();
+</script>
+@endpush
+@endif
+
 @endsection
