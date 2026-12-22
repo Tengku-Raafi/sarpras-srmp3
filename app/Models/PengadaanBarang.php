@@ -62,8 +62,14 @@ class PengadaanBarang extends Model
     // Generate Kode
     public static function generateKode(): string
     {
-        $last = self::latest()->first();
-        $num  = $last ? (intval(substr($last->kode_pengadaan, -3)) + 1) : 1;
-        return 'PGA-' . date('Y') . '-' . str_pad($num, 3, '0', STR_PAD_LEFT);
+        // Pakai id terbesar: created_at bisa kembar (hasil bagi kamar), jadi latest() tidak pasti.
+        $last = self::orderByDesc('id')->first();
+        $num  = $last ? (int) substr(strrchr($last->kode_pengadaan, '-'), 1) + 1 : 1;
+
+        do {
+            $kode = 'PGA-' . date('Y') . '-' . str_pad((string) $num++, 3, '0', STR_PAD_LEFT);
+        } while (self::where('kode_pengadaan', $kode)->exists());
+
+        return $kode;
     }
 }

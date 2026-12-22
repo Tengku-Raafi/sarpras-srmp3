@@ -19,8 +19,12 @@ class PengadaanController extends Controller
 {
     public function index(Request $request)
     {
+        // Urut berdasarkan aktivitas terakhir (dibuat/diedit/diproses/dipindah),
+        // bukan tanggal_pengadaan yang bisa diisi mundur. id sebagai penentu kalau waktunya sama.
+        $arah  = $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc';
         $query = PengadaanBarang::with('kategori', 'barang', 'ruangan', 'gudangAsal')
-            ->orderBy('tanggal_pengadaan', $request->get('sort', 'desc') === 'asc' ? 'asc' : 'desc');
+            ->orderBy('updated_at', $arah)
+            ->orderBy('id', $arah);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);

@@ -1077,3 +1077,15 @@ table td.td-aksi .action-btns { justify-content: center; }
 /* opsi terpilih: JS menulis warna sebagai rgb() */
 [data-theme="dark"] .b-popup .b-opt[style*="253, 236, 234"],
 [data-theme="dark"] .b-popup .b-opt[style*="#FDECEA" i] { background:rgba(192,57,43,.26) !important; }
+
+/* Detail ruangan: riwayat distribusi */
+.table-cards.tbl-distribusi td.col-ket { color: var(--text-muted); font-size: 12px; }
+.table-cards.tbl-distribusi td.col-ket .td-val { white-space: pre-line; overflow-wrap: anywhere; }
+@media (min-width: 769px) {
+  .table-cards.tbl-distribusi th,
+  .table-cards.tbl-distribusi td { padding-left: 10px; padding-right: 10px; vertical-align: top; }
+  .table-cards.tbl-distribusi th:first-child,
+  .table-cards.tbl-distribusi td:first-child { padding-left: 20px; }
+  .table-cards.tbl-distribusi td.col-nowrap { white-space: nowrap; }
+  .table-cards.tbl-distribusi td.col-ket { min-width: 200px; line-height: 1.5; }
+}

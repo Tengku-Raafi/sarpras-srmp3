@@ -127,8 +127,8 @@
           </span>
         </span>
       </div>
-      <div style="max-height:340px;overflow-y:auto">
-        <table class="table-cards">
+      <div style="max-height:520px;overflow:auto">
+        <table class="table-cards tbl-distribusi">
           <thead>
             <tr>
               <th>Kode</th>
@@ -142,17 +142,17 @@
           <tbody>
             @forelse($distribusi as $d)
               <tr>
-                <td data-label="Kode">
+                <td class="col-nowrap" data-label="Kode">
                   <div class="td-val"><a href="{{ route('pengadaan.show', $d->id) }}" class="kode-link">
                     {{ $d->kode_pengadaan }}
                   </a></div>
                 </td>
-                <td style="font-weight:700" data-label="Nama Barang"><div class="td-val td-clip">{{ $d->nama_barang }}</div></td>
-                <td data-label="Mitra"><div class="td-val td-clip">{{ $d->kategori->nama_kategori ?? '-' }}</div></td>
-                <td data-label="Jumlah"><div class="td-val td-clip">{{ number_format($d->jumlah) }} Unit</div></td>
-                <td data-label="Tanggal"><div class="td-val td-clip">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</div></td>
-                <td style="color:var(--text-muted);font-size:13px" data-label="Keterangan">
-                  <div class="td-val td-clip">{{ $d->keterangan ? \Str::limit($d->keterangan, 40) : '-' }}</div>
+                <td style="font-weight:700" data-label="Nama Barang"><div class="td-val">{{ $d->nama_barang }}</div></td>
+                <td data-label="Mitra"><div class="td-val">{{ $d->kategori->nama_kategori ?? '-' }}</div></td>
+                <td class="col-nowrap" data-label="Jumlah"><div class="td-val td-clip">{{ number_format($d->jumlah) }} Unit</div></td>
+                <td class="col-nowrap" data-label="Tanggal"><div class="td-val td-clip">{{ $d->tanggal_pengadaan?->translatedFormat('d M Y') }}</div></td>
+                <td class="col-ket" data-label="Keterangan">
+                  <div class="td-val">{{ $d->keterangan ?: '-' }}</div>
                 </td>
               </tr>
             @empty
