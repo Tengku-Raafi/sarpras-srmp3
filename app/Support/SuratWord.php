@@ -8,7 +8,8 @@ use ZipArchive;
 
 /**
  * Surat peminjaman & laporan kerusakan dalam format Word (.docx).
- * Kop surat ada di HEADER dokumen, jadi bisa diedit langsung di Word.
+ * Kop surat diambil dari resources/kop-surat.docx (edit file itu di Word
+ * untuk mengubah kop semua surat). Tampil di halaman pertama saja.
  * Satuan: twip untuk tata letak, setengah-poin untuk ukuran huruf.
  */
 class SuratWord
@@ -72,7 +73,8 @@ class SuratWord
                 . '</w:tr>';
         }
 
-        return self::p(mb_strtoupper($judul), 'center', 26, true, 0)
+        return self::p('', 'center', 12, false, 0)
+            . self::p(mb_strtoupper($judul), 'center', 26, true, 0)
             . self::p("Nomor: {$nomor}", 'center', 22, false, 260)
             . self::p("Hormat kami,\nYang bertanda tangan di bawah ini:", 'left')
             . self::tabel($baris, [1600, 280, 7192])
@@ -148,51 +150,46 @@ class SuratWord
             . "</w:tblPr><w:tblGrid>{$grid}</w:tblGrid>{$baris}</w:tbl>";
     }
 
-    /** Kop surat: logo kiri, identitas sekolah di tengah, garis ganda. */
-    private static function kop(SchoolSetting $s, ?array $logo): string
+    /** Ambil header (beserta logo & relasinya) dari file kop surat. */
+    private static function kop(): array
     {
-        $gambar = self::p('', 'center', 2, false, 0);
-        if ($logo) {
-            $cx = 750000;
-            $cy = (int) round($cx * $logo['tinggi'] / $logo['lebar']);
-            $gambar = '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline>'
-                . "<wp:extent cx=\"{$cx}\" cy=\"{$cy}\"/><wp:docPr id=\"1\" name=\"Logo\"/>"
-                . '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>'
-                . '<pic:nvPicPr><pic:cNvPr id="1" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr>'
-                . '<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
-                . "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{$cx}\" cy=\"{$cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>"
-                . '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+        $zip = new ZipArchive();
+        if ($zip->open(dirname(__DIR__, 2) . '/resources/kop-surat.docx') !== true) {
+            throw new \RuntimeException('File resources/kop-surat.docx tidak bisa dibuka.');
         }
 
-        $alamat = implode('  |  ', array_filter([
-            $s->alamat ? "Alamat: {$s->alamat}" : null,
-            $s->telepon ? "Telp: {$s->telepon}" : null,
-        ]));
-        if ($s->email) {
-            $alamat .= "\nEmail: {$s->email}";
+        // Jika ada beberapa header, pakai yang paling berisi
+        $nama = null;
+        $xml = '';
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $n = $zip->getNameIndex($i);
+            if (preg_match('#^word/header\d*\.xml$#', $n) && strlen($isi = $zip->getFromName($n)) > strlen($xml)) {
+                [$nama, $xml] = [basename($n), $isi];
+            }
+        }
+        if ($nama === null) {
+            $zip->close();
+            throw new \RuntimeException('Kop surat harus berada di bagian Header pada kop-surat.docx.');
         }
 
-        $baris = '<w:tr>'
-            . self::sel(1500, $gambar)
-            . self::sel(6072, self::p(mb_strtoupper($s->nama_sekolah), 'center', 29, true, 60) . self::p($alamat, 'center', 19, false, 0))
-            . self::sel(1500, self::p('', 'center', 2, false, 0))
-            . '</w:tr>';
+        $berkas = ['word/header1.xml' => $xml];
+        $rels = $zip->getFromName("word/_rels/{$nama}.rels");
+        if ($rels !== false) {
+            $berkas['word/_rels/header1.xml.rels'] = $rels;
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $n = $zip->getNameIndex($i);
+            if (str_starts_with($n, 'word/media/')) {
+                $berkas[$n] = $zip->getFromName($n);
+            }
+        }
+        $zip->close();
 
-        return self::tabel($baris, [1500, 6072, 1500], false)
-            . '<w:p><w:pPr><w:pBdr><w:bottom w:val="thickThinSmallGap" w:sz="24" w:space="1" w:color="000000"/></w:pBdr>'
-            . '<w:spacing w:after="240"/></w:pPr></w:p>';
+        return $berkas;
     }
 
     private static function simpan(string $isi, SchoolSetting $s): string
     {
-        $logo = null;
-        if (preg_match('#^data:image/(png|jpeg|gif);base64,(.+)$#s', (string) $s->logo_data_uri, $m)) {
-            $biner = base64_decode($m[2]);
-            if ($ukuran = getimagesizefromstring($biner)) {
-                $logo = ['ext' => $m[1], 'biner' => $biner, 'lebar' => $ukuran[0], 'tinggi' => $ukuran[1]];
-            }
-        }
-
         $ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
             . ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
             . ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"'
@@ -210,7 +207,8 @@ class SuratWord
             '[Content_Types].xml' => $xml . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
                 . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
                 . '<Default Extension="xml" ContentType="application/xml"/>'
-                . ($logo ? "<Default Extension=\"{$logo['ext']}\" ContentType=\"image/{$logo['ext']}\"/>" : '')
+                . '<Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>'
+                . '<Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>'
                 . "<Override PartName=\"/word/document.xml\" ContentType=\"{$tipe}document.main+xml\"/>"
                 . "<Override PartName=\"/word/styles.xml\" ContentType=\"{$tipe}styles+xml\"/>"
                 . "<Override PartName=\"/word/header1.xml\" ContentType=\"{$tipe}header+xml\"/>"
@@ -219,18 +217,16 @@ class SuratWord
             'word/_rels/document.xml.rels' => $rels($r('rIdStyle', 'styles', 'styles.xml') . $r('rIdKop', 'header', 'header1.xml') . $r('rIdKaki', 'footer', 'footer1.xml')),
             'word/styles.xml' => $xml . "<w:styles {$ns}><w:docDefaults><w:rPrDefault><w:rPr>"
                 . '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="23"/><w:lang w:val="id-ID"/>'
-                . '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>',
-            'word/header1.xml' => $xml . "<w:hdr {$ns}>" . self::kop($s, $logo) . '</w:hdr>',
+                . '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
+                . '<w:style w:type="paragraph" w:styleId="Header"><w:name w:val="header"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="22"/></w:rPr></w:style>'
+                . '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style></w:styles>',
             'word/footer1.xml' => $xml . "<w:ftr {$ns}>" . self::p($catatan, 'center', 17, false, 0) . '</w:ftr>',
             'word/document.xml' => $xml . "<w:document {$ns}><w:body>{$isi}<w:sectPr>"
-                . '<w:headerReference w:type="default" r:id="rIdKop"/><w:footerReference w:type="default" r:id="rIdKaki"/>'
-                . '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="2900" w:right="1417" w:bottom="1417" w:left="1417" w:header="1134" w:footer="709" w:gutter="0"/>'
+                . '<w:headerReference w:type="first" r:id="rIdKop"/><w:footerReference w:type="default" r:id="rIdKaki"/><w:footerReference w:type="first" r:id="rIdKaki"/>'
+                . '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1417" w:bottom="1417" w:left="1417" w:header="454" w:footer="708" w:gutter="0"/><w:titlePg/>'
                 . '</w:sectPr></w:body></w:document>',
         ];
-        if ($logo) {
-            $berkas["word/media/logo.{$logo['ext']}"] = $logo['biner'];
-            $berkas['word/_rels/header1.xml.rels'] = $rels($r('rIdLogo', 'image', "media/logo.{$logo['ext']}"));
-        }
+        $berkas += self::kop();
 
         $path = tempnam(sys_get_temp_dir(), 'surat');
         $zip = new ZipArchive();
