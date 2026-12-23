@@ -391,19 +391,13 @@ class LaporanKerusakanController extends Controller
         $schoolSetting  = SchoolSetting::get();
         $petugasSarpras = User::firstPetugasSarpras();
 
-        $pdf = app('dompdf.wrapper');
-        $pdf->setOptions([
-            'isRemoteEnabled'          => true,
-            'isLocalFileAccessEnabled' => true,
-            'chroot'                   => public_path(),
-            'defaultFont'              => 'serif',
-            'dpi'                      => 150,
-            'isHtml5ParserEnabled'     => true,
-        ]);
-        $pdf->loadView('laporan-kerusakan.pdf-single', compact('laporan', 'schoolSetting', 'petugasSarpras'));
-        $pdf->setPaper('a4','portrait');
+        $path = \App\Support\SuratWord::kerusakan($laporan, $schoolSetting, $petugasSarpras);
 
-        return $pdf->download('laporan-kerusakan-'.$laporan->kode_laporan.'.pdf');
+        return response()
+            ->download($path, 'laporan-kerusakan-' . $laporan->kode_laporan . '.docx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            ])
+            ->deleteFileAfterSend(true);
     }
 
     // Guru

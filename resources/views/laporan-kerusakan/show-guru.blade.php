@@ -160,13 +160,13 @@
         <i class="bi bi-printer me-2" style="color:var(--primary)"></i>Cetak Dokumen
       </div>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
-        Unduh surat laporan kerusakan ini dalam format PDF lengkap dengan tanda tangan.
+        Unduh surat laporan kerusakan ini dalam format Word (bisa diedit) lengkap dengan tanda tangan.
       </p>
       <a href="{{ route('laporan-kerusakan.pdf.single', $laporan->id) }}"
          target="_blank"
          class="btn-outline-custom w-100 justify-content-center"
          style="border-color:#FECACA;color:#C0392B;text-decoration:none;display:flex;align-items:center;gap:8px">
-        <i class="bi bi-file-earmark-pdf"></i> Cetak Surat Laporan Kerusakan
+        <i class="bi bi-file-earmark-word"></i> Cetak Surat Laporan Kerusakan
       </a>
     </div>
 

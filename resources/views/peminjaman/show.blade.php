@@ -94,19 +94,19 @@
       </div>
     </div>
 
-    {{-- CETAK SURAT --}}
-    <div class="form-card mt-3">
+    {{-- CETAK SURAT (HP) --}}
+    <div class="form-card mt-3 d-lg-none">
       <div class="form-section-title">
         <i class="bi bi-printer me-2" style="color:var(--primary)"></i>Cetak Dokumen
       </div>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
-        Unduh surat bukti peminjaman ini dalam format PDF lengkap dengan tanda tangan.
+        Unduh surat bukti peminjaman ini dalam format Word (bisa diedit) lengkap dengan tanda tangan.
       </p>
       <a href="{{ route('peminjaman.pdf.single', $peminjaman->id) }}"
          target="_blank"
          class="btn-outline-custom w-100 justify-content-center"
          style="border-color:#FECACA;color:#C0392B;text-decoration:none;display:flex;align-items:center;gap:8px">
-        <i class="bi bi-file-earmark-pdf"></i> Cetak Surat Bukti Peminjaman
+        <i class="bi bi-file-earmark-word"></i> Cetak Surat Bukti Peminjaman
       </a>
     </div>
 
@@ -206,12 +206,48 @@
         </div>
       @endforeach
       </div>
+      <script>
+        // Tampilkan maksimal 4 barang, sisanya digulir
+        (function () {
+          var list = document.currentScript.previousElementSibling;
+          function atur() {
+            var item = list.children;
+            list.style.maxHeight = list.style.overflowY = list.style.paddingRight = '';
+            // Hanya di laptop; di HP semua barang tampil seperti biasa
+            if (item.length <= 4 || !window.matchMedia('(min-width: 992px)').matches) return;
+            var tinggi = item[3].getBoundingClientRect().bottom - item[0].getBoundingClientRect().top;
+            if (tinggi <= 0) return;
+            list.style.maxHeight = Math.ceil(tinggi) + 'px';
+            list.style.overflowY = 'auto';
+            list.style.paddingRight = '6px';
+          }
+          atur();
+          window.addEventListener('load', atur);
+          window.addEventListener('resize', atur);
+        })();
+      </script>
       @if($peminjaman->items->isEmpty())
         <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">
           <i class="bi bi-box-seam" style="font-size:28px;display:block;margin-bottom:8px;opacity:.35"></i>
           Tidak ada barang tercatat
         </div>
       @endif
+    </div>
+
+    {{-- CETAK SURAT (laptop) --}}
+    <div class="form-card mt-3 d-none d-lg-block">
+      <div class="form-section-title">
+        <i class="bi bi-printer me-2" style="color:var(--primary)"></i>Cetak Dokumen
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Unduh surat bukti peminjaman ini dalam format Word (bisa diedit) lengkap dengan tanda tangan.
+      </p>
+      <a href="{{ route('peminjaman.pdf.single', $peminjaman->id) }}"
+         target="_blank"
+         class="btn-outline-custom w-100 justify-content-center"
+         style="border-color:#FECACA;color:#C0392B;text-decoration:none;display:flex;align-items:center;gap:8px">
+        <i class="bi bi-file-earmark-word"></i> Cetak Surat Bukti Peminjaman
+      </a>
     </div>
   </div>
 </div>

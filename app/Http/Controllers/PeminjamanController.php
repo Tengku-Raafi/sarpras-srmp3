@@ -332,21 +332,12 @@ class PeminjamanController extends Controller
         $schoolSetting  = SchoolSetting::get();
         $petugasSarpras = User::firstPetugasSarpras();
 
-        $pdf = app('dompdf.wrapper');
-        $pdf->setOptions([
-            'isRemoteEnabled' => true,
-            'isLocalFileAccessEnabled' => true,
-            'chroot' => public_path(),
-            'defaultFont' => 'serif',
-            'dpi' => 150,
-            'isHtml5ParserEnabled' => true,
-        ]);
+        $path = \App\Support\SuratWord::peminjaman($peminjaman, $schoolSetting, $petugasSarpras);
 
-        $pdf->loadView('peminjaman.pdf-single', compact('peminjaman', 'schoolSetting', 'petugasSarpras'));
-        $pdf->setPaper('a4', 'portrait');
-
-        $filename = 'surat-peminjaman-' . $peminjaman->kode_peminjaman . '.pdf';
-
-        return $pdf->download($filename);
+        return response()
+            ->download($path, 'surat-peminjaman-' . $peminjaman->kode_peminjaman . '.docx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            ])
+            ->deleteFileAfterSend(true);
     }
 }
