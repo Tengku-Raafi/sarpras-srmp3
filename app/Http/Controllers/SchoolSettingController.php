@@ -25,7 +25,11 @@ class SchoolSettingController extends Controller
             'alamat'       => 'nullable|string|max:255',
             'email'        => 'nullable|email|max:100',
             'telepon'      => 'nullable|string|max:30',
+            'nama_kepsek'  => 'nullable|string|max:150',
+            'nip_kepsek'   => 'nullable|string|max:30|regex:/^[0-9 ]+$/',
             'logo'         => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+        ], [
+            'nip_kepsek.regex' => 'NIP kepala sekolah hanya boleh berisi angka.',
         ]);
 
         if ($request->hasFile('logo')) {

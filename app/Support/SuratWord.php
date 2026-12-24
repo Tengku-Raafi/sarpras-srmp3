@@ -10,6 +10,7 @@ use ZipArchive;
  * Surat peminjaman & laporan kerusakan dalam format Word (.docx).
  * Kop surat diambil dari resources/kop-surat.docx (edit file itu di Word
  * untuk mengubah kop semua surat). Tampil di halaman pertama saja.
+ * Nama & NIP kepala sekolah diambil dari Pengaturan Sekolah.
  * Satuan: twip untuk tata letak, setengah-poin untuk ukuran huruf.
  */
 class SuratWord
@@ -29,14 +30,14 @@ class SuratWord
             ];
         }
 
-        $isi = self::pembuka('Laporan Peminjaman Barang', $p->kode_peminjaman, $p->peminjam, $p->nama_kegiatan)
+        $isi = self::pembuka('Surat Peminjaman Barang', $p->peminjam, $p->nama_kegiatan)
             . self::p("Melalui surat ini, kami melaporkan peminjaman barang inventaris {$s->nama_sekolah} untuk mendukung kegiatan tersebut. Berikut adalah rincian barang yang dipinjam:")
             . self::tabelData($barang, [544, 3084, 1089, 1814, 2541], [1, 4])
             . self::p('Tanggal Peminjaman: ' . ($p->tanggal_pinjam?->isoFormat('D MMMM Y') ?? '-')
                 . "\nTanggal Pengembalian (Estimasi): " . ($p->tanggal_kembali?->isoFormat('D MMMM Y') ?? '-'), 'left')
             . self::p('Barang-barang tersebut akan digunakan dengan penuh tanggung jawab dan akan dikembalikan tepat waktu dalam kondisi yang sama. Biaya pemeliharaan yang timbul akibat penyalahgunaan akan menjadi tanggung jawab peminjam.')
-            . self::p('Demikian laporan ini dibuat untuk dipergunakan sebagaimana mestinya.')
-            . self::ttd($p->peminjam, $petugas, count($p->items) <= 5);
+            . self::penutup()
+            . self::ttd($p->peminjam, $petugas, $s, count($p->items) <= 2);
 
         return self::simpan($isi, $s);
     }
@@ -49,20 +50,20 @@ class SuratWord
         ];
         $pendek = mb_strlen($l->deskripsi_kerusakan . $l->catatan_petugas) <= 200;
 
-        $isi = self::pembuka('Laporan Kerusakan Barang', $l->kode_laporan, $l->pelapor, 'Melaporkan kerusakan barang inventaris sekolah')
+        $isi = self::pembuka('Laporan Kerusakan Barang', $l->pelapor, 'Melaporkan kerusakan barang inventaris sekolah')
             . self::p("Melalui surat ini, kami melaporkan adanya kerusakan pada barang inventaris {$s->nama_sekolah} agar dapat segera ditindaklanjuti. Berikut adalah rincian kerusakan barang tersebut:")
             . self::tabelData($data, [544, 2177, 3629, 1270, 1452], [1, 2])
             . self::p('Tanggal Laporan: ' . ($l->tanggal_lapor?->isoFormat('D MMMM Y') ?? '-')
                 . "\nTanggal Selesai (Estimasi/Aktual): " . ($l->tanggal_selesai?->isoFormat('D MMMM Y') ?? '-'), 'left')
             . ($l->catatan_petugas ? self::p('Catatan Petugas: ' . $l->catatan_petugas) : '')
             . self::p('Laporan ini dibuat berdasarkan kondisi barang yang sebenarnya. Kami berharap agar kerusakan tersebut dapat segera ditindaklanjuti demi menunjang kelancaran kegiatan di lingkungan sekolah.')
-            . self::p('Demikian laporan ini dibuat untuk dipergunakan sebagaimana mestinya.')
-            . self::ttd($l->pelapor, $petugas, $pendek);
+            . self::penutup()
+            . self::ttd($l->pelapor, $petugas, $s, $pendek);
 
         return self::simpan($isi, $s);
     }
 
-    private static function pembuka(string $judul, $nomor, $orang, $maksud): string
+    private static function pembuka(string $judul, $orang, $maksud): string
     {
         $baris = '';
         foreach (['Nama' => $orang->name ?? '-', 'NIP/NIS' => $orang->nip ?? '-', 'Jabatan' => $orang->role_label ?? '-', 'Maksud' => $maksud] as $label => $nilai) {
@@ -75,7 +76,7 @@ class SuratWord
 
         return self::p('', 'center', 12, false, 0)
             . self::p(mb_strtoupper($judul), 'center', 26, true, 0)
-            . self::p("Nomor: {$nomor}", 'center', 22, false, 260)
+            . self::p('Nomor:      /      /      /      /', 'center', 22, false, 260)
             . self::p("Hormat kami,\nYang bertanda tangan di bawah ini:", 'left')
             . self::tabel($baris, [1600, 280, 7192])
             . self::p('', 'left', 12, false, 80);
@@ -96,21 +97,38 @@ class SuratWord
         return self::tabel($xml, $lebar) . self::p('', 'left', 12, false, 80);
     }
 
-    /** Tanda tangan. Surat pendek: ditempel di dasar halaman, sama seperti versi lama. */
-    private static function ttd($orang, ?User $petugas, bool $diBawah): string
+    /** Kalimat penutup ikut pindah bersama tanda tangan bila halaman tidak cukup. */
+    private static function penutup(): string
+    {
+        return str_replace('<w:pPr>', '<w:pPr><w:keepNext/>', self::p('Demikian laporan ini dibuat untuk dipergunakan sebagaimana mestinya.'));
+    }
+
+    /**
+     * Tanda tangan: peminjam/pelapor (kiri), penanggung jawab inventaris (kanan),
+     * dan kepala sekolah (tengah bawah, diisi lewat Pengaturan Sekolah).
+     * Surat pendek: ditempel di dasar halaman.
+     */
+    private static function ttd($orang, ?User $petugas, SchoolSetting $s, bool $diBawah): string
     {
         $kosong = '..............................';
+        // keepNext: seluruh blok tanda tangan tidak terpisah halaman
+        $teks = fn ($isi, $ukuran = 22, $tebal = false, $jarak = 0, $garis = false) =>
+            str_replace('<w:pPr>', '<w:pPr><w:keepNext/>', self::p($isi, 'center', $ukuran, $tebal, $jarak, $garis));
         $blok = fn ($atas, $nama, $nip, $ket = '') =>
-            self::p($atas, 'center', 22, false, 920)
-            . self::p($nama, 'center', 22, true, 0, true)
-            . self::p($nip, 'center', 20, false, 0)
-            . ($ket ? self::p($ket, 'center', 19, false, 0) : '');
+            $teks($atas, 22, false, 760)
+            . $teks($nama, 22, true, 0, true)
+            . $teks($nip, 20)
+            . ($ket ? $teks($ket, 19) : '');
 
         $baris = '<w:tr><w:trPr><w:cantSplit/></w:trPr>'
-            . self::sel(4536, $blok('Hormat kami,', ($orang->name ?? null) ?: $kosong, 'NIP/NIS. ' . (($orang->nip ?? null) ?: $kosong)))
+            . self::sel(4536, $blok('Hormat kami,', ($orang->name ?? null) ?: $kosong, 'NIP/NIS. ' . (($orang->nip ?? null) ?: $kosong)), null, 'top')
             . self::sel(4536, $blok('Pekanbaru, ' . now()->isoFormat('D MMMM Y'), ($petugas->name ?? null) ?: $kosong,
                 'NIP. ' . (($petugas->nip ?? null) ?: $kosong), 'Penanggung Jawab Inventaris'), null, 'top')
-            . '</w:tr>';
+            . '</w:tr>'
+            . '<w:tr><w:trPr><w:cantSplit/></w:trPr>'
+            . '<w:tc><w:tcPr><w:tcW w:w="' . self::LEBAR . '" w:type="dxa"/><w:gridSpan w:val="2"/></w:tcPr>'
+            . $blok("\nMengetahui,\nKepala " . ($s->singkatan ?: $s->nama_sekolah), $s->nama_kepsek ?: $kosong, 'NIP. ' . ($s->nip_kepsek ?: $kosong))
+            . '</w:tc></w:tr>';
 
         $posisi = $diBawah ? '<w:tblpPr w:vertAnchor="margin" w:horzAnchor="margin" w:tblpYSpec="bottom"/>' : '';
 

@@ -104,6 +104,29 @@
 
       <div class="form-card mt-3">
         <div class="form-section-title">
+          <i class="bi bi-person-badge me-2" style="color:var(--primary)"></i>Kepala Sekolah
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Nama Kepala Sekolah</label>
+            <input type="text" name="nama_kepsek" class="form-control" maxlength="150"
+                   value="{{ old('nama_kepsek', $setting->nama_kepsek) }}"
+                   placeholder="Nama lengkap beserta gelar">
+            @error('nama_kepsek')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">NIP Kepala Sekolah</label>
+            <input type="text" name="nip_kepsek" class="form-control" inputmode="numeric" maxlength="30"
+                   value="{{ old('nip_kepsek', $setting->nip_kepsek) }}"
+                   placeholder="18 digit NIP">
+            @error('nip_kepsek')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+          </div>
+          <div class="col-12 text-muted small">Tampil di bagian "Mengetahui" pada surat peminjaman dan laporan kerusakan.</div>
+        </div>
+      </div>
+
+      <div class="form-card mt-3">
+        <div class="form-section-title">
           <i class="bi bi-image me-2" style="color:var(--primary)"></i>Logo Sekolah
         </div>
         <div class="row g-3 align-items-center">

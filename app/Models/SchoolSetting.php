@@ -14,6 +14,8 @@ class SchoolSetting extends Model
         'alamat',
         'email',
         'telepon',
+        'nama_kepsek',
+        'nip_kepsek',
     ];
 
     // Ambil setting — selalu row pertama
@@ -24,6 +26,8 @@ class SchoolSetting extends Model
             'singkatan'    => 'SRMP 3 Pekanbaru',
             'deskripsi'    => '-',
             'alamat'       => 'Pekanbaru, Riau',
+            'nama_kepsek'  => 'Jeni Pebrianto, S.Pd., M.Pd',
+            'nip_kepsek'   => '198702012010011003',
         ]);
     }
 
